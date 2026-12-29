@@ -140,11 +140,11 @@ function hand() {
 // ---------- the panel: what you can do, in words
 const h2 = (t) => `<h2>${t}</h2>`;
 const taught = () => store.get('lessons', []);
-const coach = (m) => `<div class="coach"><p class="lt">${esc(m.L.name)}<progress max="${m.L.steps.length}" value="${m.i}" aria-label="How far through"></progress></p><p class="cs">${rich(m.say.replaceAll('**', '*'))}</p>${m.talking ? btn(m.step.next, 'next', { cls: 'main' }) : ''}</div>`;
+const coach = (m) => `<div class="coach"><p class="lt">${esc(m.L.name)}<progress max="${m.L.steps.length}" value="${m.i}" aria-label="How far through"></progress></p><p class="cs">${rich(m.say.replaceAll('**', '*'))}</p>${m.talking ? btn(m.step.next || 'Next', 'next', { cls: 'main' }) : ''}</div>`;
 function panel() {
   const m = st.match; if (st.kind !== 'lesson' || m.stuck) return moves();
   if (m.done) return btn('See what’s next', 'showover', { cls: 'main' });
-  return coach(m) + (m.talking || (m.step.rival && !m.g.S.clash) ? '' : m.step.rival ? clashScore() : moves());
+  return coach(m) + (!m.talking ? moves() : m.g.S.clash ? clashScore() : '');
 }
 function moves() {
   const m = st.match, g = m.g, S = g.S, p = m.seat, q = S.p[p], d = g.d, h = phase(), u = st.u, rv = esc(S.p[1 - p].name);
@@ -401,7 +401,7 @@ function startBot(call, s) {
   st.match = new Match({ seat: 1, name: 'You', deck: deckNow().deck, call, pipe: b, saved: s?.me, change: () => queueMicrotask(changed) });
 }
 function startLesson(n) {
-  shut(); clear(); st.kind = 'lesson'; st.match = new Lesson(n, { u: () => st.u, change: () => queueMicrotask(changed), wait: (x) => 1100 + 26 * String(typeof x.say === 'function' ? '' : x.say).length });
+  shut(); clear(); st.kind = 'lesson'; st.match = new Lesson(n, { u: () => st.u, change: () => queueMicrotask(changed) });
   st.u = { mode: null, v: [], fs: [], pay: [], pip: 0, bind: [], bpip: 0 }; st.seen = st.match.g.S.day; st.aim = ''; st.view = 'table'; draw(); scrollTo(0, 0);
 }
 const status = (t) => { if (st.status !== t) { st.status = t; if (!holding) draw(); } };
@@ -427,7 +427,7 @@ const mode = (m, o = {}) => { st.u = { mode: m, v: [], fs: [], pay: [], pip: 0, 
 const act = {
   home() { shut(); clear(); st.view = 'home'; draw(); },
   lesson(n) { startLesson(Number(n)); },
-  next() { st.match.next(); },
+  next() { if (Date.now() - (st.nextAt || 0) < 350) return; st.nextAt = Date.now(); st.match.next(); },   // a double click shouldn't skip a page
   read(id) { shut(); clear(); st.level = id; st.view = 'learn'; draw(); scrollTo(0, 0); },
   practice() { shut(); clear(); st.rdeck = st.rdeck || 's2'; goodDeck(); st.view = 'practice'; draw(); },
   startbot() { clear(); st.view = 'coin'; draw(); },
@@ -531,7 +531,7 @@ async function seat(n) {
 addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]'); if (!b || (!app.contains(b) && !sheet.contains(b))) return;
   if (b.getAttribute('aria-disabled') === 'true') return;
-  if (st.kind === 'lesson' && st.view === 'table' && app.contains(b) && !['help', 'leave', 'showover', 'pile'].includes(b.dataset.a.split(':')[0]) && !st.match.keys.includes(b.dataset.k)) { if (!st.match.step?.rival) { st.note = st.match.talking ? 'Read this first, then press the button.' : 'Not that one yet. Tap what’s glowing.'; draw(); } return; }
+  if (st.kind === 'lesson' && st.view === 'table' && app.contains(b) && !['help', 'leave', 'showover', 'pile'].includes(b.dataset.a.split(':')[0]) && !st.match.keys.includes(b.dataset.k)) { st.note = st.match.talking ? 'Read this first, then press the button.' : 'Not that one yet. Tap what’s glowing.'; draw(); return; }
   const i = b.dataset.a.indexOf(':'), k = i < 0 ? b.dataset.a : b.dataset.a.slice(0, i); act[k]?.(i < 0 ? undefined : b.dataset.a.slice(i + 1));
 });
 addEventListener('input', (e) => { const v = e.target.value; if (e.target.id === 'name') { st.name = v; store.set('name', v); } if (e.target.id === 'code') st.code = v; if (e.target.id === 'dname') st.edit.name = v; });

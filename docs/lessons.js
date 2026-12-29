@@ -3,7 +3,7 @@
 // A step is one of these:
 //   { say, next }     the coach talks, and waits for the button
 //   { say, keys, a }  your move. keys(x) lists the buttons that glow (by data-k), and a(x) is the answer they add up to
-//   { rival, say }    the rival's move
+//   { rival, say }    the rival's move, which waits for Next so there's time to read
 // x has S (the game), u (what you've picked so far), hand(name), fam(name), out(name) and pay(n, keep).
 import { Game } from './engine.js';
 import { CARDS } from './cards.js';
@@ -108,21 +108,20 @@ const need = (v, n) => { if (v === undefined) throw new Error('The lesson can’
 
 // Stands in for a Match, so the table can't tell the difference.
 export class Lesson {
-  constructor(n, { change = () => {}, wait = () => 1500, u = () => ({}) } = {}) { Object.assign(this, { n, L: LESSONS[n], g: build(LESSONS[n]), seat: 0, stuck: null, checked: '', i: 0, change, wait, u, timer: null }); this.go(); }
+  constructor(n, { change = () => {}, u = () => ({}) } = {}) { Object.assign(this, { n, L: LESSONS[n], g: build(LESSONS[n]), seat: 0, stuck: null, checked: '', i: 0, change, u }); }
   get step() { return this.L.steps[this.i]; }
   get done() { return this.i >= this.L.steps.length; }
   get over() { return this.g.S.win !== null; }
-  get talking() { return !!this.step?.next; }
+  get talking() { return !!(this.step?.next || this.step?.rival); }
   get x() {
     const S = this.g.S, find = (l, n) => need(l.find((i) => S.name[i] === n), n), rest = (p, keep) => S.p[p].hand.filter((i) => !keep.includes(S.name[i]));
     return { S, u: this.u(), hand: (n, p = 0) => find(S.p[p].hand, n), home: (n, p = 0) => find(S.p[p].fdeck, n), fam: (n) => need(S.f.find((f) => f.n === n), n).id, pay: (k, keep, p = 0) => rest(p, keep).slice(0, k),
       spare: (keep) => { const u = this.u(); return rest(0, keep).filter((i) => !u.pay.includes(i) && !u.bind.includes(i)).map((i) => 'hd' + i); } };
   }
   get say() { const s = this.step?.say; return typeof s === 'function' ? s(this.x) : s || ''; }
-  get keys() { const s = this.step; return !s ? [] : s.next ? ['next'] : s.keys ? s.keys(this.x) : []; }
-  next() { if (this.talking) this.forward(); }
-  forward() { this.i++; this.go(); this.change(); }
-  go() { clearTimeout(this.timer); if (this.step?.rival) this.timer = setTimeout(() => { const x = this.g.submit(this.step.rival(this.x)); if (x.error) this.stuck = x.error; this.forward(); }, this.wait(this.step)); }
+  get keys() { const s = this.step; return !s ? [] : this.talking ? ['next'] : s.keys ? s.keys(this.x) : []; }
+  next() { if (!this.talking) return; if (this.step.rival) { const x = this.g.submit(this.step.rival(this.x)); if (x.error) this.stuck = x.error; } this.forward(); }
+  forward() { this.i++; this.change(); }
   play(ans) { if (!this.step?.keys) return 'Hold on a second.'; const x = this.g.submit(ans); if (x.error) return x.error; this.forward(); return null; }
-  leave() {} close() { clearTimeout(this.timer); }
+  leave() {} close() {}
 }
