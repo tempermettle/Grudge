@@ -2,11 +2,11 @@
 
 A two-player card game you can play in the browser. You both learned from the same teacher, who died without saying which of you was the favourite.
 
-**Play it:** https://tempermettle.github.io/grudge/
+**Play it:** https://tempermettle.github.io/Grudge/
 
-**Learn it by playing:** https://tempermettle.github.io/grudge/#learn starts the first of three short guided games.
+**Learn it by playing:** https://tempermettle.github.io/Grudge/#learn starts the first of three short guided games.
 
-**Read the rules:** https://tempermettle.github.io/grudge/#how-to-play has three levels: fundamentals, basics and advanced.
+**Read the rules:** https://tempermettle.github.io/Grudge/#how-to-play has three levels: fundamentals, basics and advanced.
 
 ## Playing a person
 
