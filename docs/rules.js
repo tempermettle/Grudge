@@ -1,6 +1,8 @@
 // How to play, in three levels. {{Name}} becomes that card's or symbol's drawing. The page fills in <!--sins--> and <!--haunts-->.
 export const LEVELS = [
 { id: 'fundamental', name: 'Fundamentals', line: 'Enough to play your first game.', html: `
+<h2>What this is about</h2>
+<p>You and your rival learned chalk magic from the same teacher, who died without saying which of you was the favourite. Now you’re fighting over their city. You draw circles, call up whoever answers, and send them out to fight for the seven sins you were both warned about.</p>
 <h2>What you’re trying to do</h2>
 <p>You and your rival fight <b>clashes</b>. There are two ways to win the game:</p>
 <ul><li><b>Pull the tracker to your end.</b> It starts in the middle and moves one spot your way each time you win a clash you started. Three spots does it.</li>

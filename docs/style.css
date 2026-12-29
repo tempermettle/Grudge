@@ -26,7 +26,7 @@ button[aria-disabled=true]{cursor:default}
 .wait{padding:40px}
 .home{min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:1fr auto;gap:20px 40px;padding:32px clamp(18px,5vw,80px) 18px;align-items:center}
 .home h1,.set h1,.over h1{font-family:"Cabin Sketch","Barlow Condensed",cursive;font-size:clamp(76px,11vw,168px);line-height:.85}
-.hero p{font-size:20px;max-width:30em;margin:22px 0 28px}.hero .bb{max-width:470px}
+.hero p{font-size:20px;max-width:30em;margin:22px 0 28px}.hero p.lead{font:700 27px/1.2 "Barlow Condensed",sans-serif;margin-bottom:0}.hero p+p{margin-top:12px;margin-bottom:0}.hero .bb{max-width:470px;margin-top:26px}
 .gang{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1vw}.gang .ic{width:100%;height:auto;aspect-ratio:1}.gang .ic:nth-child(even){transform:rotate(-5deg)}.gang .ic:nth-child(3n){transform:rotate(6deg)}
 .credit{grid-column:1/-1;font-size:14px;color:var(--dim)}
 .set{max-width:860px;margin:0 auto;padding:36px 18px 60px;display:grid;gap:20px;justify-items:start}.set h1,.over h1{font-size:clamp(48px,8vw,78px)}
@@ -154,7 +154,7 @@ button[aria-disabled=true]{cursor:default}
 .phone{display:none!important}
 @media(max-width:999px){
 .wide{display:none!important}.phone{display:revert!important}
-.home{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto;gap:14px;padding:max(18px,env(safe-area-inset-top)) 18px max(10px,env(safe-area-inset-bottom));align-items:start}.home h1{font-size:clamp(60px,21vw,120px)}.hero p{font-size:18px;margin:12px 0 16px}.gang{max-width:520px;width:100%;margin:0 auto;grid-template-columns:repeat(5,minmax(0,1fr));overflow:hidden;height:100%;align-content:start}.credit{font-size:12px}
+.home{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto;gap:14px;padding:max(18px,env(safe-area-inset-top)) 18px max(10px,env(safe-area-inset-bottom));align-items:start}.home h1{font-size:clamp(60px,21vw,120px)}.hero p{font-size:17px;line-height:1.35;margin:12px 0 0}.hero p.lead{font-size:23px}.hero p+p{margin-top:8px}.hero .bb{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:8px}.hero .bb .b{min-width:0;padding-inline:8px}.hero .bb .b.main,.hero .bb .b:last-child:nth-child(even){grid-column:1/-1}.gang{max-width:520px;width:100%;margin:0 auto;grid-template-columns:repeat(5,minmax(0,1fr));overflow:hidden;height:100%;align-content:start}.credit{font-size:12px}
 .build header{position:static}.cnt{flex:1 0 100%;order:5;min-height:0;font-size:19px}.build .fl{flex:1 1 120px}.build{padding-inline:12px}
 .set{padding:14px 14px 20px;gap:12px}.set:not(.mid) h1{font-size:44px}.dp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:7px}.dp .dk{padding:6px 8px;gap:6px;font-size:17px}.dp .hs .ic{width:20px;height:20px}.dp .dk small{font-size:12.5px}.dp legend{padding-bottom:4px}.set .two{gap:14px}.set .two section{gap:8px}.set .fl{max-width:none}
 /* one screen, never a scrolling page */
@@ -197,3 +197,6 @@ html.fixed,html.fixed body{overflow:hidden;height:100%;overscroll-behavior:none}
 .b.undo{min-height:36px;font-size:17px;padding:3px 12px;margin-right:4px;border-color:var(--pip);color:var(--pip)}.b.undo:hover{background:#E3B02B22}.b.undo.menub{border-color:#6D7480;color:inherit;margin:0}
 .since{margin:4px 0 10px;padding-left:20px;font-size:.94em}.since li{margin:2px 0}
 .idea{display:block;font-style:normal;opacity:.85}
+@media(max-width:999px) and (max-height:620px){.home{gap:8px;padding-top:max(10px,env(safe-area-inset-top))}.home h1{font-size:54px}.hero p{font-size:15px;margin-top:8px}.hero p.lead{font-size:20px}.hero p+p{margin-top:5px}.hero .bb{margin-top:11px;gap:6px}.hero .bb .b{min-height:44px;padding-block:6px;font-size:18px}}
+@media(max-width:999px) and (orientation:landscape) and (max-height:560px){.home{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.home h1{font-size:44px}.hero .bb{grid-template-columns:repeat(3,1fr);max-width:none}.hero .bb .b.main,.hero .bb .b:last-child:nth-child(even){grid-column:auto}.gang{grid-template-columns:repeat(3,minmax(0,1fr));max-width:240px}}
+@media(max-width:600px) and (max-height:800px) and (orientation:portrait){.gang .ic:nth-child(n+6){display:none}}
