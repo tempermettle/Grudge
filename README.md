@@ -18,7 +18,7 @@ Your hand, wards and deck stay in your own browser until the game ends. Then bot
 
 ## What's in here
 
-- `docs/` is the whole site, in plain JavaScript with no build step. `engine.js` has the rules, `rules.js` has the How to play text, `lessons.js` has the guided games, and `bot.js` is the practice rival. `cards.js` is made from the print-and-play's card list, so change the card there first.
+- `docs/` is the whole site, in plain JavaScript with no build step. `engine.js` has the rules, `rules.js` has the How to play text, `lessons.js` has the guided games, `motion.js` animates whatever changed, and `bot.js` is the practice rival. `cards.js` is made from the print-and-play's card list, so change the card there first.
 - `test/` has the tests. Run them with `node --test`.
 - `server.mjs` is optional. It runs the game on a server of your own, for networks that block direct connections: `node server.mjs`.
 

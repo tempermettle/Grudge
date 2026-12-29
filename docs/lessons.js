@@ -119,7 +119,7 @@ export class Lesson {
       spare: (keep) => { const u = this.u(); return rest(0, keep).filter((i) => !u.pay.includes(i) && !u.bind.includes(i)).map((i) => 'hd' + i); } };
   }
   get say() { const s = this.step?.say; return typeof s === 'function' ? s(this.x) : s || ''; }
-  get keys() { const s = this.step; return !s ? [] : this.talking ? ['next'] : s.keys ? s.keys(this.x) : []; }
+  get keys() { const s = this.step; return !s ? [] : this.talking ? ['next'] : s.keys ? s.keys(this.x).flatMap((k) => (/^ph\d$/.test(k) ? [k, k.slice(1)] : /^pick:/.test(k) ? [k, 'fam' + k.slice(5)] : [k])) : []; }      // the table works as well as the panel
   next() { if (!this.talking) return; if (this.step.rival) { const x = this.g.submit(this.step.rival(this.x)); if (x.error) this.stuck = x.error; } this.forward(); }
   forward() { this.i++; this.change(); }
   play(ans) { if (!this.step?.keys) return 'Hold on a second.'; const x = this.g.submit(ans); if (x.error) return x.error; this.forward(); return null; }

@@ -7,11 +7,11 @@ import { pair, practice, findTable, newCode, cleanCode } from './pipes.js';
 import { secret } from './rand.js';
 import { LEVELS } from './rules.js';
 import { LESSONS, Lesson } from './lessons.js';
+import { motion, before, after, shake } from './motion.js';
 
 const $ = (s, r = document) => r.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const rich = (s) => esc(s).replace(/\*(.+?)\*/g, '<b>$1</b>');
-const few = matchMedia('(prefers-reduced-motion: reduce)');
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('grudge.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { v === null ? localStorage.removeItem('grudge.' + k) : localStorage.setItem('grudge.' + k, JSON.stringify(v)); } catch { /* private window: it just won't be remembered */ } } };
 const plural = (n, w, ws = w + 's') => `${n} ${n === 1 ? w : ws}`;
 const and = (l) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l.at(-1));
@@ -83,7 +83,7 @@ const chosen = (f) => { const u = st.u, h = phase(); return h === 'pick' ? u.v?.
 function unit(f, small) {
   const S = st.match.g.S, cl = S.clash, inn = cl && [...cl.atk, ...cl.def].includes(f.id), side = inn ? sideOf(S, f.own) : phase() === 'clash' && st.u.fs?.includes(f.id) ? st.u.fs.map((i) => fam(S, i)) : phase() === 'block' && st.u.fs?.includes(f.id) ? st.u.fs.map((i) => fam(S, i)) : [f];
   const n = power(S, f, side, (inn && cl.by !== f.own) || phase() === 'block').n, l = lit(f), on = chosen(f);
-  return `<button class="unit ${small ? 'small' : ''} ${f.up ? '' : 'rest'} ${inn ? 'in' : ''} ${l ? 'lit' : ''} ${on ? 'on' : ''} ${cl && !inn ? 'out' : ''}" data-a="fam:${f.id}" data-k="fam${f.id}" data-card="${esc(f.n)}" data-fam="${f.id}" ${l ? `aria-pressed="${!!on}"` : ''} aria-label="${esc(f.n)}, Power ${n}, ${f.up ? 'standing' : 'resting'}, ${plural(f.bind.length, 'binding')}${f.tok ? (f.tok > 0 ? ', focused' : ', unfocused') : ''}${f.charm !== null ? ', wearing ' + f.charmName : ''}">
+  return `<button class="unit ${small ? 'small' : ''} ${f.up ? '' : 'rest'} ${inn ? 'in' : ''} ${l ? 'lit' : ''} ${on ? 'on' : ''} ${cl && !inn ? 'out' : ''}" data-a="fam:${f.id}" data-k="fam${f.id}" data-m="u:${f.id}" data-up="${+f.up}" data-tok="${f.tok}" data-b="${f.bind.length}" data-card="${esc(f.n)}" data-fam="${f.id}" ${l ? `aria-pressed="${!!on}"` : ''} aria-label="${esc(f.n)}, Power ${n}, ${f.up ? 'standing' : 'resting'}, ${plural(f.bind.length, 'binding')}${f.tok ? (f.tok > 0 ? ', focused' : ', unfocused') : ''}${f.charm !== null ? ', wearing ' + f.charmName : ''}">
     ${ic(f.n)}<b>${esc(f.n)}</b>${small ? '' : `<small>${f.up ? '' : 'Resting. '}${f.bind.length ? plural(f.bind.length, 'binding') : 'No bindings'}</small>`}<span class="pow">${n}</span>
     <span class="tags">${f.tok ? `<em class="${f.tok > 0 ? 'spark' : 'damp'}">${f.tok > 0 ? 'Focused' : 'Unfocused'}</em>` : ''}${f.charm !== null ? `<em class="charm">${esc(f.charmName)}</em>` : ''}</span></button>`;
 }
@@ -94,31 +94,32 @@ function haunt(p, i) {
   return `<div class="haunt ${can ? 'lit' : ''}">${f ? unit(f, true) : can ? '' : `<span class="empty">${ic(n)}</span>`}
     ${can ? `<button class="here" data-a="haunt:${i}" data-k="h${i}">Here</button>` : ''}
     <div class="hn" data-card="${esc(n)}" tabindex="0"><b>${esc(n.replace(/^The /, ''))}</b><small>${esc(C[n].text)}</small></div>
-    ${w === null ? '' : flip ? `<button class="wtag lit ${st.u.h === i ? 'on' : ''}" data-a="flip:${i}" data-k="w${i}" data-card="${esc(S.name[w])}">${esc(S.name[w])}</button>` : `<span class="wtag" ${mine ? `data-card="${esc(S.name[w])}" tabindex="0"` : ''}>${mine ? esc(S.name[w]) : 'A ward'}</span>`}</div>`;
+    ${w === null ? '' : flip ? `<button data-m="w:${p}:${i}" class="wtag lit ${st.u.h === i ? 'on' : ''}" data-a="flip:${i}" data-k="w${i}" data-card="${esc(S.name[w])}">${esc(S.name[w])}</button>` : `<span data-m="w:${p}:${i}" class="wtag" ${mine ? `data-card="${esc(S.name[w])}" tabindex="0"` : ''}>${mine ? esc(S.name[w]) : 'A ward'}</span>`}</div>`;
 }
 function circleRow(p) {
   const m = st.match, q = m.g.S.p[p], mine = p === m.seat, h = phase();
   return `<div class="circles">${KINDS.map((k) => {
     const l = q.circ.filter((c) => c.k === k), up = l.filter((c) => c.up).length, can = mine && up && (h === 'ritual' || (h === 'use' && st.u.i === undefined));
     const txt = !l.length ? 'None yet' : up === l.length ? (l.length > 1 ? `${l.length} ready` : 'Ready') : up ? `${up} of ${l.length} ready` : 'Used today';
-    return `<${can ? 'button' : 'div'} class="circle ${l.length ? '' : 'none'} ${l.length && !up ? 'used' : ''} ${can ? 'lit' : ''} ${l.length > 1 ? 'pair' : ''}" ${can ? `data-a="circle:${k}" data-k="c${k}"` : 'tabindex="0"'} data-card="${k} Circle">${ic(k + ' Circle')}<b>${k}</b><small>${txt}</small>${l.length > 1 ? '<em>Focused</em>' : ''}</${can ? 'button' : 'div'}>`;
+    return `<${can ? 'button' : 'div'} data-m="o:${p}:${k}" data-n="${l.length}" data-up="${up}" class="circle ${l.length ? '' : 'none'} ${l.length && !up ? 'used' : ''} ${can ? 'lit' : ''} ${l.length > 1 ? 'pair' : ''}" ${can ? `data-a="circle:${k}" data-k="c${k}"` : 'tabindex="0"'} data-card="${k} Circle">${ic(k + ' Circle')}<b>${k}</b><small>${txt}</small>${l.length > 1 ? '<em>Focused</em>' : ''}</${can ? 'button' : 'div'}>`;
   }).join('')}</div>`;
 }
 function stats(p) {
   const S = st.match.g.S, q = S.p[p], mine = p === st.match.seat;
   return `<div class="who ${mine ? 'me' : 'rv'}"><h2>${mine ? 'You' : esc(q.name)}</h2><p class="homes">${q.home.map((h) => `<span>${ic(h)}${h}</span>`).join('')}</p>
-    <p class="st"><span>${pips(q.pips)} ${q.pips === 1 ? 'pip' : 'pips'}</span>${mine ? '' : `<span>${plural(q.hand.length, 'card')} in hand</span><button class="link" data-a="pile:${p}:gr" data-k="rgr">Grudge ${q.gr.length}</button><button class="link" data-a="pile:${p}:disc" data-k="rdi">Discard ${q.disc.length}</button>`}</p>
-    <div class="prizes" role="img" aria-label="${plural(q.prize.length, 'prize card')} left">${Array.from({ length: PRIZES }, (_, i) => `<i class="${i < q.prize.length ? 'has' : ''}"></i>`).join('')}</div><p class="pl">${plural(q.prize.length, 'prize card')} left</p></div>`;
+    <p class="st"><span><i class="num" data-m="z:${p}:pips" data-n="${q.pips}" data-loud>${pips(q.pips)}</i> ${q.pips === 1 ? 'pip' : 'pips'}</span>${mine ? '' : `<button class="link" data-a="pile:${p}:gr" data-k="rgr" data-m="z:${p}:gr" data-n="${q.gr.length}">Grudge ${q.gr.length}</button><button class="link" data-a="pile:${p}:disc" data-k="rdi" data-m="z:${p}:disc" data-n="${q.disc.length}">Discard ${q.disc.length}</button><span data-m="z:${p}:deck">Deck ${q.deck.length}</span><span data-m="z:${p}:fdeck">Familiars ${q.fdeck.length}</span>`}</p>
+    ${mine ? '' : `<div class="fan" data-m="z:${p}:hand" data-n="${q.hand.length}" role="img" aria-label="${plural(q.hand.length, 'card')} in hand">${Array.from({ length: Math.min(12, q.hand.length) }, () => '<i></i>').join('')}<b>${q.hand.length}</b></div>`}
+    <div class="prizes" data-m="z:${p}:prize" data-n="${q.prize.length}" role="img" aria-label="${plural(q.prize.length, 'prize card')} left">${Array.from({ length: PRIZES }, (_, i) => `<i class="${i < q.prize.length ? 'has' : ''}"></i>`).join('')}</div><p class="pl">${plural(q.prize.length, 'prize card')} left</p></div>`;
 }
 function track() {
   const m = st.match, t = m.seat ? -m.g.S.track : m.g.S.track;
-  return `<div class="track" role="img" aria-label="The tracker is ${t === 0 ? 'in the middle' : `${Math.abs(t)} toward ${t > 0 ? 'you' : 'your rival'}`}. ${TRACK} wins.">${[3, 2, 1, 0, -1, -2, -3].map((i) => `<i class="${i > 0 ? 'rv' : i < 0 ? 'me' : ''} ${-t === i ? 'now' : ''} ${Math.abs(i) === 3 ? 'end' : ''}">${Math.abs(i) === 3 && -t !== i ? (i > 0 ? 'They win' : 'You win') : ''}</i>`).join('')}</div>`;
+  return `<div class="track" role="img" aria-label="The tracker is ${t === 0 ? 'in the middle' : `${Math.abs(t)} toward ${t > 0 ? 'you' : 'your rival'}`}. ${TRACK} wins.">${[3, 2, 1, 0, -1, -2, -3].map((i) => `<i class="${i > 0 ? 'rv' : i < 0 ? 'me' : ''} ${-t === i ? 'now" data-m="track' : ''} ${Math.abs(i) === 3 ? 'end' : ''}">${Math.abs(i) === 3 && -t !== i ? (i > 0 ? 'They win' : 'You win') : ''}</i>`).join('')}</div>`;
 }
 function sins() {
   const S = st.match.g.S, h = phase();
   return `<div class="sins">${Object.keys(SINS).map((s) => {
     const x = S.sins[s], can = x.up && (h === 'clash' || (h === 'ritual' && arena(S, st.match.seat).some((f) => f.up))), hot = S.clash?.sin === s;
-    return `<button class="sin ${x.up ? '' : 'down'} ${can ? 'lit' : ''} ${(h === 'clash' && st.u.sin === s) || hot ? 'on' : ''}" data-a="sin:${s}" data-k="s${s}" ${can ? '' : 'aria-disabled="true"'} aria-pressed="${st.u.sin === s || hot}" aria-label="${s}, ${x.up ? 'face up' : 'used today'}, ${plural(x.pips, 'pip')}. ${esc(SINS[s])}"><span>${ic(s)}<b>${s}</b></span><small>${hot ? 'Fighting for this' : x.up ? esc(shortSin[s]) : 'Used today'}</small>${x.pips ? pips(x.pips) : ''}</button>`;
+    return `<button class="sin ${x.up ? '' : 'down'} ${can ? 'lit' : ''} ${(h === 'clash' && st.u.sin === s) || hot ? 'on' : ''}" data-m="s:${s}" data-n="${x.pips}" data-a="sin:${s}" data-k="s${s}" ${can ? '' : 'aria-disabled="true"'} aria-pressed="${st.u.sin === s || hot}" aria-label="${s}, ${x.up ? 'face up' : 'used today'}, ${plural(x.pips, 'pip')}. ${esc(SINS[s])}"><span>${ic(s)}<b>${s}</b></span><small>${hot ? 'Fighting for this' : x.up ? esc(shortSin[s]) : 'Used today'}</small>${x.pips ? pips(x.pips) : ''}</button>`;
   }).join('')}</div>`;
 }
 const shortSin = { Wrath: 'Focus yours or unfocus theirs', Pride: 'Bind one from your Grudge', Greed: 'Draw 3 cards', Lust: 'Move yours in, or theirs out', Envy: 'Discard a rival’s binding', Gluttony: 'Take 4 from your Grudge', Sloth: 'Stand yours up or rest theirs' };
@@ -132,10 +133,19 @@ function hand() {
     const tag = u.pay?.includes(id) ? 'Paying' : u.bind?.includes(id) ? 'Binding' : u.c === id ? 'This one' : u.v?.includes(id) ? 'This one' : '';
     const k = c.t === 'circle' ? null : cost(S, m.seat, n);
     const pw = S.clash && c.t === 'hex' ? spellPower(S, m.seat, n) : powText(c);
-    return `<button class="card ${can ? 'lit' : ''} ${tag ? 'on' : ''}" style="${skin(n)}" data-a="hand:${id}" data-k="hd${id}" data-card="${esc(n)}" aria-label="${esc(n)}, ${typeLine(c)}${k === null ? '' : `, costs ${k}`}. ${esc((c.text || '').replace(/\*/g, ''))}">
+    return `<button class="card ${can ? 'lit' : ''} ${tag ? 'on' : ''}" style="${skin(n)}" data-m="c:${id}" data-a="hand:${id}" data-k="hd${id}" data-card="${esc(n)}" aria-label="${esc(n)}, ${typeLine(c)}${k === null ? '' : `, costs ${k}`}. ${esc((c.text || '').replace(/\*/g, ''))}">
       <b>${esc(n)}</b><span class="art">${ic(n)}${k === null ? '' : price(n, k)}</span><span class="tx">${c.t === 'circle' ? `Summon one ${c.kind} a day.` : textOf(n)}</span><span class="tag">${tag || (c.t === 'circle' ? 'Free to chalk' : c.t[0].toUpperCase() + c.t.slice(1))}${c.power === undefined ? '' : `<strong>${pw}</strong>`}</span></button>`;
   }).join('');
 }
+
+// The clash, laid out between the two arenas: what each side has, and what it's played.
+function strip() {
+  const m = st.match, S = m.g.S, cl = S.clash, d = m.g.d, rv = esc(S.p[1 - m.seat].name);
+  const side = (p) => `<div class="side ${p === m.seat ? 'me' : 'rv'}"><strong data-m="tot:${p}" data-n="${total(S, p)}" data-loud aria-label="${p === m.seat ? 'You' : rv}, ${total(S, p)} Power">${total(S, p)}</strong><div class="played">${cl.cards[p].map((c, i) => `<span class="mc" style="${skin(c.name)}" data-m="x:${p}:${i}" data-card="${esc(c.name)}" tabindex="0" role="img" aria-label="${esc(c.name)}, ${c.n} Power">${ic(c.name)}<b>${c.n < 0 ? '−' : '+'}${Math.abs(c.n)}</b></span>`).join('')}</div></div>`;
+  return `<div class="strip" data-m="strip">${side(m.seat)}<div class="for"><span>${ic(cl.sin)}<b>${cl.sin}</b></span><small>${cl.by === m.seat ? 'You’re attacking' : 'You’re defending'}</small><small class="turn">${cl.step === 'block' ? 'Choosing blockers' : cl.passes ? (d?.who === m.seat ? `${rv} passed` : 'You passed') : d?.who === m.seat ? 'Your go' : `${rv}’s go`}</small></div>${side(1 - m.seat)}</div>`;
+}
+const CARD_NAMES = new RegExp('(' + Object.keys(C).sort((a, b) => b.length - a.length).map((n) => esc(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{L}])', 'gu');
+const named = (t) => esc(t).replace(CARD_NAMES, (n) => `<span class="cn" data-card="${n}">${n}</span>`);
 
 // ---------- the panel: what you can do, in words
 const h2 = (t) => `<h2>${t}</h2>`;
@@ -177,7 +187,7 @@ function moves() {
   if (h === 'block') return score + h2(`${rv} is attacking for ${total(S, 1 - p)}`) + `<p>Tap who’s blocking: all of them, some or none. Whoever blocks rests after, unless a card says otherwise.</p>` + btn(u.fs.length ? `Block with ${esc(and(u.fs.map((i) => fam(S, i).n)))}` : 'Don’t block', 'go', { cls: 'main' });
   if (h === 'act') {
     const can = q.hand.some((i) => card(S, i).t === 'hex'), w = S.clash.by !== p && q.wards.some((x) => x !== null);
-    return score + h2('Your go') + `<p>${can || w ? `${can ? 'Tap a hex in your hand' : ''}${can && w ? ', or tap ' : w ? 'Tap ' : ''}${w ? 'one of your wards to flip it' : ''}. Or pass.` : 'You’ve no hexes to cast, so all you can do is pass.'} ${S.clash.passes ? `${rv} just passed, so if you pass too, that’s the clash.` : ''}</p>` + btn('Pass', 'pass', { cls: can || w ? '' : 'main' });
+    return score + h2('Your go') + `<p>${can || w ? `${can ? 'Tap a hex in your hand' : ''}${can && w ? ', or tap ' : w ? 'Tap ' : ''}${w ? 'one of your wards to flip it' : ''}. Or pass.` : 'You’ve no hexes to cast, so all you can do is pass.'} ${S.clash.passes ? `${rv} just passed, so if you pass too, that’s the clash.` : ''}</p>` + btn('Pass<kbd>Space</kbd>', 'pass', { cls: can || w ? '' : 'main' }) + (st.kind === 'lesson' || !(can || w) ? '' : btn('Pass until this clash is over', 'auto', { cls: 'quiet' }));
   }
   if (h === 'cast' || h === 'flip') { const n = h === 'cast' ? S.name[u.c] : S.name[myWards()[u.h]]; return score + h2(`${esc(n)}, for ${spellPower(S, p, n, u.pay.length)}`) + `<p>${textOf(n)}</p>` + payLine('gr') + btn(h === 'cast' ? 'Cast it' : 'Flip it', 'go', { cls: 'main', off: paid() !== need() }) + btn('Don’t', 'back'); }
   return score + pickPanel(d);
@@ -227,24 +237,24 @@ const ritTokens = (p) => { const q = st.match.g.S.p[p]; return `<div class="rits
 
 function tableView() {
   const m = st.match, S = m.g.S, p = m.seat, r = 1 - p, q = S.p[p];
-  return `<div class="table ${S.clash ? 'clashing' : ''}"><h1 class="vh">Grudge, the table</h1>
+  return `<div class="table ${S.clash ? 'clashing' : ''} ${m.g.d ? (m.g.d.who === p ? 'mine' : 'theirs') : ''}"><h1 class="vh">Grudge, the table</h1>
   <aside class="rail">${stats(r)}${track()}${stats(p)}</aside>
   <section class="board">
     <div class="line rv">${circleRow(r)}<div class="haunts">${[0, 1, 2].map((i) => haunt(r, i)).join('')}</div></div>
     <div class="arena rv"><h3>${esc(S.p[r].name)}’s arena</h3>${arena(S, r).map((f) => unit(f)).join('')}</div>
-    ${sins()}
+    ${S.clash ? strip() : sins()}
     <div class="arena me"><h3>Your arena</h3>${arena(S, p).map((f) => unit(f)).join('')}</div>
     <div class="line me">${circleRow(p)}<div class="haunts">${[0, 1, 2].map((i) => haunt(p, i)).join('')}</div></div>
-    <div class="low"><div class="hand" data-scroll="hand">${hand() || '<p class="dim">Your hand is empty.</p>'}</div>
-      <div class="piles">${pile(p, 'gr', 'Grudge', q.gr.length, q.gr.length ? S.name[q.gr.at(-1)] + ' on top' : 'Empty')}<div class="pile"><b>Spell deck</b><small>${plural(q.deck.length, 'card')}</small></div>${pile(p, 'fdeck', 'Familiars', q.fdeck.length, `${q.fdeck.length} at home`)}${pile(p, 'disc', 'Discard', q.disc.length, plural(q.disc.length, 'card'))}</div></div>
+    <div class="low"><div class="hand" data-scroll="hand" data-m="z:${p}:hand">${hand() || '<p class="dim">Your hand is empty.</p>'}</div>
+      <div class="piles">${pile(p, 'gr', 'Grudge', q.gr.length, q.gr.length ? S.name[q.gr.at(-1)] + ' on top' : 'Empty')}<div class="pile deck" data-m="z:${p}:deck" data-n="${q.deck.length}"><b>Spell deck</b><small>${plural(q.deck.length, 'card')}</small></div>${pile(p, 'fdeck', 'Familiars', q.fdeck.length, `${q.fdeck.length} at home`)}${pile(p, 'disc', 'Discard', q.disc.length, plural(q.disc.length, 'card'))}</div></div>
   </section>
-  <aside class="panel"><div class="top"><span>Day ${S.day}</span><span><button class="link" data-a="help" data-k="help">Rules</button><button class="link" data-a="leave" data-k="leave">Leave</button></span></div>
+  <aside class="panel"><div class="top"><span>Day ${S.day}</span><span><button class="link" data-a="speed" data-k="speed" aria-label="Motion is ${motion.level}. Change it.">Motion: ${motion.level}</button><button class="link" data-a="help" data-k="help">Rules</button><button class="link" data-a="leave" data-k="leave">Leave</button></span></div>
     <div class="ritrow">${ritTokens(p)}${ritTokens(r)}</div>${st.status ? `<p class="warn">${esc(st.status)}</p>` : ''}
-    <div class="do" aria-live="polite" data-scroll="do">${panel()}${st.note ? `<p class="warn">${esc(st.note)}</p>` : ''}</div>
-    <div class="log" ${st.kind === 'lesson' ? 'hidden' : ''} data-scroll="log" tabindex="0" role="log" aria-label="What’s happened">${S.log.slice(-60).map((l, i, a) => `${!i || a[i - 1].day !== l.day ? `<h4>Day ${l.day || 1}</h4>` : ''}<p>${esc(tell(l))}</p>`).join('')}</div>
+    <div class="do ${st.un + phase() !== st.panel ? 'fresh' : ''}" aria-live="polite" data-scroll="do">${panel()}${st.note ? `<p class="warn">${esc(st.note)}</p>` : ''}</div>
+    <div class="log" ${st.kind === 'lesson' ? 'hidden' : ''} data-scroll="log" tabindex="0" role="log" aria-label="What’s happened">${S.log.slice(-60).map((l, i, a) => `${!i || a[i - 1].day !== l.day ? `<h4>Day ${l.day || 1}</h4>` : ''}<p class="${l.p === null ? '' : l.p === p ? 'me' : 'rv'} ${S.log.length - a.length + i >= st.logged ? 'new' : ''}">${named(tell(l))}</p>`).join('')}</div>
     <div class="peek" hidden></div></aside></div>`;
 }
-const pile = (p, z, n, len, sub) => `<button class="pile" data-a="pile:${p}:${z}" data-k="pl${z}" ${len ? '' : 'aria-disabled="true"'}><b>${n}</b><small>${esc(sub)}</small></button>`;
+const pile = (p, z, n, len, sub) => `<button data-m="z:${p}:${z}" data-n="${len}" class="pile ${len ? '' : 'none'}" data-a="pile:${p}:${z}" data-k="pl${z}" ${len ? '' : 'aria-disabled="true"'}><b>${n}</b><small>${esc(sub)}</small></button>`;
 
 // ---------- other screens
 const credit = '<p class="credit">Card drawings are built from icons at <a href="https://game-icons.net">game-icons.net</a>, used under CC BY 3.0.</p>';
@@ -289,7 +299,7 @@ function buildView() {
     <fieldset class="homes2"><legend>Home schools. Cards from anywhere else cost 1 more for each mark.</legend>${Object.keys(SCHOOLS).map((s) => btn(`${ic(s)}${s}`, 'homes:' + s, { on: d.home.includes(s), cls: 'sc' })).join('')}</fieldset>
     <div class="bb start">${btn('Fill it from your home schools', 'fill', { off: d.home.length !== 2 })}${btn('Empty it', 'empty')}</div>
     <nav class="tabs" aria-label="Which cards to show" data-scroll="tabs">${tabs.map((t) => btn(t, 'filter:' + t, { on: st.filter === t })).join('')}</nav>
-    ${groups.map(([t, title]) => { const l = list.filter((n) => C[n].t === t); return l.length ? `<h2>${title}</h2><div class="lib">${l.map((n) => { const k = count(n), c = C[n], off = c.school && !d.home.includes(c.school); return `<div class="lc ${k ? 'has' : ''}" style="--f:${tone(n)}" data-card="${esc(n)}">${ic(n)}<div><b>${esc(n)}</b><small>${typeLine(c)}${t === 'circle' ? '' : `. ${costWord(c)} ${c.cost + (off ? c.marks : 0)}`}${c.power !== undefined ? `. Power ${powText(c)}` : ''}</small><p>${textOf(n)}</p></div><span class="ct">${btn('−', 'less:' + n, { off: !k })}<b aria-label="${k} in the deck">${k}</b>${btn('+', 'more:' + n, { off: k >= max(n) })}</span></div>`; }).join('')}</div>` : ''; }).join('')}</div>`;
+    ${groups.map(([t, title]) => { const l = list.filter((n) => C[n].t === t); return l.length ? `<h2>${title}</h2><div class="lib">${l.map((n) => { const k = count(n), c = C[n], off = c.school && !d.home.includes(c.school); return `<div class="lc ${k ? 'has' : ''}" style="--f:${tone(n)}" data-card="${esc(n)}">${ic(n)}<div><b>${esc(n)}</b><small>${typeLine(c)}${t === 'circle' ? '' : `. ${costWord(c)} ${c.cost + (off ? c.marks : 0)}`}${c.power !== undefined ? `. Power ${powText(c)}` : ''}</small><p>${textOf(n)}</p></div><span class="ct">${btn('−', 'less:' + n, { off: !k })}<b data-m="n:${esc(n)}" data-n="${k}" aria-label="${k} in the deck">${k}</b>${btn('+', 'more:' + n, { off: k >= max(n) })}</span></div>`; }).join('')}</div>` : ''; }).join('')}</div>`;
 }
 function overSheet() {
   if (st.kind === 'lesson') { const m = st.match, k = m.n + 1, nx = LESSONS[k]; return `<div class="over"><h1>${nx ? 'Nicely done' : 'You win'}</h1><p>${esc(m.L.done)}</p><div class="bb">${nx ? btn(`Lesson ${k + 1}: ${nx.name}`, 'lesson:' + k, { cls: 'main big' }) + btn('Play the practice rival', 'practice', { cls: 'big' }) : btn('Play the practice rival', 'practice', { cls: 'main big' })}${btn(`Read the ${{ fundamental: 'fundamentals', basic: 'basics', advanced: 'advanced rules' }[m.L.id]}`, 'read:' + m.L.id, { cls: 'big' })}${btn('Back to the start', 'home', { cls: 'big' })}</div></div>`; }
@@ -306,19 +316,23 @@ function draw() {
   if (m?.g && st.view === 'table' && st.un !== m.g.S.n) { fresh(); }
   const k = document.activeElement?.dataset?.k, id = document.activeElement?.id, sel = document.activeElement?.selectionStart, sc = {};
   app.querySelectorAll('[data-scroll]').forEach((e) => { sc[e.dataset.scroll] = [e.scrollLeft, e.scrollTop, e.scrollHeight - e.clientHeight - e.scrollTop < 40]; });
-  app.className = 'v-' + st.view + (st.kind === 'lesson' ? ' lesson' : ''); app.innerHTML = views[st.view]();
+  const was = before(app); app.className = 'v-' + st.view + (st.kind === 'lesson' ? ' lesson' : '') + (st.drawn !== st.view ? ' enter' : ''); st.drawn = st.view; app.innerHTML = views[st.view]();
   app.querySelectorAll('[data-scroll]').forEach((e) => { const s = sc[e.dataset.scroll]; if (e.dataset.scroll === 'log') e.scrollTop = !s || s[2] ? 1e6 : s[1]; else if (s && e.dataset.scroll !== 'do') { e.scrollLeft = s[0]; e.scrollTop = s[1]; } else if (s && st.un === st.lastDo) e.scrollTop = s[1]; });
-  st.lastDo = st.un;
+  st.lastDo = st.un; if (st.view === 'table' && m?.g) { st.panel = st.un + phase(); st.logged = m.g.S.log.length; } else st.logged = Infinity;
   if (id && $('#' + id)) { const e = $('#' + id); e.focus({ preventScroll: true }); try { e.setSelectionRange(sel, sel); } catch { /* not a text field */ } } else if (k) (app.querySelector(`[data-k="${CSS.escape(k)}"]`) || $('.panel .b.main') || document.body).focus?.({ preventScroll: true });
-  if ((st.kind === 'lesson' ? m?.done : m?.over) && st.view === 'table' && !st.over) { st.over = true; setTimeout(() => open(overSheet, 'over'), 700); }
+  if ((st.kind === 'lesson' ? m?.done : m?.over) && st.view === 'table' && !st.over) { st.over = true; setTimeout(() => st.over && open(overSheet, 'over'), motion.off || st.kind === 'lesson' ? 700 : 2600); }
   else if (sheet.dataset.kind === 'over' && !sheet.hidden) sheet.firstElementChild.innerHTML = overSheet();
-  paintPeek(); if (st.kind === 'lesson') point(); else aim();
+  paintPeek(); after(app, was, { S: st.view === 'table' ? m?.g?.S : null, me: m?.seat, d: m?.g?.d, quiet: st.kind === 'lesson' });
+  const res = st.view === 'table' ? m?.g?.S.result : null; if (res && res !== st.res && innerWidth <= 999) $('.sins')?.scrollIntoView({ block: 'center', behavior: motion.off ? 'auto' : 'smooth' }); st.res = res;
+  if (st.kind === 'lesson') point(); else aim();
 }
+// Scrolling waits until whatever just happened has been seen.
+const scroll = (find, o) => { const go = () => find()?.scrollIntoView({ ...o, behavior: motion.off ? 'auto' : 'smooth' }), ms = innerWidth <= 999 ? motion.left : 0; clearTimeout(st.scroll); if (ms) st.scroll = setTimeout(go, ms); else go(); };
 // In a lesson, light up what to tap, and bring it into view on a phone.
 function point() {
   const m = st.match; if (st.view !== 'table' || !m || m.done) return;
   const l = m.keys.flatMap((k) => [...app.querySelectorAll(`[data-k="${CSS.escape(k)}"]`)]); l.forEach((e) => e.classList.add('glow'));
-  const e = l[0], key = m.i + (l[0]?.dataset.k || ''); if (e && st.aim !== key && innerWidth <= 999 && !e.closest('.panel')) e.scrollIntoView({ block: 'center', inline: 'nearest', behavior: few.matches ? 'auto' : 'smooth' });
+  const e = l[0], key = m.i + (l[0]?.dataset.k || ''); if (e && st.aim !== key && innerWidth <= 999 && !e.closest('.panel')) scroll(() => $('.glow', app), { block: 'center', inline: 'nearest' });
   if (e && st.aim !== key && e.closest('.panel')) e.scrollIntoView({ block: 'nearest' }); st.aim = key;
 }
 // On a phone, bring the part of the table you need above the panel.
@@ -326,13 +340,14 @@ function aim() {
   if (st.view !== 'table' || !st.match.g || innerWidth > 999) { st.aim = ''; return; }
   const h = phase(), u = st.u, d = st.match.g.d;
   const to = h === 'chalk' || h === 'act' || h === 'cast' || (['ward', 'charm'].includes(h) && u.c === undefined) || (h === 'use' && u.at !== undefined) || (h === 'charm' && u.f !== undefined) || (h === 'pick' && ['hand', 'ward'].includes(d.type)) ? '.low' : h === 'clash' ? (u.fs.length ? '.sins' : '.arena.me') : h === 'block' ? '.arena.me' : h === 'send' || h === 'ward' || (h === 'use' && u.f !== undefined) ? '.line.me' : h === 'charm' ? (st.match.g.S.name[u.c] === 'Fat Leech' ? '.arena.rv' : '.arena.me') : st.match.g.S.clash ? '.arena.rv' : '';
-  const key = to + st.un; if (to && st.aim !== key) $(to).scrollIntoView({ block: 'end', behavior: few.matches ? 'auto' : 'smooth' }); st.aim = key;
+  const key = to + st.un; if (to && st.aim !== key) scroll(() => $(to), { block: 'end' }); st.aim = key;
 }
 // A new decision: forget half-made choices, set sensible starting ones, and answer the questions that have only one answer.
 function fresh() {
-  const m = st.match, S = m.g.S, d = m.g.d; st.un = S.n; st.note = ''; st.u = { mode: null, v: [], fs: [], pay: [], pip: 0, bind: [], bpip: 0 };
+  const m = st.match, S = m.g.S, d = m.g.d; st.un = S.n; st.at = performance.now(); st.note = ''; st.u = { mode: null, v: [], fs: [], pay: [], pip: 0, bind: [], bpip: 0 };
   const days = S.log.filter((l) => l.day > st.seen); if (S.day > st.seen) { if (st.seen) dayCard(S); st.seen = S.day; } void days;
-  if (!d || d.who !== m.seat || st.kind === 'lesson') return;
+  if (!S.clash) st.auto = false; if (!d || d.who !== m.seat || st.kind === 'lesson') return;
+  if (st.auto && d.k === 'act') { setTimeout(() => { if (m.g.d === d && st.auto) send({ do: 'pass' }); }, 900); return; }
   if (d.k === 'pick') {
     const from = d.type === 'ward' ? d.from.filter((i) => card(S, i).t === 'ward') : d.type === 'deck' ? d.from.filter((i) => card(S, i).t === 'circle') : d.from;
     const only = d.may ? (from.length ? null : []) : d.from.length === d.min && !['peek'].includes(d.type) ? d.from : null;
@@ -341,7 +356,7 @@ function fresh() {
 }
 function dayCard(S) {
   const t = S.log.filter((l) => l.day === S.day - 1 && l.t.startsWith('The Toll')).at(-1);
-  const e = document.createElement('div'); e.className = 'day'; e.innerHTML = `<b>Day ${S.day}</b><span>${esc(t ? t.t : '')}</span>`; document.body.append(e); setTimeout(() => e.remove(), few.matches ? 1800 : 2600);
+  const e = document.createElement('div'); e.className = 'day'; e.innerHTML = `<b>Day ${S.day}</b><span>${esc(t ? t.t : '')}</span>`; document.body.append(e); setTimeout(() => e.remove(), motion.off ? 1800 : 2600);
 }
 function send(ans) { const bad = st.match.play(ans); if (bad) { st.note = bad; draw(); } }
 
@@ -360,13 +375,20 @@ let backTo = null;
 function open(fn, kind) { if (sheet.hidden) backTo = document.activeElement?.dataset?.k; sheet.dataset.kind = kind; sheet.innerHTML = `<div class="box" role="dialog" aria-modal="true" tabindex="-1">${fn()}</div>`; sheet.hidden = false; app.inert = true; sheet.firstElementChild.focus(); }
 function shut() { sheet.hidden = true; sheet.innerHTML = ''; app.inert = false; if (backTo) app.querySelector(`[data-k="${CSS.escape(backTo)}"]`)?.focus({ preventScroll: true }); }
 sheet.addEventListener('click', (e) => { if (e.target === sheet) shut(); });
+// Space does the obvious thing: pass, or press the main button. Escape backs out.
+addEventListener('keydown', (e) => {
+  if (e.key !== ' ' || e.repeat || st.view !== 'table' || !sheet.hidden || !st.match?.g || e.target.closest?.('input')) return;
+  const f = document.activeElement; if (f?.matches?.('[data-a]:focus-visible') && !f.matches('.b.main') && st.keyed) return;      // somebody tabbing around with the keyboard
+  e.preventDefault(); if (performance.now() - (st.at || 0) < 350) return; ($('.do [data-k=pass]') || $('.do .b.main:not([aria-disabled=true])'))?.click();
+});
+addEventListener('keydown', (e) => { if (e.key === 'Tab') st.keyed = true; }); addEventListener('pointerdown', () => { st.keyed = false; });
 addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (!sheet.hidden) shut(); else if (st.view === 'table' && st.u.mode) act.back(); });
 
 // ---------- the coin
 async function flip() {
   const m = st.match; st.view = 'coin'; holding = false; draw(); holding = true;
   const coin = $('.coin'), toss = $('.toss'), shade = $('.shade'), turn = m.coin === 'tails' ? 180 : 0, mine = m.first === m.seat;
-  if (few.matches) { coin.style.transform = `rotateX(${turn}deg)`; await coin.animate([{ opacity: 0 }, { opacity: 1 }], 300).finished; }
+  if (motion.off) { coin.style.transform = `rotateX(${turn}deg)`; await coin.animate([{ opacity: 0 }, { opacity: 1 }], 300).finished; }
   else {
     const T = 2300, up = 'cubic-bezier(.2,.7,.4,1)', down = 'cubic-bezier(.6,0,.85,.4)', H = Math.min(230, innerHeight * 0.24);
     toss.animate([{ transform: 'translateY(0) scale(1)', easing: 'ease-out' }, { transform: 'translateY(14px) scale(.97)', offset: 0.07, easing: up }, { transform: `translateY(-${H}px) scale(1.16)`, offset: 0.44, easing: down }, { transform: 'translateY(0) scale(1)', offset: 0.8, easing: up }, { transform: 'translateY(-26px) scale(1.02)', offset: 0.87, easing: down }, { transform: 'translateY(0)', offset: 0.94, easing: up }, { transform: 'translateY(-6px)', offset: 0.97, easing: down }, { transform: 'translateY(0)' }], { duration: T, fill: 'forwards' });
@@ -391,8 +413,8 @@ function changed() {
   draw();
 }
 const saved = () => ({ kind: st.kind, code: st.code, key: st.key, me: st.match.save(), bot: st.bot?.m.save() });
-function clear() { st.match?.close(); st.bot?.close(); st.match = st.bot = null; st.over = false; st.un = -1; st.seen = 0; st.status = ''; st.note = ''; holding = false; }
-const ready = () => st.view === 'table';
+function clear() { st.match?.close(); st.bot?.close(); st.match = st.bot = null; st.over = st.auto = false; motion.clear(); st.un = -1; st.seen = 0; st.status = ''; st.note = ''; holding = false; }
+const ready = () => st.view === 'table' && !motion.busy;
 const pace = (m) => { const d = m.g.d; return d.k === 'pick' ? 700 : d.k === 'act' ? 1300 : d.k === 'block' ? 1300 : 1100; };
 function startBot(call, s) {
   clear(); st.kind = 'bot'; const [a, b] = pair(), names = Object.keys(SCHOOLS), any = () => { const x = names.slice().sort(() => Math.random() - 0.5); return starter(x[0], x[1], 'B'); };
@@ -449,6 +471,8 @@ const act = {
   drop() { store.set('match', null); act.home(); },
   leave() { if (st.kind === 'lesson') return open(() => `<h2>Leave the lesson?</h2><p>You can start it again whenever you like.</p><div class="bb">${btn('Keep going', 'close', { cls: 'main' })}${btn('Back to the start', 'home')}</div>`, 'leave'); open(() => `<h2>Leave the table?</h2><p>${st.kind === 'bot' ? 'You can go back to the start and pick this game up later, or give it up.' : `If you give up, ${esc(st.match.g.S.p[1 - st.match.seat].name)} wins.`}</p><div class="bb">${btn('Keep playing', 'close', { cls: 'main' })}${st.match.over ? '' : btn('Give up', 'quit')}${btn('Back to the start', 'home')}</div>`, 'leave'); },
   quit() { shut(); st.match.leave(); },
+  speed() { const l = motion.names; motion.level = l[(l.indexOf(motion.level) + 1) % l.length]; store.set('motion', motion.level); motion.clear(); draw(); },
+  auto() { st.auto = true; act.pass(); },
   close: shut, showover() { open(overSheet, 'over'); },
   help() { if (st.view === 'table') return open(() => learn(true), 'rules'); st.view = 'learn'; draw(); scrollTo(0, 0); },
   level(id) { st.level = id; if (st.view === 'learn') { draw(); scrollTo({ top: 0 }); } else { open(() => learn(true), 'rules'); } },
@@ -530,11 +554,29 @@ async function seat(n) {
 }
 addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]'); if (!b || (!app.contains(b) && !sheet.contains(b))) return;
-  if (b.getAttribute('aria-disabled') === 'true') return;
-  if (st.kind === 'lesson' && st.view === 'table' && app.contains(b) && !['help', 'leave', 'showover', 'pile'].includes(b.dataset.a.split(':')[0]) && !st.match.keys.includes(b.dataset.k)) { st.note = st.match.talking ? 'Read this first, then press the button.' : 'Not that one yet. Tap what’s glowing.'; draw(); return; }
+  if (b.getAttribute('aria-disabled') === 'true') { shake(b); return; }
+  if (st.kind === 'lesson' && st.view === 'table' && app.contains(b) && !['help', 'leave', 'showover', 'pile', 'speed'].includes(b.dataset.a.split(':')[0]) && !st.match.keys.includes(b.dataset.k)) { st.note = st.match.talking ? 'Read this first, then press the button.' : 'Not that one yet. Tap what’s glowing.'; draw(); shake($(`[data-k="${CSS.escape(b.dataset.k)}"]`)); return; }
   const i = b.dataset.a.indexOf(':'), k = i < 0 ? b.dataset.a : b.dataset.a.slice(0, i); act[k]?.(i < 0 ? undefined : b.dataset.a.slice(i + 1));
 });
 addEventListener('input', (e) => { const v = e.target.value; if (e.target.id === 'name') { st.name = v; store.set('name', v); } if (e.target.id === 'code') st.code = v; if (e.target.id === 'dname') st.edit.name = v; });
+
+// Drag a card out of your hand to play it. Dropping it on a haunt or a familiar picks that too.
+let drag = null, dropped = 0;
+app.addEventListener('pointerdown', (e) => { const c = e.target.closest('.hand .card.lit'); if (c && e.pointerType === 'mouse' && e.button === 0) drag = { k: c.dataset.k, x: e.clientX, y: e.clientY, e: null }; });
+addEventListener('pointermove', (e) => {
+  if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.e) { if (Math.hypot(dx, dy) < 9) return; const c = $(`[data-k="${CSS.escape(drag.k)}"]`); if (!c) { drag = null; return; } const r = c.getBoundingClientRect(); drag.e = c.cloneNode(true); drag.e.removeAttribute('data-m'); drag.e.removeAttribute('data-k'); drag.e.classList.add('dragged'); Object.assign(drag.e.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); document.body.append(drag.e); c.classList.add('lifted'); drag.top = r.top; }
+  drag.e.style.translate = `${dx}px ${dy}px`; drag.e.style.rotate = Math.max(-8, Math.min(8, e.movementX)) + 'deg'; drag.e.classList.toggle('go', e.clientY < drag.top - 12);
+});
+addEventListener('pointerup', (e) => {
+  const d = drag; drag = null; if (!d?.e) return; dropped = performance.now(); const q = (s) => $(s, app), was = q(`[data-k="${CSS.escape(d.k)}"]`), go = e.clientY < d.top - 12; was?.classList.remove('lifted'); d.e.remove();
+  if (!go || !was) { was?.animate([{ translate: `${e.clientX - d.x}px ${e.clientY - d.y}px` }, { translate: '0 0' }], motion.off ? 0 : 200); return; }
+  dropped = 0; was.click(); const t = document.elementFromPoint(e.clientX, e.clientY), to = t?.closest('.haunt')?.querySelector('.here') || t?.closest('.unit.lit');
+  if (to && ['ward', 'charm'].includes(phase())) to.click();
+  if (['chalk', 'cast'].includes(phase()) && !q('.do [data-k^="pay:"]')) q('.do [data-k=go]:not([aria-disabled=true])')?.click();
+});
+addEventListener('pointercancel', () => { drag?.e?.remove(); drag = null; draw(); });
+addEventListener('click', (e) => { if (performance.now() - dropped < 60) { e.stopPropagation(); e.preventDefault(); } }, true);
 
 // A new version of the page reloads it. This carries the game and any half-built deck across.
 let hotSave = null;
@@ -551,4 +593,5 @@ function boot(d = {}) {
   if (j) { st.code = j[1].toLowerCase(); return store.get('match', null)?.code === st.code ? resume() : act.online(); }
   draw();
 }
+motion.use({ level: store.get('motion', null), esc, face: (n) => face(n), type: (n) => C[n].t, mini: (n, fam) => `<div class="mini">${n ? `<div class="mf" style="${skin(n)}"><b>${esc(n)}</b><span class="art">${ic(n)}</span></div>` : ''}<div class="mb ${fam ? 'fam' : ''} ${n ? '' : 'up'}"></div></div>` });
 if (hot?.ready) hot.ready((d) => boot(d || {})); else boot();

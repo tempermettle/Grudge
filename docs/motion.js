@@ -1,0 +1,184 @@
+// Motion. Every draw replaces the table, so this looks at it just before and just after, works out what changed, and shows it happening.
+// Nothing here touches the game. With motion off, the table simply changes, and a rival's card is still held up so you can read it.
+//
+// Markers in the page: data-m names a thing or a place, data-n is a number that bumps when it changes.
+//   c:id  a card in your hand     u:id  a familiar      w:p:i  a ward      o:p:Kind  a circle
+//   z:p:zone  a pile, or a hand you can't see           x:p:i  a card played in this clash
+const root = document.documentElement, os = matchMedia('(prefers-reduced-motion: reduce)');
+const LEVELS = { full: 1, quick: 0.5, off: 0 };
+let level = null, kit = null, waits = 0, until = 0;
+const layer = document.createElement('div'); layer.id = 'fly'; layer.setAttribute('aria-hidden', 'true');
+const landing = new Map();                                   // things still in the air, and when they land
+
+export const motion = {
+  names: Object.keys(LEVELS),
+  get level() { return level ?? (os.matches ? 'off' : 'full'); },
+  set level(v) { level = v in LEVELS ? v : null; root.classList.toggle('still', this.off); },
+  get off() { return this.level === 'off'; },
+  get busy() { return waits > 0; },
+  get left() { return waits ? Math.max(0, until - performance.now()) : 0; },      // how long until the table settles
+  use(k) { kit = k; document.body.append(layer); this.level = k.level; os.addEventListener?.('change', () => root.classList.toggle('still', this.off)); },
+  clear() { layer.replaceChildren(); landing.clear(); },
+};
+const k = () => LEVELS[motion.level] || 0;
+const hold = (ms) => { until = Math.max(until, performance.now() + ms); waits++; setTimeout(() => { waits--; }, ms); };          // the practice rival waits for this
+const run = (e, frames, ms, o = {}) => (motion.off || !e ? null : e.animate(frames, { duration: ms * k(), easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'backwards', ...o, delay: (o.delay || 0) * k() }));
+
+// ---------- small reactions
+export const pop = (e, big = 1.12, delay = 0) => run(e, [{ scale: 1 }, { scale: big, offset: 0.35 }, { scale: 0.98, offset: 0.7 }, { scale: 1 }], 300, { delay });
+export const shake = (e) => run(e, [0, -7, 6, -4, 3, 0].map((x) => ({ translate: x + 'px 0' })), 320, { easing: 'ease-out' });
+const at = (e) => { const r = e.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }; };
+const put = (html, cls) => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; layer.append(e); return e; };
+function float(r, text, tone, delay = 0) {
+  if (motion.off || !r) return; const e = put(text, 'float ' + tone); e.style.left = r.x + r.w / 2 + 'px'; e.style.top = r.y + Math.min(26, r.h / 3) + 'px';
+  run(e, [{ opacity: 0, translate: '-50% 10px', scale: 0.7 }, { opacity: 1, translate: '-50% -8px', scale: 1.1, offset: 0.18 }, { opacity: 1, translate: '-50% -16px', scale: 1, offset: 0.7 }, { opacity: 0, translate: '-50% -34px' }], 1300, { delay, fill: 'both' });
+  setTimeout(() => e.remove(), (delay + 1350) * k());
+}
+function flash(r, delay = 0) {
+  if (motion.off || !r) return; const e = put('', 'ring'); Object.assign(e.style, { left: r.x + r.w / 2 + 'px', top: r.y + r.h / 2 + 'px' });
+  run(e, [{ opacity: 0, scale: 0.2 }, { opacity: 0.95, scale: 0.35, offset: 0.1 }, { opacity: 0, scale: 1.9 }], 520, { delay, fill: 'both', easing: 'ease-out' }); setTimeout(() => e.remove(), (delay + 560) * k());
+}
+
+// ---------- reading the table
+function zones(S, me) {
+  const z = new Map();
+  S.p.forEach((q, p) => {
+    for (const n of ['deck', 'gr', 'disc', 'prize', 'fdeck']) for (const id of q[n]) z.set(id, `z:${p}:${n}`);
+    for (const id of q.hand) z.set(id, p === me ? 'c:' + id : `z:${p}:hand`);
+    for (const c of q.circ) z.set(c.id, `o:${p}:${c.k}`);
+    q.wards.forEach((id, i) => { if (id !== null) z.set(id, `w:${p}:${i}`); });
+  });
+  for (const f of S.f) { z.set(f.id, 'u:' + f.id); for (const b of f.bind) if (b !== 'pip') z.set(b, `u:${f.id}:under`); if (f.charm !== null) z.set(f.charm, `u:${f.id}:worn`); }
+  return z;
+}
+const spotOf = (key) => (key.startsWith('u:') ? key.split(':').slice(0, 2).join(':') : key);
+const known = (S, me, id) => S.name[id] && (S.pub[id] || S.owner[id] === me);
+
+let last = null;
+export function before(app) {
+  const m = new Map(), on = new Set();
+  for (const e of app.querySelectorAll('[data-m]')) m.set(e.dataset.m, { r: at(e), n: e.dataset.n, up: e.dataset.up, pow: e.querySelector('.pow')?.textContent, tok: e.dataset.tok, b: e.dataset.b });
+  for (const e of app.querySelectorAll('[data-k][aria-pressed=true],.card.on')) on.add(e.dataset.k);
+  return { m, on };
+}
+
+// ---------- showing it
+export function after(app, was, o) {                         // o = { S, me, d, view, key }
+  const els = new Map(); for (const e of app.querySelectorAll('[data-m]')) els.set(e.dataset.m, e);
+  const S = o.S, had = last && S && last.S === S ? last : null, now = S ? { S, z: zones(S, o.me), n: S.n, day: S.day, clash: S.clash, plays: S.clash ? S.clash.cards.map((l) => l.length) : [0, 0], result: S.result, track: S.track, hash: o.d ? o.d.k + o.d.who : '', win: S.win, fams: new Set(S.f.map((f) => f.id)) } : null;
+  last = now; const t = performance.now();
+  if (!S) { landing.clear(); bumps(els, was, 0); picked(app, was); return; }
+  if (!had) { landing.clear(); return; }
+  const moved = had.n !== now.n, over = moved && had.clash && S.result && S.result !== had.result, newDay = now.day > had.day;
+  const place = (key) => { const e = els.get(key); if (e) return at(e); const p = key.split(':'); const alt = els.get(key.startsWith('c:') ? `z:${o.me}:hand` : `z:${p[1]}:hand`); return was.m.get(key)?.r || (alt ? at(alt) : null); };
+  const from = (key) => was.m.get(key)?.r || place(key);
+  const land = (key, ms) => { if (motion.off) return; landing.set(key, Math.max(landing.get(key) || 0, t + ms * k())); };
+  let end = 0;                                               // when the main event is over, and its effects can show
+
+  if (moved) {
+    if (over) { end = clashEnd(had, S, o, els, was); }
+    // 1. the card that was played
+    const flights = [], used = new Set();
+    for (const [id, a] of had.z) {
+      const b = now.z.get(id); if (a === b || (b && spotOf(a) === spotOf(b))) continue;
+      const p = S.owner[id], hidden = !known(S, o.me, id), plays = now.plays[p] > had.plays[p];
+      const fromHand = a === 'c:' + id || a === `z:${p}:hand`;
+      let kind = null, to = b;
+      if (plays && !hidden && ((fromHand && (!b || b.endsWith(':disc')) && kit.type(S.name[id]) === 'hex') || a.startsWith('w:')) && !used.has('x' + p)) { kind = 'play'; to = `x:${p}:${now.plays[p] - 1}`; used.add('x' + p); }
+      else if (b?.startsWith('u:' + id) && !had.fams.has(id)) kind = 'play';
+      else if (fromHand && (b?.startsWith('o:') || b?.endsWith(':worn'))) kind = 'play';
+      else if (fromHand && b?.startsWith('w:')) kind = 'ward';
+      if (!to || (a.endsWith(':deck') && to.endsWith(':deck'))) continue;
+      flights.push({ id, p, a, to, hidden, kind, face: hidden ? null : S.name[id], turned: !hidden && !(a.startsWith('c:') || a.endsWith(':gr') || a.endsWith(':disc') || a.startsWith('u:') || a.startsWith('o:') || (p === o.me && !a.endsWith(':deck') && !a.endsWith(':prize'))) });
+    }
+    for (const f of flights.filter((x) => x.kind)) {
+      const show = f.kind === 'play' && f.p !== o.me, ms = show ? 1750 : 520, r0 = from(spotOf(f.a)), r1 = place(spotOf(f.to));
+      if (motion.off) { if (show) { held(f.face, S.p[f.p].name); } continue; }
+      if (!r0 || !r1) continue;
+      if (show) stage(f, r0, r1, end, ms); else fly(f, r0, r1, end, ms);
+      land(spotOf(f.to), end + ms); const e = els.get(spotOf(f.to)); pop(e, 1.14, end + ms); flash(r1, end + ms - 60); end += ms;
+    }
+    // 2. everything it cost and caused
+    const toll = flights.filter((f) => !f.kind && newDay && (f.a.startsWith('u:') || f.a.startsWith('z:') && f.to.endsWith(':fdeck'))), rest = flights.filter((f) => !f.kind && !toll.includes(f));
+    toll.forEach((f, i) => { const r0 = from(spotOf(f.a)), r1 = place(spotOf(f.to)); if (r0 && r1) fly(f, r0, r1, end + i * 60, 480); });
+    if (toll.length) end += 420 + toll.length * 60; if (newDay) end += 350;
+    const pays = rest.filter((f) => /:(gr|deck)$/.test(f.to) && !over), others = rest.filter((f) => !pays.includes(f)), t0 = flights.some((f) => f.kind) && pays.length ? Math.max(0, end - 420) : end;
+    pays.slice(0, 8).forEach((f, i) => { const r0 = from(spotOf(f.a)), r1 = place(spotOf(f.to)); if (r0 && r1) { fly(f, r0, r1, t0 + i * 70, 420); pop(els.get(f.to), 1.06, t0 + i * 70 + 400); } });
+    others.slice(0, 14).forEach((f, i) => { const r0 = from(spotOf(f.a)), r1 = place(spotOf(f.to)); if (!r0 || !r1) return; const d = end + i * 90; fly(f, r0, r1, d, 460); if (f.to.startsWith('c:') || f.to.startsWith('w:')) land(f.to, d + 440); else pop(els.get(spotOf(f.to)), 1.06, d + 440); });
+    if (others.length) hold((end + others.length * 90 + 300) * k()); else if (end) hold((end + 150) * k());
+    // 3. what happened to each familiar
+    for (const f of S.f) {
+      const e = els.get('u:' + f.id), a = was.m.get('u:' + f.id); if (!e || !a) continue; const r = at(e); let d = end;
+      const tok = f.tok - Number(a.tok || 0), b = f.bind.length - Number(a.b || 0);
+      if (tok) { float(r, tok > 0 ? (f.tok > 0 ? 'Focused' : 'Clear again') : f.tok < 0 ? 'Unfocused' : 'Focus gone', tok > 0 ? 'hot' : 'cold', d); pop(e, tok > 0 ? 1.13 : 0.9, d); if (tok > 0) flash(r, d); d += 260; }
+      if (b && had.fams.has(f.id) && !newDay) { float(r, `${b > 0 ? '+' : '−'}${Math.abs(b)} binding${Math.abs(b) > 1 ? 's' : ''}`, b > 0 ? 'good' : 'cold', d); d += 260; }
+      if (a.up !== undefined && (a.up === '1') !== f.up) run(e.querySelector('.ic'), [{ rotate: f.up ? '90deg' : '-90deg' }, { rotate: '0deg' }], 420, { delay: end, easing: 'cubic-bezier(.4,1.5,.5,1)' });
+    }
+    // 4. the tracker
+    if (now.track !== had.track) { const e = els.get('track'), a = was.m.get('track')?.r; if (e && a) { const r = at(e); run(e, [{ translate: `${a.x - r.x}px ${a.y - r.y}px`, scale: 1 }, { translate: `${(a.x - r.x) / 2}px ${(a.y - r.y) / 2}px`, scale: 1.5 }, { translate: '0 0', scale: 1 }], 800, { delay: Math.max(0, end - 500) }); flash(r, end + 250); } }
+    // 5. whose go it is
+    if (o.d && o.d.who === o.me && o.d.k === 'ritual' && had.hash !== now.hash && !o.quiet) banner('Your turn', 'me', end);
+    if (S.clash && !had.clash) { const e = els.get('strip'); run(e, [{ opacity: 0, scale: '.7 .4' }, { opacity: 1, scale: '1.03 1.08', offset: 0.6 }, { opacity: 1, scale: '1 1' }], 420); hold(700 * k()); }
+  }
+  // slide whatever stayed on the table but sits somewhere new
+  for (const [key, e] of els) {
+    const a = was.m.get(key); if (!a || key === 'track' || key === 'strip' || key.startsWith('z:')) continue;
+    const r = at(e), dx = a.r.x - r.x, dy = a.r.y - r.y; if (Math.hypot(dx, dy) < 4 || Math.hypot(dx, dy) > 1600) continue;
+    const far = key.startsWith('u:') && Math.hypot(dx, dy) > 60;
+    run(e, far ? [{ translate: `${dx}px ${dy}px`, scale: 1, zIndex: 4 }, { translate: `${dx * 0.45}px ${dy * 0.45 - 18}px`, scale: 1.16, zIndex: 4 }, { translate: '0 0', scale: 1, zIndex: 4 }] : [{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], far ? 520 : 260);
+  }
+  for (const [key, when] of landing) { const left = when - t, e = els.get(key); if (left <= 0) landing.delete(key); else if (e && !motion.off) e.animate([{ opacity: 0 }, { opacity: 0 }], left); }
+  bumps(els, was, moved ? end : 0); picked(app, was);
+}
+
+// Numbers that changed: a bump, and how much by.
+function bumps(els, was, delay) {
+  for (const [key, e] of els) {
+    const a = was.m.get(key); if (!a) continue; const s = key.startsWith('u:') ? 'pow' : 'n', x = Number(a[s]), y = Number(s === 'pow' ? e.querySelector('.pow')?.textContent : e.dataset.n);
+    if (Number.isNaN(x) || Number.isNaN(y) || x === y || a[s] === undefined) continue;
+    const t = s === 'pow' ? e.querySelector('.pow') : e;
+    if (delay && !motion.off && (s === 'pow' || key.startsWith('tot:'))) { t.textContent = a[s]; setTimeout(() => { t.textContent = y; }, (delay + 40) * k()); }      // the old number stays until the card lands
+    pop(t, y > x ? 1.45 : 0.75, delay);
+    if (s === 'pow' || 'loud' in e.dataset) float(at(t), `${y > x ? '+' : '−'}${Math.abs(y - x)}`, y > x ? 'good' : 'cold', delay);
+  }
+}
+const picked = (app, was) => { for (const e of app.querySelectorAll('[data-k][aria-pressed=true],.card.on')) if (!was.on.has(e.dataset.k)) pop(e, 1.06); };
+
+// ---------- cards in the air
+const W = 92, H = 128;
+function fly(f, a, b, delay, ms) {
+  if (motion.off) return; const e = put(kit.mini(f.face, f.to.endsWith(':fdeck') || f.a.endsWith(':fdeck')), 'flycard'), c = (r) => `${r.x + r.w / 2 - W / 2}px ${r.y + r.h / 2 - H / 2}px`, s0 = Math.min(1.15, Math.max(0.35, a.h / H)), s1 = Math.min(1.15, Math.max(0.35, b.h / H));
+  const mx = (a.x + a.w / 2 + b.x + b.w / 2) / 2 - W / 2, my = (a.y + a.h / 2 + b.y + b.h / 2) / 2 - H / 2 - Math.min(60, Math.hypot(a.x - b.x, a.y - b.y) / 6), tilt = Math.max(-9, Math.min(9, (b.x - a.x) / 60));
+  run(e, [{ translate: c(a), scale: s0, rotate: '0deg', opacity: 0 }, { translate: c(a), scale: s0 * 1.05, opacity: 1, offset: 0.08 }, { translate: `${mx}px ${my}px`, scale: Math.max(s0, s1, 0.8), rotate: tilt + 'deg', offset: 0.52, opacity: 1 }, { translate: c(b), scale: s1, rotate: '0deg', opacity: 0.9 }], ms, { delay, fill: 'both', easing: 'cubic-bezier(.45,.05,.35,1)' });
+  if (f.turned) run(e.firstElementChild, [{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(0)' }], ms * 0.6, { delay: delay + ms * 0.15 });
+  setTimeout(() => e.remove(), (delay + ms) * k() + 30);
+}
+// A rival's card stops in the middle of the table, big enough to read.
+const centre = () => { const b = document.querySelector('.board').getBoundingClientRect(), small = innerWidth < 1000; return { x: small ? innerWidth / 2 : b.left + b.width / 2, y: small ? innerHeight * 0.27 : innerHeight * 0.42 }; };
+function stage(f, a, b, delay, ms) {
+  const e = put(`<div class="turner">${kit.face(f.face)}</div>`, 'stagecard'), m = centre(), w = 262, off = (r) => `${r.x - scrollX + r.w / 2 - w / 2}px ${r.y - scrollY + r.h / 2 - 175}px`, mid = `${m.x - w / 2}px ${m.y - 175}px`, big = innerWidth < 1000 ? 0.82 : 1.05;
+  run(e, [{ translate: off(a), scale: 0.18, opacity: 0 }, { translate: mid, scale: big, opacity: 1, offset: 0.22, easing: 'linear' }, { translate: mid, scale: big * 1.03, opacity: 1, offset: 0.78, easing: 'cubic-bezier(.6,0,.8,.4)' }, { translate: off(b), scale: 0.2, opacity: 0.8 }], ms, { delay, fill: 'both' });
+  run(e.firstElementChild, [{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(0)' }], ms * 0.24, { delay });
+  setTimeout(() => e.remove(), (delay + ms) * k() + 30);
+}
+function held(n, who) { const e = put(kit.face(n), 'stagecard still'), m = centre(); e.style.left = m.x - 131 + 'px'; e.style.top = m.y - 175 + 'px'; e.title = who; hold(1300); setTimeout(() => e.remove(), 1300); }
+export function banner(text, side, delay = 0) {
+  const e = put(`<b>${text}</b>`, `banner ${side}`), m = centre(); e.style.top = m.y + 'px'; e.style.left = m.x + 'px'; const ms = motion.off ? 900 : 1000 * k();
+  run(e, [{ opacity: 0, translate: '-90% -50%' }, { opacity: 1, translate: '-50% -50%', offset: 0.22 }, { opacity: 1, translate: '-48% -50%', offset: 0.75 }, { opacity: 0, translate: '-10% -50%' }], 1000, { delay, fill: 'both' });
+  setTimeout(() => e.remove(), delay * k() + ms);
+}
+// Both sides hit in the middle, then the score, then what the winner gets.
+function clashEnd(had, S, o, els, was) {
+  const r = S.result, c = had.clash, won = r.tie ? null : r.won ? r.by : 1 - r.by;
+  for (const [ids, p] of [[c.atk, c.by], [c.def, 1 - c.by]]) for (const id of ids) {
+    const e = els.get('u:' + id); if (!e) continue; const y = p === o.me ? -46 : 46;
+    run(e, [{ translate: '0 0', easing: 'ease-in' }, { translate: `0 ${-y * 0.3}px`, offset: 0.25, easing: 'cubic-bezier(.7,0,1,.6)' }, { translate: `0 ${y}px`, offset: 0.45 }, ...(won === p || won === null ? [{ translate: '0 0' }] : [{ translate: `-9px ${-y * 0.35}px`, offset: 0.55 }, { translate: `8px ${-y * 0.3}px`, offset: 0.65 }, { translate: '-5px 0', offset: 0.78 }, { translate: '0 0' }])], 900);
+  }
+  const s = was.m.get('strip')?.r; if (s) flash({ x: s.x + s.w / 2 - 40, y: s.y, w: 80, h: s.h }, 380);
+  const mine = r.by === o.me ? r.A : r.D, theirs = r.by === o.me ? r.D : r.A, m = centre(), text = won === null ? 'A tie' : won === o.me ? 'You win the clash' : `${kit.esc(S.p[1 - o.me].name)} wins the clash`;
+  const e = put(`<span class="me">${mine}</span><b>${text}</b><span class="rv">${theirs}</span>`, `outcome ${won === null ? '' : won === o.me ? 'me' : 'rv'}`); e.style.left = m.x + 'px'; e.style.top = m.y + 'px';
+  run(e, [{ opacity: 0, translate: '-50% -50%', scale: 1.6 }, { opacity: 1, translate: '-50% -50%', scale: 1, offset: 0.14 }, { opacity: 1, translate: '-50% -50%', scale: 1, offset: 0.86 }, { opacity: 0, translate: '-50% -60%', scale: 0.96 }], 1700, { delay: 380, fill: 'both' });
+  setTimeout(() => e.remove(), motion.off ? 1500 : 2100 * k()); hold(motion.off ? 1500 : 2100 * k());
+  for (const p of [0, 1]) for (let i = 0; i < c.cards[p].length; i++) { const a = was.m.get(`x:${p}:${i}`)?.r, b = els.get(`z:${p}:disc`); if (a && b) fly({ face: c.cards[p][i].name, a: 'x', to: 'z' }, a, at(b), 700 + i * 60, 460); }
+  return 1500;
+}
