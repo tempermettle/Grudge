@@ -6,7 +6,7 @@
 //   z:p:zone  a pile, or a hand you can't see           x:p:i  a card played in this clash
 const root = document.documentElement, os = matchMedia('(prefers-reduced-motion: reduce)');
 const LEVELS = { full: 1, quick: 0.5, off: 0 };
-let level = null, kit = null, waits = 0, until = 0;
+let level = null, kit = null, waits = 0;
 const layer = document.createElement('div'); layer.id = 'fly'; layer.setAttribute('aria-hidden', 'true');
 const landing = new Map();                                   // things still in the air, and when they land
 
@@ -16,12 +16,11 @@ export const motion = {
   set level(v) { level = v in LEVELS ? v : null; root.classList.toggle('still', this.off); },
   get off() { return this.level === 'off'; },
   get busy() { return waits > 0; },
-  get left() { return waits ? Math.max(0, until - performance.now()) : 0; },      // how long until the table settles
   use(k) { kit = k; document.body.append(layer); this.level = k.level; os.addEventListener?.('change', () => root.classList.toggle('still', this.off)); },
   clear() { layer.replaceChildren(); landing.clear(); },
 };
 const k = () => LEVELS[motion.level] || 0;
-const hold = (ms) => { until = Math.max(until, performance.now() + ms); waits++; setTimeout(() => { waits--; }, ms); };          // the practice rival waits for this
+const hold = (ms) => { waits++; setTimeout(() => { waits--; }, ms); };          // the practice rival waits for this
 const run = (e, frames, ms, o = {}) => (motion.off || !e ? null : e.animate(frames, { duration: ms * k(), easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'backwards', ...o, delay: (o.delay || 0) * k() }));
 
 // ---------- small reactions
@@ -57,14 +56,14 @@ const known = (S, me, id) => S.name[id] && (S.pub[id] || S.owner[id] === me);
 let last = null;
 export function before(app) {
   const m = new Map(), on = new Set();
-  for (const e of app.querySelectorAll('[data-m]')) m.set(e.dataset.m, { r: at(e), n: e.dataset.n, up: e.dataset.up, pow: e.querySelector('.pow')?.textContent, tok: e.dataset.tok, b: e.dataset.b });
+  for (const e of app.querySelectorAll('[data-m]')) if (e.offsetWidth) m.set(e.dataset.m, { r: at(e), n: e.dataset.n, up: e.dataset.up, pow: e.querySelector('.pow')?.textContent, tok: e.dataset.tok, b: e.dataset.b });
   for (const e of app.querySelectorAll('[data-k][aria-pressed=true],.card.on')) on.add(e.dataset.k);
   return { m, on };
 }
 
 // ---------- showing it
 export function after(app, was, o) {                         // o = { S, me, d, view, key }
-  const els = new Map(); for (const e of app.querySelectorAll('[data-m]')) els.set(e.dataset.m, e);
+  const els = new Map(); for (const e of app.querySelectorAll('[data-m]')) if (e.offsetWidth) els.set(e.dataset.m, e);      // some piles have no place on a phone
   const S = o.S, had = last && S && last.S === S ? last : null, now = S ? { S, z: zones(S, o.me), n: S.n, day: S.day, clash: S.clash, plays: S.clash ? S.clash.cards.map((l) => l.length) : [0, 0], result: S.result, track: S.track, hash: o.d ? o.d.k + o.d.who : '', win: S.win, fams: new Set(S.f.map((f) => f.id)) } : null;
   last = now; const t = performance.now();
   if (!S) { landing.clear(); bumps(els, was, 0); picked(app, was); return; }
@@ -154,7 +153,7 @@ function fly(f, a, b, delay, ms) {
   setTimeout(() => e.remove(), (delay + ms) * k() + 30);
 }
 // A rival's card stops in the middle of the table, big enough to read.
-const centre = () => { const b = document.querySelector('.board').getBoundingClientRect(), small = innerWidth < 1000; return { x: small ? innerWidth / 2 : b.left + b.width / 2, y: small ? innerHeight * 0.27 : innerHeight * 0.42 }; };
+const centre = () => { const b = document.querySelector('.board').getBoundingClientRect(), small = innerWidth < 1000; return { x: small ? innerWidth / 2 : b.left + b.width / 2, y: small ? innerHeight * 0.38 : innerHeight * 0.42 }; };
 function stage(f, a, b, delay, ms) {
   const e = put(`<div class="turner">${kit.face(f.face)}</div>`, 'stagecard'), m = centre(), w = 262, off = (r) => `${r.x - scrollX + r.w / 2 - w / 2}px ${r.y - scrollY + r.h / 2 - 175}px`, mid = `${m.x - w / 2}px ${m.y - 175}px`, big = innerWidth < 1000 ? 0.82 : 1.05;
   run(e, [{ translate: off(a), scale: 0.18, opacity: 0 }, { translate: mid, scale: big, opacity: 1, offset: 0.22, easing: 'linear' }, { translate: mid, scale: big * 1.03, opacity: 1, offset: 0.78, easing: 'cubic-bezier(.6,0,.8,.4)' }, { translate: off(b), scale: 0.2, opacity: 0.8 }], ms, { delay, fill: 'both' });

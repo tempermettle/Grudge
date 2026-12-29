@@ -391,7 +391,7 @@ export class Game {
     const S = this.S, r = 1 - p, sin = S.sins[a.sin], got = sin.pips;
     S.p[p].pips += got; sin.pips = 0; sin.up = false;
     const cl = S.clash = { by: p, sin: a.sin, atk: a.f.slice(), def: [], cards: [[], []], stay: [], wash: [], turn: r, step: 'block', passes: 0 };
-    this.say(p, `{P} declared a ${a.sin} clash with ${a.f.map((id) => fam(S, id).n).join(' and ')}${got ? `, and took ${got} pip${got > 1 ? 's' : ''}` : ''}.`);
+    this.say(p, `{P} declared ${a.sin === 'Envy' ? 'an' : 'a'} ${a.sin} clash with ${a.f.map((id) => fam(S, id).n).join(' and ')}${got ? `, and took ${got} pip${got > 1 ? 's' : ''}` : ''}.`);
     const can = arena(S, r).filter((f) => f.up).map((f) => f.id);
     if (can.length) {
       const b = yield { k: 'block', who: r, from: can, check: (b) => (Array.isArray(b.f) && uniq(b.f) && b.f.every((x) => can.includes(x)) ? null : 'Pick standing familiars in your arena.') };
