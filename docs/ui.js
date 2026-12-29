@@ -7,6 +7,7 @@ import { pair, practice, findTable, newCode, cleanCode } from './pipes.js';
 import { secret } from './rand.js';
 import { LEVELS } from './rules.js';
 import { LESSONS, Lesson } from './lessons.js';
+import { BUILD } from './build.js';
 import { motion, before, after, shake, banner } from './motion.js';
 
 const $ = (s, r = document) => r.querySelector(s), app = $('#app'), sheet = $('#sheet');
@@ -458,7 +459,7 @@ const goodDeck = () => { if (deckProblems(deckNow().deck).length) st.deckId = 's
 const toggle = (l, x, max = 99) => (l.includes(x) ? l.filter((y) => y !== x) : l.length < max ? [...l, x] : max === 1 ? [x] : l);
 const mode = (m, o = {}) => { st.u = { mode: m, v: [], fs: [], pay: [], pip: 0, bind: [], bpip: 0, ...o }; st.note = ''; };
 const act = {
-  home() { shut(); clear(); st.view = 'home'; draw(); },
+  home() { shut(); clear(); st.view = 'home'; draw(); newer(); },
   lesson(n) { startLesson(Number(n)); },
   next() { if (Date.now() - (st.nextAt || 0) < 350) return; st.nextAt = Date.now(); st.match.next(); },   // a double click shouldn't skip a page
   read(id) { shut(); clear(); st.level = id; st.view = 'learn'; draw(); scrollTo(0, 0); },
@@ -606,4 +607,15 @@ function boot(d = {}) {
   draw();
 }
 motion.use({ level: store.get('motion', null), esc, face: (n) => face(n), type: (n) => C[n].t, mini: (n, fam) => `<div class="mini">${n ? `<div class="mf" style="${skin(n)}"><b>${esc(n)}</b><span class="art">${ic(n)}</span></div>` : ''}<div class="mb ${fam ? 'fam' : ''} ${n ? '' : 'up'}"></div></div>` });
-if (hot?.ready) hot.ready((d) => boot(d || {})); else boot();
+// Browsers can hang on to an old copy, and phones keep tabs open for days. On the start screen, look for a newer one and switch to it.
+async function newer() {
+  if (window.claude || st.view !== 'home' || !sheet.hidden) return;
+  try {
+    const t = await (await fetch('build.js', { cache: 'no-store' })).text(), v = /'(.+?)'/.exec(t)?.[1]; if (!v || v === BUILD || sessionStorage.getItem('grudge.tried') === v) return;
+    sessionStorage.setItem('grudge.tried', v); const here = new URL('.', location.href).href;
+    await Promise.allSettled([location.pathname, ...performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.startsWith(here))].map((u) => fetch(u, { cache: 'reload' })));
+    if (st.view === 'home') location.reload();
+  } catch { /* offline, or no such file: carry on with this one */ }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) newer(); }); addEventListener('pageshow', (e) => { if (e.persisted) newer(); });
+if (hot?.ready) hot.ready((d) => boot(d || {})); else { boot(); newer(); }
