@@ -6,6 +6,7 @@ import { Match, VERSION } from './match.js';
 import { pair, practice, findTable, newCode, cleanCode } from './pipes.js';
 import { secret } from './rand.js';
 import { LEVELS } from './rules.js';
+import { LESSONS, Lesson } from './lessons.js';
 
 const $ = (s, r = document) => r.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -59,7 +60,7 @@ function tell(l) {
 // ---------- the table
 const phase = () => {
   const m = st.match, g = m.g, d = g?.d; if (!d) return 'none';
-  if (d.who !== m.seat) return 'wait'; if (d.k !== 'ritual') return d.k; return st.u.mode || 'ritual';
+  if (d.who !== m.seat || m.talking) return 'wait'; if (d.k !== 'ritual' && d.k !== 'act') return d.k; return st.u.mode || d.k;
 };
 const need = () => { const S = st.match.g.S, p = st.match.seat, u = st.u; return cost(S, p, u.mode === 'use' ? S.name[u.f] : u.mode === 'flip' ? S.name[S.p[p].wards[u.h]] : S.name[u.c]); };
 const paid = () => (st.u.pay?.length || 0) + (st.u.pip || 0);
@@ -138,7 +139,14 @@ function hand() {
 
 // ---------- the panel: what you can do, in words
 const h2 = (t) => `<h2>${t}</h2>`;
+const taught = () => store.get('lessons', []);
+const coach = (m) => `<div class="coach"><p class="lt">${esc(m.L.name)}<progress max="${m.L.steps.length}" value="${m.i}" aria-label="How far through"></progress></p><p class="cs">${rich(m.say.replaceAll('**', '*'))}</p>${m.talking ? btn(m.step.next, 'next', { cls: 'main' }) : ''}</div>`;
 function panel() {
+  const m = st.match; if (st.kind !== 'lesson' || m.stuck) return moves();
+  if (m.done) return btn('See what’s next', 'showover', { cls: 'main' });
+  return coach(m) + (m.talking || (m.step.rival && !m.g.S.clash) ? '' : m.step.rival ? clashScore() : moves());
+}
+function moves() {
   const m = st.match, g = m.g, S = g.S, p = m.seat, q = S.p[p], d = g.d, h = phase(), u = st.u, rv = esc(S.p[1 - p].name);
   if (m.stuck) return h2('The game stopped') + `<p>${esc(m.stuck)}</p>` + btn('Back to the start', 'home', { cls: 'main' });
   if (!d) return h2(S.win === p ? 'You won' : 'You lost') + btn('See how it ended', 'showover', { cls: 'main' });
@@ -233,7 +241,7 @@ function tableView() {
   <aside class="panel"><div class="top"><span>Day ${S.day}</span><span><button class="link" data-a="help" data-k="help">Rules</button><button class="link" data-a="leave" data-k="leave">Leave</button></span></div>
     <div class="ritrow">${ritTokens(p)}${ritTokens(r)}</div>${st.status ? `<p class="warn">${esc(st.status)}</p>` : ''}
     <div class="do" aria-live="polite" data-scroll="do">${panel()}${st.note ? `<p class="warn">${esc(st.note)}</p>` : ''}</div>
-    <div class="log" data-scroll="log" tabindex="0" role="log" aria-label="What’s happened">${S.log.slice(-60).map((l, i, a) => `${!i || a[i - 1].day !== l.day ? `<h4>Day ${l.day || 1}</h4>` : ''}<p>${esc(tell(l))}</p>`).join('')}</div>
+    <div class="log" ${st.kind === 'lesson' ? 'hidden' : ''} data-scroll="log" tabindex="0" role="log" aria-label="What’s happened">${S.log.slice(-60).map((l, i, a) => `${!i || a[i - 1].day !== l.day ? `<h4>Day ${l.day || 1}</h4>` : ''}<p>${esc(tell(l))}</p>`).join('')}</div>
     <div class="peek" hidden></div></aside></div>`;
 }
 const pile = (p, z, n, len, sub) => `<button class="pile" data-a="pile:${p}:${z}" data-k="pl${z}" ${len ? '' : 'aria-disabled="true"'}><b>${n}</b><small>${esc(sub)}</small></button>`;
@@ -249,12 +257,13 @@ const fillRules = (h) => h.replace(/\{\{(.+?)\}\}/g, (_, n) => ic(n)).replace('<
 function learn(inGame) {
   const i = Math.max(0, LEVELS.findIndex((l) => l.id === st.level)), l = LEVELS[i], next = LEVELS[i + 1];
   return `<div class="learn"><h1>How to play</h1><nav class="lv" aria-label="Levels">${LEVELS.map((x, n) => btn(`<span><b>${n + 1}. ${x.name}</b><small>${x.line}</small></span>`, 'level:' + x.id, { on: x === l })).join('')}</nav>
-    <div class="rules">${fillRules(l.html)}</div><div class="bb">${next ? btn(`Next: ${next.name}`, 'level:' + next.id, { k: 'nextlv', cls: inGame ? '' : 'main' }) : ''}${inGame ? btn('Back to the game', 'close', { cls: 'main' }) : btn('Play the practice rival', 'practice') + btn('Back to the start', 'home')}</div></div>`;
+    ${inGame ? '' : `<div class="tryit"><p><b>${taught().includes(l.id) ? 'Play it again' : 'Learn it by playing'}: ${LESSONS[i].name}</b><small>${LESSONS[i].line}</small></p>${btn('Start the lesson', 'lesson:' + i, { cls: 'main' })}</div>`}
+    <div class="rules">${fillRules(l.html)}</div><div class="bb">${next ? btn(`Next: ${next.name}`, 'level:' + next.id, { k: 'nextlv' }) : ''}${inGame ? btn('Back to the game', 'close', { cls: 'main' }) : btn('Play the practice rival', 'practice') + btn('Back to the start', 'home')}</div></div>`;
 }
 const views = {
   learn: () => learn(false),
-  home: () => { const s = store.get('match', null); return `<div class="home"><div class="hero"><h1>Grudge</h1><p>You both learned from the same teacher, who died without saying which of you was the favourite.</p>
-    <div class="bb">${s ? btn('Back to your game', 'resume', { cls: 'main big' }) : ''}${btn('Play the practice rival', 'practice', { cls: s ? 'big' : 'main big' })}${btn('Play a person', 'online', { cls: 'big' })}${btn('Build a deck', 'build', { cls: 'big' })}${btn('How to play', 'help', { cls: 'big' })}</div></div>
+  home: () => { const s = store.get('match', null), nl = LESSONS.find((l) => !taught().includes(l.id)); return `<div class="home"><div class="hero"><h1>Grudge</h1><p>You both learned from the same teacher, who died without saying which of you was the favourite.</p>
+    <div class="bb">${s ? btn('Back to your game', 'resume', { cls: 'main big' }) : ''}${nl ? btn(taught().length ? `Lesson ${LESSONS.indexOf(nl) + 1}: ${nl.name}` : 'Learn by playing', 'lesson:' + LESSONS.indexOf(nl), { k: 'learnplay', cls: s ? 'big' : 'main big' }) : ''}${btn('Play the practice rival', 'practice', { cls: s || nl ? 'big' : 'main big' })}${btn('Play a person', 'online', { cls: 'big' })}${btn('Build a deck', 'build', { cls: 'big' })}${btn('How to play', 'help', { cls: 'big' })}</div></div>
     <div class="gang" aria-hidden="true">${['Furnace Hound', 'The Dog Walker', 'Counted Sheep', 'Bin Raccoon', 'Substitute Teacher', 'Lab Rat', 'The Sandman', 'Junkyard Dog', 'Undertow'].map((n) => ic(n)).join('')}</div>${credit}</div>`; },
   practice: () => `<div class="set"><h1>Practice</h1><p>The rival is quick and not very sly. It plays by the same rules, and it can’t see your hand.</p>${deckPick()}
     <fieldset class="dp"><legend>Their deck</legend>${STARTERS.map((d) => btn(`<span class="hs">${d.deck.home.map((h) => ic(h)).join('')}</span><span><b>${esc(d.name)}</b><small>${and(d.deck.home)}</small></span>`, 'rdeck:' + d.id, { on: st.rdeck === d.id, cls: 'dk' })).join('')}${btn('<span><b>Surprise me</b><small>Any two schools</small></span>', 'rdeck:any', { on: st.rdeck === 'any', cls: 'dk' })}</fieldset>
@@ -283,6 +292,7 @@ function buildView() {
     ${groups.map(([t, title]) => { const l = list.filter((n) => C[n].t === t); return l.length ? `<h2>${title}</h2><div class="lib">${l.map((n) => { const k = count(n), c = C[n], off = c.school && !d.home.includes(c.school); return `<div class="lc ${k ? 'has' : ''}" style="--f:${tone(n)}" data-card="${esc(n)}">${ic(n)}<div><b>${esc(n)}</b><small>${typeLine(c)}${t === 'circle' ? '' : `. ${costWord(c)} ${c.cost + (off ? c.marks : 0)}`}${c.power !== undefined ? `. Power ${powText(c)}` : ''}</small><p>${textOf(n)}</p></div><span class="ct">${btn('−', 'less:' + n, { off: !k })}<b aria-label="${k} in the deck">${k}</b>${btn('+', 'more:' + n, { off: k >= max(n) })}</span></div>`; }).join('')}</div>` : ''; }).join('')}</div>`;
 }
 function overSheet() {
+  if (st.kind === 'lesson') { const m = st.match, k = m.n + 1, nx = LESSONS[k]; return `<div class="over"><h1>${nx ? 'Nicely done' : 'You win'}</h1><p>${esc(m.L.done)}</p><div class="bb">${nx ? btn(`Lesson ${k + 1}: ${nx.name}`, 'lesson:' + k, { cls: 'main big' }) + btn('Play the practice rival', 'practice', { cls: 'big' }) : btn('Play the practice rival', 'practice', { cls: 'main big' })}${btn(`Read the ${{ fundamental: 'fundamentals', basic: 'basics', advanced: 'advanced rules' }[m.L.id]}`, 'read:' + m.L.id, { cls: 'big' })}${btn('Back to the start', 'home', { cls: 'big' })}</div></div>`; }
   const m = st.match, S = m.g.S, won = S.win === m.seat, rv = S.p[1 - m.seat].name;
   const how = { track: won ? 'You pulled the tracker all the way to your end.' : `${rv} pulled the tracker all the way to their end.`, prize: won ? `${rv} had to take a prize card and had none left.` : 'You had to take a prize card and had none left.', concede: won ? `${rv} left the table.` : 'You left the table.' }[S.how];
   return `<div class="over"><h1>${won ? 'You win' : `${esc(rv)} wins`}</h1><p>${esc(how)}</p><p class="dim">Day ${S.day}. ${st.kind === 'bot' ? '' : m.checked === null ? 'Waiting for their deck so we can check it.' : m.checked === '' ? 'Both decks opened and checked. Every card was real.' : `Their deck didn’t check out. ${esc(m.checked)}`}</p><div class="bb">${st.kind === 'bot' ? btn('Play again', 'again', { cls: 'main big' }) : btn('Another game', 'online', { cls: 'main big' })}${btn('Look at the table', 'close', { cls: 'big' })}${btn('Back to the start', 'home', { cls: 'big' })}</div></div>`;
@@ -296,13 +306,20 @@ function draw() {
   if (m?.g && st.view === 'table' && st.un !== m.g.S.n) { fresh(); }
   const k = document.activeElement?.dataset?.k, id = document.activeElement?.id, sel = document.activeElement?.selectionStart, sc = {};
   app.querySelectorAll('[data-scroll]').forEach((e) => { sc[e.dataset.scroll] = [e.scrollLeft, e.scrollTop, e.scrollHeight - e.clientHeight - e.scrollTop < 40]; });
-  app.className = 'v-' + st.view; app.innerHTML = views[st.view]();
+  app.className = 'v-' + st.view + (st.kind === 'lesson' ? ' lesson' : ''); app.innerHTML = views[st.view]();
   app.querySelectorAll('[data-scroll]').forEach((e) => { const s = sc[e.dataset.scroll]; if (e.dataset.scroll === 'log') e.scrollTop = !s || s[2] ? 1e6 : s[1]; else if (s && e.dataset.scroll !== 'do') { e.scrollLeft = s[0]; e.scrollTop = s[1]; } else if (s && st.un === st.lastDo) e.scrollTop = s[1]; });
   st.lastDo = st.un;
   if (id && $('#' + id)) { const e = $('#' + id); e.focus({ preventScroll: true }); try { e.setSelectionRange(sel, sel); } catch { /* not a text field */ } } else if (k) (app.querySelector(`[data-k="${CSS.escape(k)}"]`) || $('.panel .b.main') || document.body).focus?.({ preventScroll: true });
-  if (m?.over && st.view === 'table' && !st.over) { st.over = true; setTimeout(() => open(overSheet, 'over'), 700); }
+  if ((st.kind === 'lesson' ? m?.done : m?.over) && st.view === 'table' && !st.over) { st.over = true; setTimeout(() => open(overSheet, 'over'), 700); }
   else if (sheet.dataset.kind === 'over' && !sheet.hidden) sheet.firstElementChild.innerHTML = overSheet();
-  paintPeek(); aim();
+  paintPeek(); if (st.kind === 'lesson') point(); else aim();
+}
+// In a lesson, light up what to tap, and bring it into view on a phone.
+function point() {
+  const m = st.match; if (st.view !== 'table' || !m || m.done) return;
+  const l = m.keys.flatMap((k) => [...app.querySelectorAll(`[data-k="${CSS.escape(k)}"]`)]); l.forEach((e) => e.classList.add('glow'));
+  const e = l[0], key = m.i + (l[0]?.dataset.k || ''); if (e && st.aim !== key && innerWidth <= 999 && !e.closest('.panel')) e.scrollIntoView({ block: 'center', inline: 'nearest', behavior: few.matches ? 'auto' : 'smooth' });
+  if (e && st.aim !== key && e.closest('.panel')) e.scrollIntoView({ block: 'nearest' }); st.aim = key;
 }
 // On a phone, bring the part of the table you need above the panel.
 function aim() {
@@ -315,7 +332,7 @@ function aim() {
 function fresh() {
   const m = st.match, S = m.g.S, d = m.g.d; st.un = S.n; st.note = ''; st.u = { mode: null, v: [], fs: [], pay: [], pip: 0, bind: [], bpip: 0 };
   const days = S.log.filter((l) => l.day > st.seen); if (S.day > st.seen) { if (st.seen) dayCard(S); st.seen = S.day; } void days;
-  if (!d || d.who !== m.seat) return;
+  if (!d || d.who !== m.seat || st.kind === 'lesson') return;
   if (d.k === 'pick') {
     const from = d.type === 'ward' ? d.from.filter((i) => card(S, i).t === 'ward') : d.type === 'deck' ? d.from.filter((i) => card(S, i).t === 'circle') : d.from;
     const only = d.may ? (from.length ? null : []) : d.from.length === d.min && !['peek'].includes(d.type) ? d.from : null;
@@ -367,6 +384,7 @@ async function flip() {
 // ---------- starting and saving
 function changed() {
   const m = st.match; if (!m) return;
+  if (st.kind === 'lesson') { if (m.done && !taught().includes(m.L.id)) store.set('lessons', [...taught(), m.L.id]); return draw(); }
   if (m.g || st.kind !== 'bot') store.set('match', m.over && m.checked !== null ? null : saved());
   if (st.view === 'waiting' && m.g) { flip(); return; }
   if (m.stuck && st.view === 'coin') { holding = false; st.view = m.g ? 'table' : 'waiting'; }
@@ -381,6 +399,10 @@ function startBot(call, s) {
   const deck = s ? s.bot.deck : st.rdeck === 'any' ? any() : STARTERS.find((d) => d.id === st.rdeck).deck;
   st.bot = practice(a, { name: 'Rival', deck, saved: s?.bot, ready, wait: pace });
   st.match = new Match({ seat: 1, name: 'You', deck: deckNow().deck, call, pipe: b, saved: s?.me, change: () => queueMicrotask(changed) });
+}
+function startLesson(n) {
+  shut(); clear(); st.kind = 'lesson'; st.match = new Lesson(n, { u: () => st.u, change: () => queueMicrotask(changed), wait: (x) => 1100 + 26 * String(typeof x.say === 'function' ? '' : x.say).length });
+  st.u = { mode: null, v: [], fs: [], pay: [], pip: 0, bind: [], bpip: 0 }; st.seen = st.match.g.S.day; st.aim = ''; st.view = 'table'; draw(); scrollTo(0, 0);
 }
 const status = (t) => { if (st.status !== t) { st.status = t; if (!holding) draw(); } };
 function startNet(seat, s) {
@@ -404,7 +426,10 @@ const toggle = (l, x, max = 99) => (l.includes(x) ? l.filter((y) => y !== x) : l
 const mode = (m, o = {}) => { st.u = { mode: m, v: [], fs: [], pay: [], pip: 0, bind: [], bpip: 0, ...o }; st.note = ''; };
 const act = {
   home() { shut(); clear(); st.view = 'home'; draw(); },
-  practice() { st.rdeck = st.rdeck || 's2'; goodDeck(); st.view = 'practice'; draw(); },
+  lesson(n) { startLesson(Number(n)); },
+  next() { st.match.next(); },
+  read(id) { shut(); clear(); st.level = id; st.view = 'learn'; draw(); scrollTo(0, 0); },
+  practice() { shut(); clear(); st.rdeck = st.rdeck || 's2'; goodDeck(); st.view = 'practice'; draw(); },
   startbot() { clear(); st.view = 'coin'; draw(); },
   flipbot(c) { st.view = 'waiting'; startBot(c); },
   again() { shut(); act.startbot(); },
@@ -422,7 +447,7 @@ const act = {
   },
   async copy() { const t = st.kind !== 'claude' ? location.href.split('#')[0] + '#join-' + st.code : st.code; try { await navigator.clipboard.writeText(t); st.note = 'Copied.'; } catch { st.note = t; } draw(); },
   drop() { store.set('match', null); act.home(); },
-  leave() { open(() => `<h2>Leave the table?</h2><p>${st.kind === 'bot' ? 'You can go back to the start and pick this game up later, or give it up.' : `If you give up, ${esc(st.match.g.S.p[1 - st.match.seat].name)} wins.`}</p><div class="bb">${btn('Keep playing', 'close', { cls: 'main' })}${st.match.over ? '' : btn('Give up', 'quit')}${btn('Back to the start', 'home')}</div>`, 'leave'); },
+  leave() { if (st.kind === 'lesson') return open(() => `<h2>Leave the lesson?</h2><p>You can start it again whenever you like.</p><div class="bb">${btn('Keep going', 'close', { cls: 'main' })}${btn('Back to the start', 'home')}</div>`, 'leave'); open(() => `<h2>Leave the table?</h2><p>${st.kind === 'bot' ? 'You can go back to the start and pick this game up later, or give it up.' : `If you give up, ${esc(st.match.g.S.p[1 - st.match.seat].name)} wins.`}</p><div class="bb">${btn('Keep playing', 'close', { cls: 'main' })}${st.match.over ? '' : btn('Give up', 'quit')}${btn('Back to the start', 'home')}</div>`, 'leave'); },
   quit() { shut(); st.match.leave(); },
   close: shut, showover() { open(overSheet, 'over'); },
   help() { if (st.view === 'table') return open(() => learn(true), 'rules'); st.view = 'learn'; draw(); scrollTo(0, 0); },
@@ -506,6 +531,7 @@ async function seat(n) {
 addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]'); if (!b || (!app.contains(b) && !sheet.contains(b))) return;
   if (b.getAttribute('aria-disabled') === 'true') return;
+  if (st.kind === 'lesson' && st.view === 'table' && app.contains(b) && !['help', 'leave', 'showover', 'pile'].includes(b.dataset.a.split(':')[0]) && !st.match.keys.includes(b.dataset.k)) { if (!st.match.step?.rival) { st.note = st.match.talking ? 'Read this first, then press the button.' : 'Not that one yet. Tap what’s glowing.'; draw(); } return; }
   const i = b.dataset.a.indexOf(':'), k = i < 0 ? b.dataset.a : b.dataset.a.slice(0, i); act[k]?.(i < 0 ? undefined : b.dataset.a.slice(i + 1));
 });
 addEventListener('input', (e) => { const v = e.target.value; if (e.target.id === 'name') { st.name = v; store.set('name', v); } if (e.target.id === 'code') st.code = v; if (e.target.id === 'dname') st.edit.name = v; });
@@ -513,13 +539,14 @@ addEventListener('input', (e) => { const v = e.target.value; if (e.target.id ===
 // A new version of the page reloads it. This carries the game and any half-built deck across.
 let hotSave = null;
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ view: st.view, match: st.match && !st.match.over ? saved() : null, edit: st.edit, code: st.code, name: st.name }));
+hot?.snapshot?.(() => ({ view: st.view, match: st.match && st.kind !== 'lesson' && !st.match.over ? saved() : null, edit: st.edit, code: st.code, name: st.name }));
 function boot(d = {}) {
   const j = /^#join-([a-z0-9]{6})$/i.exec(location.hash); const fits = (x) => x?.me?.mine?.[0]?.v === VERSION; hotSave = fits(d.match) ? d.match : null;
   if (!fits(store.get('match', null))) store.set('match', null);      // a game from before a rules change can't be finished
   if (d.name) st.name = d.name;
   if (hotSave && ['table', 'coin', 'waiting'].includes(d.view)) return resume();
   if (d.view === 'build' && d.edit) { st.edit = d.edit; st.view = 'build'; return draw(); }
+  if (location.hash === '#learn') return startLesson(0);
   if (location.hash === '#how-to-play') { st.view = 'learn'; return draw(); }
   if (j) { st.code = j[1].toLowerCase(); return store.get('match', null)?.code === st.code ? resume() : act.online(); }
   draw();
