@@ -1,10 +1,12 @@
 // The practice rival. It scores what it could do and takes the best one. It only looks at what a player in its seat could see.
-import { CARDS as C, SINS } from './cards.js';
-import { card, fam, fams, arena, atHaunt, freeHaunts, cost, power, kinds, company, sideOf, total, spellPower } from './engine.js';
+import { CARDS as C, SINS, KINDS } from './cards.js';
+import { card, fam, fams, arena, atHaunt, freeHaunts, cost, power, kinds, company, sideOf, total, spellPower, base, forRival, hasKind, sameKind, buttsIn } from './engine.js';
 
 const top = (l, f) => l.reduce((b, x) => (b === undefined || f(x) > f(b) ? x : b), undefined);
-const EXTRA = { 'Crossing Guard': 1.5, 'Short Fuse': 0.8, 'Quicksilver': 0.8, 'Mosquito': 1, 'Corner Spider': 1.5, 'Bin Raccoon': 1.2, 'Sleepwalker': 2.5, 'Furnace Hound': 0.5 };
-const val = (f) => C[f.n].power + 2 * f.tok + (f.charm !== null ? C[f.charmName].power : 0) + 1.5 * f.bind.length;
+const EXTRA = { 'Crossing Guard': 1.5, 'Short Fuse': 0.8, 'Quicksilver': 0.8, 'Mosquito': 1, 'Corner Spider': 1.5, 'Bin Raccoon': 1.2, 'Sleepwalker': 2.5, 'Furnace Hound': 0.5, 'Fire Inspector': 1, 'Monster Under the Bed': 1.5, 'Hitchhiker': 1.5, 'Slot Machine': 1 };
+const ARRIVE = { 'Vending Machine': 1.5, 'Piggy Bank': 0.8, 'The Previous Owner': 1.2, 'Night Nurse': 1.2, 'The Bus Driver': 0.8, 'The Matchmaker': 1 };      // what a familiar is worth on top of its Power
+const CHARMS = { 'Promise Ring': 1, 'Snake Oil': 1, 'Gold Star': 1, 'Matchbook': 2, 'Carpool': 0.6 };
+const val = (f) => base(f) + 2 * f.tok + (f.charm !== null ? C[f.charmName].power : 0) + 1.5 * f.bind.length;
 
 export function botMove(g, rnd = Math.random) {
   const S = g.S, d = g.d, p = d.who, me = S.p[p], rv = S.p[1 - p];
@@ -24,12 +26,15 @@ export function botMove(g, rnd = Math.random) {
     if (d.type === 'fam') {
       const score = (id) => {
         const f = F(id), v = val(f);
-        if (d.why === 'Pride' || d.why === 'Cross My Heart') return C[f.n].power - 4 * f.bind.length + (f.at === 'a' ? 1 : 0);
-        if (d.why === 'Wrath') return (mine(id) ? 0.5 : 0) + C[f.n].power * 0.2 + 2 * f.bind.length;
+        if (['Pride', 'Cross My Heart', 'Last Witness'].includes(d.why)) return base(f) - 4 * f.bind.length + (f.at === 'a' ? 1 : 0);
+        if (d.why === 'Wrath') return (mine(id) ? 0.5 : 0) + base(f) * 0.2 + 2 * f.bind.length;
+        if (d.why === 'You and Me, Outside') return mine(id) ? v : -v;
+        if (d.why === 'Imaginary Friend') return base(f);
+        if (d.may && ['Shopping Cart', 'Bus Pass'].includes(d.why)) return f.up ? -1 : 1;
         if (d.why === 'Lust') return (mine(id) ? me.rit > 0 : f.up) ? v : v * 0.3;
         if (d.why === 'Sloth') return (mine(id) ? me.rit > 0 : rv.rit > 0) ? v : v * 0.3;
         if (d.why === 'Lead into Gold') return (mine(id) ? -f.tok : f.tok) * 100 + v;
-        if (/binding from a rival/.test(d.text)) return C[f.n].power + (f.bind.length === 1 ? 10 : 0);
+        if (/binding from a rival/.test(d.text)) return base(f) + (f.bind.length === 1 ? 10 : 0);
         if (d.why === 'Corner Spider') return f.bind.length ? v : -1;
         return v;
       };
@@ -37,8 +42,10 @@ export function botMove(g, rnd = Math.random) {
       return d.may ? l.slice(0, n).filter((id) => score(id) > 0) : l.slice(0, n);
     }
     if (d.type === 'ward') return from.filter((id) => C[nm(id)].t === 'ward').slice(0, 1);
-    if (d.type === 'deck') { const l = from.filter((id) => C[nm(id)].t === 'circle'); return l.length ? [top(l, keep)] : []; }
-    if (['grudge', 'peek', 'discard'].includes(d.type)) { const l = cheap(from).reverse(); return d.why === 'Pride' || d.why === 'Cross My Heart' ? l.slice(-n) : l.slice(0, n); }
+    if (d.type === 'deck') { const l = from.filter((id) => C[nm(id)].t === (/hex/.test(d.text) ? 'hex' : 'circle')); return l.length ? [top(l, keep)] : []; }
+    if (d.type === 'kind') { const l = fams(S, 1 - p).filter((f) => f.at === 'a' && f.up); return [top(from, (k) => l.filter((f) => hasKind(f, k)).reduce((a, f) => a + val(f), 0))]; }
+    if (d.type === 'look') { const l = from.filter((id) => C[nm(id)].t === 'hex'); return n && l.length ? [top(l, keep)] : []; }
+    if (['grudge', 'peek', 'discard'].includes(d.type)) { const l = cheap(from).reverse(); return ['Pride', 'Cross My Heart', 'Tote Bag', 'The Auctioneer'].includes(d.why) ? l.slice(-n) : l.slice(0, n); }
     if (d.type === 'hand') return cheap(from).slice(0, n);
     return from.slice(0, n);
   }
@@ -56,17 +63,37 @@ export function botMove(g, rnd = Math.random) {
     const o = [], mine = sideOf(S, p), theirs = sideOf(S, 1 - p);
     const add = (id, a) => {
       const n = nm(id), k = cost(S, p, n), pay = payWith(me.gr, k); if (!pay) return;
-      let v = spellPower(S, p, n, pay.pay.length);
+      let v = spellPower(S, p, n, pay.pay.length, a.h), out = fams(S, p).filter((f) => f.at !== 'a' && f.up), mx = (l) => Math.max(0, ...l), pw = (f, s) => power(S, f, s, s === mine ? def : !def).n;
+      const join = (l) => mx(l.map((f) => power(S, f, [...mine, f], def).n)), gone = (l) => mx(l.map((f) => pw(f, theirs)));
       if (n === 'Fan the Flames') v += 2 * mine.some((f) => f.tok < 1);
       if (n === 'Promise Kept') v += 2 * mine.some((f) => f.tok < 1 && f.bind.length);
       if (n === 'Water It Down') v += 2 * theirs.some((f) => f.tok > -1);
       if (n === 'I’ll Take That') v += theirs.some((f) => f.tok === 1) ? 2 + 2 * mine.some((f) => f.tok < 1) : 0;
       if (n === 'Lead into Gold') v += 4 * (theirs.some((f) => f.tok === 1) || mine.some((f) => f.tok === -1));
-      if (n === 'Reel It In') v += Math.max(0, ...fams(S, p).filter((f) => f.at !== 'a' && f.up).map((f) => power(S, f, [...mine, f], def).n));
+      if (['Reel It In', 'Revolving Door', 'Who’s There?', 'Yard Sale'].includes(n)) v += join(out);
+      if (n === 'Back Me Up') v += join(out.filter((f) => f.bind.length));
+      if (n === 'Blood in the Water' && theirs.some((f) => !f.bind.length)) v += join(out);
+      if (n === 'Speak of the Devil') v += join(out.filter((f) => mine.some((x) => sameKind(x, f))));
+      if (n === 'Cut in Line') v += join(arena(S, p).filter((f) => f.up && !mine.includes(f)));
+      if (n === 'You Can Leave Now') v += gone(theirs.filter((f) => !f.bind.length));
+      if (n === 'Go Home' && freeHaunts(S, 1 - p).length) v += gone(theirs);
+      if (n === 'You and Me, Outside' && mine.length && theirs.length) v += 3 * (mx(mine.map((f) => pw(f, mine))) > Math.min(...theirs.map((f) => pw(f, theirs))));
+      if (n === 'Acquired Taste') v += Math.min(3, me.hand.length - 1);
+      if (n === 'Tag, You’re It') v += 2 * mine.some((f) => f.moved === S.day && f.tok < 1);
+      if (n === 'It Was Just a Dream') v += cl.hexes.filter((x) => x.p !== p).at(-1)?.n || 0;
+      if (n === 'I Know What You Did') v += Math.min(2, Math.floor(rv.hand.length / 3));
+      if (n === 'Don’t Call Me That') v += 2 * mx(KINDS.map((k) => theirs.filter((f) => f.tok > -1 && hasKind(f, k)).length));
+      if (n === 'Hot Doorknob') v += 2 * theirs.some((f) => f.tok > -1);
+      if (n === 'Smoke Alarm') v += 2 * mine.some((f) => f.tok < 1);
+      if (n === 'Spiked Punch') v += 2 * theirs.filter((f) => f.tok > -1).length;
+      if (n === 'Lullaby') v += gone(theirs);
+      if (n === 'Restraining Order') v += mx(KINDS.map((k) => theirs.filter((f) => hasKind(f, k)).reduce((x, f) => x + pw(f, theirs), 0)));
+      if (n === 'Road Closed') v = need;
+      if (n === 'Tripwire') v += mx(me.wards.map((w, h) => (w === null || h === a.h ? 0 : spellPower(S, p, nm(w), 0, h))));
       if (n === 'Clothesline' && freeHaunts(S, 1 - p).length) v += Math.max(0, ...theirs.map((f) => power(S, f, theirs, false).n));
       if (v > 0) o.push({ v, c: k * 0.35 + (a.do === 'hex' ? keep(id) : 1), a: { ...a, ...pay } });
     };
-    for (const id of me.hand) if (card(S, id).t === 'hex') add(id, { do: 'hex', c: id });
+    if (!cl.shut[p]) for (const id of me.hand) if (card(S, id).t === 'hex') add(id, { do: 'hex', c: id });
     if (def) me.wards.forEach((id, h) => { if (id !== null) add(id, { do: 'ward', h }); });
     const ok = o.filter((x) => x.v >= need); if (ok.length) return top(ok, (x) => -x.c).a;
     const reach = o.map((x) => x.v).sort((a, b) => b - a).slice(0, 3).reduce((a, b) => a + b, 0);
@@ -74,7 +101,7 @@ export function botMove(g, rnd = Math.random) {
   }
 
   function worth(s) {
-    const mine = fams(S, p), rf = fams(S, 1 - p), P = (f) => C[f.n].power, mx = (l) => Math.max(0, ...l);
+    const mine = fams(S, p), rf = fams(S, 1 - p), P = (f) => base(f), mx = (l) => Math.max(0, ...l);
     return { Wrath: () => 2.2 + 0.6 * mx([...mine, ...rf].map((f) => f.bind.length)), Pride: () => (me.gr.length && mine.length ? 2.8 : 0), Greed: () => 2.4,
       Gluttony: () => 0.85 * Math.min(4, me.gr.length), Envy: () => mx([...rf.filter((f) => f.bind.length === 1).map((f) => 0.4 * P(f)), rf.some((f) => f.bind.length) ? 1.2 : 0]),
       Sloth: () => (me.rit > 1 ? mx(arena(S, p).map((f) => 0.36 * P(f))) : mx([0.8, ...arena(S, 1 - p).filter((f) => f.up).map((f) => 0.45 * P(f))])),
@@ -88,8 +115,8 @@ export function botMove(g, rnd = Math.random) {
       if (x.t === 'circle') { const h = have(x.kind); o.push([2.6 - 1.4 * h - 0.15 * me.circ.length + (h === 1 ? 0.8 * me.fdeck.filter((f) => C[nm(f)].kind === x.kind).length / 3 : 0), { do: 'chalk', c }]); }
       if (x.t === 'ward') { const i = me.wards.indexOf(null); if (i >= 0) o.push([2.1 - 0.3 * me.wards.filter((w) => w !== null).length, { do: 'ward', c, at: i }]); }
       if (x.t === 'charm') {
-        const pay = payWith(me.hand.filter((i) => i !== c), cost(S, p, n)), f = top((n === 'Fat Leech' ? fams(S, 1 - p) : fams(S, p)).filter((f) => f.charm === null), (f) => C[f.n].power * 0.2 + 2 * f.bind.length + f.up);
-        if (pay && f) o.push([-0.2 + 0.8 * Math.abs(x.power) * (1 + f.bind.length) + (n === 'Short Leash' && f.at !== 'a' ? 1.2 : 0) + (n === 'Promise Ring' ? 1 : 0), { do: 'charm', c, f: f.id, ...pay }]);
+        const pay = payWith(me.hand.filter((i) => i !== c), cost(S, p, n)), bad = ['Lit Fuse', 'Side Effects'].includes(n), f = top(fams(S, forRival(n) ? 1 - p : p).filter((f) => f.charm === null), (f) => base(f) * 0.2 + (bad ? -2 : 2) * f.bind.length + f.up);
+        if (pay && f) o.push([-0.2 + 0.8 * Math.abs(x.power) * (1 + (bad ? 0 : f.bind.length)) + (['Short Leash', 'Energy Drink'].includes(n) && f.at !== 'a' ? 1.2 : 0) + (['Strong Coffee', 'Energy Drink', 'Weighted Blanket'].includes(n) && !f.up ? 1.5 : 0) + (n === 'Tote Bag' && me.gr.length > 1 ? 1.5 : 0) + (n === 'Tool Belt' && me.wards.includes(null) && me.hand.some((i) => card(S, i).t === 'ward') ? 0.8 : 0) + (n === 'House Key' ? 0.5 * me.wards.filter((w) => w !== null).length : 0) + (n === 'Heavy Locket' ? 0.6 * f.bind.length : 0) + (CHARMS[n] || 0), { do: 'charm', c, f: f.id, ...pay }]);
       }
     }
     if (me.gr.length) { const l = cheap(me.gr); o.push([0.8 + 0.1 * keep(l[l.length - 1]), { do: 'brood', take: l[l.length - 1], bury: l.length > 1 ? l[0] : null }]); }
@@ -101,23 +128,23 @@ export function botMove(g, rnd = Math.random) {
         const k = cost(S, p, nm(f)), pay = payWith(me.hand, k); if (!pay) continue;
         const rest = cheap(me.hand.filter((h) => !pay.pay.includes(h)));
         for (let nb = 0; nb <= Math.min(2, rest.length + me.pips - pay.pip); nb++) {
-          const bpip = Math.min(nb, me.pips - pay.pip), bonus = two ? 2.7 : 0;
+          const bpip = Math.min(nb, me.pips - pay.pip), bonus = (two ? 2.7 : 0) + (ARRIVE[nm(f)] || 0) + (nm(f) === 'Imaginary Friend' ? 0.15 * (Math.max(1, ...fams(S, p).map(base)) - 1) : 0);
           o.push([0.62 * x.power - 0.75 * k + nb * (0.28 * x.power - 0.75) + bonus + 0.8 * (!['Short Fuse', 'Furnace Hound'].includes(nm(f)) && !!x.school), { do: 'use', i, f, at, ...pay, bpip, bind: rest.slice(0, nb - bpip) }]);
         }
       }
     });
     const home = fams(S, p).filter((f) => f.at !== 'a');
-    if (home.length) o.push([0.33 * home.reduce((a, f) => a + C[f.n].power + 2 * f.tok, 0) * (me.rit > 1 ? 1.2 : 0.7), { do: 'send', f: home.map((f) => f.id) }]);
+    if (home.length) o.push([0.33 * home.reduce((a, f) => a + base(f) + 2 * f.tok, 0) * (me.rit > 1 ? 1.2 : 0.7), { do: 'send', f: home.map((f) => f.id) }]);
     const up = arena(S, p).filter((f) => f.up).sort((a, b) => val(b) - val(a)).slice(0, 5), sins = Object.keys(SINS).filter((s) => S.sins[s].up);
     if (up.length && sins.length) {
-      const dv = arena(S, 1 - p).filter((f) => f.up), dn = dv.reduce((a, f) => a + power(S, f, dv, true).n, 0), wards = rv.wards.filter((w) => w !== null).length;
+      const dv = fams(S, 1 - p).filter((f) => (f.at === 'a' ? f.up || f.n === 'Night Owl' : f.up && buttsIn(f))), dn = dv.reduce((a, f) => a + power(S, f, dv, true).n, 0), wards = rv.wards.filter((w) => w !== null).length;
       const hex = me.hand.filter((c) => card(S, c).t === 'hex' && cost(S, p, nm(c)) <= me.gr.length + me.pips).map((c) => card(S, c).power).sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0);
       const theirs = Math.min(5, 0.35 * rv.hand.length) + Math.min(3, 0.3 * rv.gr.length), sin = top(sins, (s) => worth(s) + 0.9 * S.sins[s].pips + rnd() * 1.2);
       const lead = p === 0 ? S.track : -S.track, pips = 0.9 * S.sins[sin].pips;
       for (let m = 1; m < 1 << up.length; m++) {
         const t = up.filter((_, i) => (m >> i) & 1), tot = t.reduce((a, f) => a + power(S, f, t, false).n, 0), chance = 1 / (1 + Math.exp(-(tot + hex - dn - 1.8 * Math.sqrt(wards) - theirs + 5) / 3));
-        const win = 5 + worth(sin) + pips + (lead >= 2 ? 8 : 0) + (rv.prize.length ? 0 : 8), lose = 3 - pips + (me.prize.length ? 0 : 9);
-        const tired = t.slice(1).filter((f) => !company(f)).reduce((a, f) => a + 0.15 * C[f.n].power, 0), ex = t.length > 1 ? t.reduce((a, f) => a + (EXTRA[f.n] || 0), 0) : 0;
+        const win = 5 + worth(sin) + pips + (lead >= 2 ? 8 : 0) + (rv.prize.length ? 0 : 8), lose = 3 + pips + (me.prize.length ? 0 : 9);
+        const tired = t.slice(1).filter((f) => !company(f)).reduce((a, f) => a + 0.15 * base(f), 0), ex = t.length > 1 ? t.reduce((a, f) => a + (EXTRA[f.n] || 0), 0) : 0;
         o.push([chance * win - (1 - chance) * lose - tired + ex, { do: 'clash', f: t.map((f) => f.id), sin }]);
       }
     }

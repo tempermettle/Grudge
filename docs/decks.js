@@ -1,15 +1,29 @@
-import { CARDS, KINDS, SETS } from './cards.js';
-// A sensible deck for any two schools: two of everything they teach, and a circle of each kind from both.
+import { CARDS, KINDS, SETS, NEW, HAUNTS } from './cards.js';
+import { READY } from './readymade.js';
+const two = (l) => l.flatMap((n) => [n, n]), CIRCLES = KINDS.flatMap((k) => Array(4).fill(k + ' Circle')), OLD = HAUNTS.slice(0, 5);
+// A plain deck for any two schools, from the first hundred cards: two of everything they teach, and four of each circle.
 export function starter(a, b, set = 'A') {
-  const from = (t) => Object.keys(CARDS).filter((n) => CARDS[n].t === t && [a, b].includes(CARDS[n].school));
-  const two = (l) => l.flatMap((n) => [n, n]);
-  return {
-    home: [a, b],
-    spells: [...KINDS.flatMap((k) => Array(4).fill(k + ' Circle')), 'Spit', 'Clapped Erasers', 'Evil Eye', 'Everything I Never Said', ...two(from('hex')), ...two(from('charm')), ...two(from('ward'))],
-    familiars: [...from('familiar'), ...SETS[set]],
-  };
+  const from = (t) => Object.keys(CARDS).filter((n) => CARDS[n].t === t && [a, b].includes(CARDS[n].school) && !NEW.includes(n));
+  return { home: [a, b], spells: [...CIRCLES, 'Spit', 'Clapped Erasers', 'Evil Eye', 'Everything I Never Said', ...two(from('hex')), ...two(from('charm')), ...two(from('ward'))], familiars: [...from('familiar'), ...SETS[set]], haunts: OLD.slice() };
 }
+// A different deck every time, from every card those two schools and the generics have. rnd(n) picks a number under n.
+export function mixed(a, b, rnd) {
+  const mix = (l) => { l = l.slice(); for (let i = l.length - 1; i > 0; i--) { const j = rnd(i + 1); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+  const all = (t) => mix(Object.keys(CARDS).filter((n) => CARDS[n].t === t && (!CARDS[n].school || [a, b].includes(CARDS[n].school))));
+  return { home: [a, b], spells: [...CIRCLES, ...two([...all('hex').slice(0, 7), ...all('charm').slice(0, 2), ...all('ward').slice(0, 3)])], familiars: all('familiar').slice(0, 12), haunts: mix(HAUNTS).slice(0, 5) };
+}
+const HOMES = {
+  'Out of the Car': ['The Rooftop', 'The Last Bus Stop', 'The Burn Barrel', 'The Ringing Payphone', 'The All-Night Diner'],
+  'Lights Out': ['The Drained Pool', 'The Pet Cemetery', 'The Empty Classroom', 'The Ringing Payphone', 'The All-Night Diner'],
+  'Gated Community': ['The Tattoo Parlour', 'The Ringing Payphone', 'The Empty Classroom', 'The Lost and Found', 'The All-Night Diner'],
+  'Estate Sale': ['The Lost and Found', 'The Empty Classroom', 'The Tattoo Parlour', 'The Ringing Payphone', 'The All-Night Diner'],
+  'Family Reunion': ['The Tattoo Parlour', 'The Burn Barrel', 'The Last Bus Stop', 'The Rooftop', 'The Ringing Payphone'],
+  'Bad Medicine': ['The Drained Pool', 'The Pet Cemetery', 'The Burn Barrel', 'The Ringing Payphone', 'The All-Night Diner'],
+};
 export const STARTERS = [
-  { id: 's1', name: 'Slow burn', deck: starter('Kindling', 'Oathbinding', 'A') },
-  { id: 's2', name: 'Small print', deck: starter('Alchemy', 'Leeching', 'B') },
+  { id: 's1', name: 'Slow burn', idea: 'A gentle start. Get focused and hit hard.', deck: starter('Kindling', 'Oathbinding', 'A') },
+  { id: 's2', name: 'Small print', idea: 'A gentle start. Wear your rival down.', deck: starter('Alchemy', 'Leeching', 'B') },
+  ...READY.map((d, i) => ({ id: 's' + (i + 3), name: d.name, idea: d.idea, deck: { home: d.home, spells: [...CIRCLES, ...two(d.spells)], familiars: d.familiars, haunts: HOMES[d.name] || OLD } })),
 ];
+// A deck saved before haunts were a choice plays with the first five.
+export const withHaunts = (deck) => (Array.isArray(deck.haunts) ? deck : { ...deck, haunts: OLD.slice() });

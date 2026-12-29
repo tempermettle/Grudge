@@ -1,22 +1,35 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Game, audit, deckProblems, cost, power, total, fam, kinds } from '../docs/engine.js';
-import { CARDS, SCHOOLS } from '../docs/cards.js'; import { starter, STARTERS } from '../docs/decks.js'; import { botMove } from '../docs/bot.js'; import { stream } from '../docs/rand.js';
+import { Game, audit, deckProblems, cost, power, total, fam, kinds, forRival } from '../docs/engine.js';
+import { CARDS, SCHOOLS } from '../docs/cards.js'; import { starter, STARTERS, mixed } from '../docs/decks.js'; import { botMove } from '../docs/bot.js'; import { stream } from '../docs/rand.js';
 const SC = Object.keys(SCHOOLS);
-const mk = (seed, d0, d1, hide) => ({ seed, first: 0, players: [d0, d1].map((deck, i) => ({ name: 'p' + i, home: deck.home, deck: hide === i ? null : deck, secret: hide === i ? null : 'secret' + i })) });
+const mk = (seed, d0, d1, hide) => ({ seed, first: 0, players: [d0, d1].map((deck, i) => ({ name: 'p' + i, home: deck.home, haunts: deck.haunts, deck: hide === i ? null : deck, secret: hide === i ? null : 'secret' + i })) });
 const pub = (g) => { const S = g.S, z = (l) => l.map((i) => (S.pub[i] ? S.name[i] : i));   // what both players can see
   return JSON.stringify({ t: S.track, d: S.day, f: S.f, s: S.sins, c: S.clash, w: S.win, l: S.log, p: S.p.map((q) => ({ ...q, gr: z(q.gr), disc: z(q.disc), circ: q.circ })) }); };
 
-test('starter decks follow the deck rules', () => { for (const a of SC) for (const b of SC) if (a !== b) assert.deepEqual(deckProblems(starter(a, b)), []); });
+test('starter decks follow the deck rules', () => { for (const a of SC) for (const b of SC) if (a !== b) assert.deepEqual(deckProblems(starter(a, b)), []); for (const d of STARTERS) assert.deepEqual(deckProblems(d.deck), [], d.name); assert.equal(STARTERS.length, 8); });
 
+// Sometimes do something the bot never would: any card it can pay for, whether or not it helps.
+function wander(g, rnd) {
+  const S = g.S, d = g.d, p = d.who, q = S.p[p], any = (l) => l[Math.floor(rnd() * l.length)]; if (rnd() < 0.4) return null;
+  if (d.k === 'act') {
+    const o = [...q.hand.filter((i) => CARDS[S.name[i]].t === 'hex').map((c) => ({ do: 'hex', c, n: S.name[c] })), ...(S.clash.by === p ? [] : q.wards.flatMap((w, h) => (w === null ? [] : [{ do: 'ward', h, n: S.name[w] }])))].filter((a) => !(a.do === 'hex' && S.clash.shut[p]) && cost(S, p, a.n) <= q.gr.length + q.pips);
+    if (!o.length) return null; const { n, ...a } = any(o), k = cost(S, p, n), pip = Math.max(0, k - q.gr.length); return { ...a, pip, pay: q.gr.slice(0, k - pip) };
+  }
+  if (d.k === 'ritual') {
+    const o = q.hand.filter((i) => CARDS[S.name[i]].t === 'charm'), c = any(o); if (c === undefined) return null; const n = S.name[c], k = cost(S, p, n), t = S.f.filter((f) => f.charm === null && (f.own !== p) === forRival(n)), pay = q.hand.filter((i) => i !== c).slice(0, k);
+    return t.length && pay.length === k ? { do: 'charm', c, f: any(t).id, pip: 0, pay } : null;
+  }
+  return null;
+}
 test('bots play whole games; two browsers that each hide a hand stay in step; the finished game checks out', () => {
-  const st = { days: 0, clash: 0, win: 0, first: 0, track: 0, seen: new Set() }, N = Number(process.env.N || 60);
+  const st = { days: 0, clash: 0, win: 0, first: 0, track: 0, seen: new Set(), used: new Set() }, N = Number(process.env.N || 60);
   for (let s = 0; s < N; s++) {
     const r = stream('t' + s), rnd = () => r(1e6) / 1e6, a = r(9), b = (a + 1 + r(8)) % 9, c = r(9), e = (c + 1 + r(8)) % 9;
-    const d0 = starter(SC[a], SC[b], 'A'), d1 = starter(SC[c], SC[e], 'B');
+    const [d0, d1] = s % 4 === 0 ? [starter(SC[a], SC[b], 'A'), starter(SC[c], SC[e], 'B')] : s % 4 === 1 ? [STARTERS[r(8)].deck, STARTERS[r(8)].deck] : [mixed(SC[a], SC[b], r), mixed(SC[c], SC[e], r)];
     const full = mk('g' + s, d0, d1), g = [new Game(mk('g' + s, d0, d1, 1)), new Game(mk('g' + s, d0, d1, 0))];
     let n = 0, total0 = null;
     while (g[0].d) {
-      const w = g[0].d.who, ans = botMove(g[w], rnd), x = g[w].submit(ans); assert.ok(!x.error, x.error + JSON.stringify(ans));
+      const w = g[0].d.who, ans = s % 3 ? botMove(g[w], rnd) : wander(g[w], rnd) || botMove(g[w], rnd), x = g[w].submit(ans); assert.ok(!x.error, x.error + JSON.stringify(ans));
       const y = g[1 - w].submit(ans, x.reveal); assert.ok(!y.error, y.error); assert.equal(pub(g[0]), pub(g[1]));
       for (const id in x.reveal) st.seen.add(x.reveal[id]);
       for (const p of [0, 1]) { const S = g[p].S, q = S.p[p];   // no card is ever lost or copied
@@ -26,10 +39,12 @@ test('bots play whole games; two browsers that each hide a hand stay in step; th
       if (S_result(g[0]) && S_result(g[0]) !== total0) { total0 = S_result(g[0]); st.clash++; st.win += total0.won; }
       assert.ok(++n < 3000, 'game never ends');
     }
+    for (const l of g[0].S.log) for (const m of [/cast (.+) for \d+\./, /flipped a ward\. It’s (.+), for/, /put the (.+) on /, /\{P\} summoned (.+)\./]) { const x = m.exec(l.t); if (x) st.used.add(x[1]); }
+    for (const q of g[0].S.p) q.haunts.forEach((h) => st.used.add(h));
     st.days += g[0].S.day; st.first += g[0].S.win === 0; st.track += g[0].S.how === 'track';
     assert.equal(audit(full, g[0].history), null); assert.equal(audit(full, g[1].history), null);
   }
-  console.log('days', st.days / N, 'clashes', st.clash / N, 'attackers win', st.win / st.clash, 'first wins', st.first / N, 'by track', st.track / N, 'cards never seen', Object.keys(CARDS).filter((c) => !st.seen.has(c) && CARDS[c].t !== 'haunt'));
+  console.log('days', st.days / N, 'clashes', st.clash / N, 'attackers win', st.win / st.clash, 'first wins', st.first / N, 'by track', st.track / N, 'cards never used', Object.keys(CARDS).filter((c) => !st.used.has(c) && CARDS[c].t !== 'circle'));
 });
 const S_result = (g) => g.S.result;
 
@@ -60,13 +75,13 @@ test('the rules doc’s “Watch one” clash, 17 to 16', () => {
   const { g, S, put, give, ward, go } = table();
   const fuse = put(0, 'Short Fuse'), wall = put(0, 'Load-Bearing Promise'), repo = put(1, 'The Landlord', 'a', { bind: ['pip'] }); put(1, 'Stray Dog'); ward(1, 'The Small Print', 0);
   const spit = give(0, 'Spit'), every = give(1, 'Everything I Never Said'), gr = [0, 1, 2, 3, 4].map(() => give(1, 'Spit', 'gr')); S.sins.Envy.pips = 1;
-  go({ do: 'clash', f: [fuse.id, wall.id], sin: 'Envy' }); assert.equal(S.p[0].pips, 1); assert.equal(total(S, 0), 16);
+  go({ do: 'clash', f: [fuse.id, wall.id], sin: 'Envy' }); assert.equal(S.p[0].pips, 0); assert.equal(total(S, 0), 16);
   go({ f: [repo.id] }); go({ do: 'hex', c: every, pay: gr.slice(0, 3), pip: 0 }); assert.equal(total(S, 1), 13);
   go({ do: 'pass' });
   const k = cost(S, 1, 'The Small Print'); assert.equal(k, 2);   // Oathbinding isn't home for Alchemy and Leeching
   go({ do: 'ward', h: 0, pay: gr.slice(3, 5), pip: 0 }); assert.equal(total(S, 1), 16);
   go({ do: 'hex', c: spit, pay: [], pip: 0 }); go({ do: 'pass' }); go({ do: 'pass' });
-  assert.equal(S.track, 1); assert.equal(S.p[1].prize.length, 5); assert.equal(g.d.why, 'Envy'); go({ v: [repo.id] });
+  assert.equal(S.track, 1); assert.equal(S.p[0].pips, 1); assert.equal(S.sins.Envy.pips, 0); assert.equal(S.p[1].prize.length, 5); assert.equal(g.d.why, 'Envy'); go({ v: [repo.id] });
   assert.equal(repo.bind.length, 0); assert.equal(g.d.why, 'Short Fuse'); go({ v: [wall.id] });
   assert.ok(fuse.up && wall.up && !repo.up); assert.equal(wall.tok, 1); assert.equal(g.d.who, 1); assert.equal(g.d.k, 'ritual');
 });
@@ -107,7 +122,7 @@ test('losing with no prize cards left loses the game, and so does the tracker', 
 });
 test('the Toll takes a binding, sends the unbound home, and fills unused sins', () => {
   const { S, put, go, give } = table(); const a = put(0, 'Dumpster', 'a', { bind: ['pip'] }), b = put(0, 'Pilot Light', 0), c = give(0, 'Fat Leech'); S.p[0].home = ['Leeching', 'Kindling']; S.p[0].pips = 1; const r = put(1, 'Lab Rat');
-  go({ do: 'charm', c, f: r.id, pay: [], pip: 1 }); assert.equal(power(S, r, [r], false).n, 1); for (let i = 0; i < 5; i++) go({ do: 'draw' });
+  go({ do: 'charm', c, f: r.id, pay: [], pip: 1 }); assert.equal(power(S, r, [r], false).n, 0); for (let i = 0; i < 5; i++) go({ do: 'draw' });
   assert.equal(S.day, 2); assert.ok(S.f.includes(a) && !S.f.includes(b)); assert.equal(a.bind.length, 0); assert.equal(S.sins.Pride.pips, 1); assert.ok(S.p[0].disc.includes(c)); assert.equal(S.first, 1);
 });
 test('Hello My Name Is counts as every kind', () => { const f = (n, w) => ({ n, charm: w ? 1 : null, charmName: w ? 'Hello My Name Is' : null }); assert.equal(kinds([f('Lab Rat'), f('Parrot', 1)]), 2); assert.equal(kinds([f('Lab Rat'), f('Parrot')]), 1); });

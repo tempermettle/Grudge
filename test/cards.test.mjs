@@ -1,0 +1,173 @@
+// One small table for each card that came after the first hundred, checking that it does what it says.
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { Game, power, total, fam, cost, company } from '../docs/engine.js'; import { CARDS as C, NEW, HAUNTS } from '../docs/cards.js'; import { starter } from '../docs/decks.js';
+const done = new Set();
+function table() {
+  const d = [starter('Kindling', 'Oathbinding'), starter('Alchemy', 'Leeching', 'B')], g = new Game({ seed: 'cards', first: 0, players: d.map((deck, i) => ({ name: 'p' + i, home: deck.home, deck, secret: 's' + i })) }), S = g.S;
+  S.p.forEach((q) => { q.hand = []; q.pips = 20; q.home = Object.keys({ Kindling: 1, Oathbinding: 1 }); });
+  const put = (p, n, at = 'a', o = {}) => { const id = g.mint(p, n); S.pub[id] = true; const f = { id, own: p, n, at, up: true, tok: 0, bind: [], charm: null, charmName: null, ...o }; S.f.push(f); return f; };
+  const give = (p, n, z = 'hand') => { const id = g.mint(p, n); if (z === 'fdeck') S.p[p].fdeck.push(id); else if (z === 'top') S.p[p].deck.unshift(id); else S.p[p][z].push(id); if (z === 'gr' || z === 'disc') S.pub[id] = true; return id; };
+  const ward = (p, n, i = 0) => { S.p[p].wards[i] = g.mint(p, n); S.p[p].wset[i] = S.day; };
+  const wear = (f, n, by = f.own) => { f.charm = g.mint(by, n); f.charmName = n; S.pub[f.charm] = true; return f; };
+  const go = (a) => { const x = g.submit(a); assert.ok(!x.error, x.error); return x; };
+  // answer every question until it's a plain turn again: `say` gives the answers wanted, by the card asking
+  const settle = (say = {}) => { while (g.d?.k === 'pick') { const d = g.d; let v = say[d.why]; if (typeof v === 'function') v = v(d); go({ v: v === undefined ? (d.may ? d.from.slice(0, 1) : d.from.filter((i) => typeof i !== 'number' || !['ward', 'deck', 'look'].includes(d.type) || (d.type === 'ward' ? C[S.name[i]].t === 'ward' : d.type === 'look' ? C[S.name[i]].t === 'hex' : true)).slice(0, d.min)) : [v].flat() }); } };
+  const T = { g, S, put, give, ward, wear, go, settle, r: S.p };
+  T.bodies = (p, n, z = 'gr') => Array.from({ length: n }, () => give(p, 'Spit', z));
+  T.summon = (p, n, at = 0, say, two) => { done.add(n); while (S.who !== p || g.d.who !== p) go({ do: 'draw' }); const i = S.p[p].circ.push({ id: 0, k: C[n].kind, up: true }) - 1; if (two) S.p[p].circ.push({ id: 0, k: C[n].kind, up: true }); const f = give(p, n, 'fdeck'); go({ do: 'use', i, f, at, pay: [], pip: cost(S, p, n), bind: [], bpip: 0 }); settle(say); return fam(S, f); };
+  T.charm = (n, f, say) => { done.add(n); const c = give(0, n); go({ do: 'charm', c, f: f.id, pay: [], pip: cost(S, 0, n) }); settle(say); return c; };
+  // p0 attacks with `a`, p1 blocks with `b`; then it's p1's go
+  T.clash = (a, b = [], say) => { go({ do: 'clash', f: a.map((f) => f.id), sin: 'Greed' }); settle(say); if (g.d.k === 'block') go({ f: b.map((f) => f.id) }); };
+  T.pass = () => go({ do: 'pass' });
+  T.hex = (p, n, say, prep) => { done.add(n); if (g.d.who !== p) T.pass(); const c = give(p, n); prep?.(); const was = S.clash ? total(S, p) : 0; go({ do: 'hex', c, pay: [], pip: cost(S, p, n) }); settle(say); return S.clash ? total(S, p) - was : 0; };
+  T.flip = (n, say, h = 0) => { done.add(n); if (g.d.who !== 1) T.pass(); if (S.p[1].wards[h] === null) ward(1, n, h); const was = total(S, 1); go({ do: 'ward', h, pay: [], pip: cost(S, 1, n) }); settle(say); return total(S, 1) - was; };
+  T.end = (say) => { while (g.d?.k === 'act') T.pass(); settle(say); };
+  T.day = (say) => { const n = S.day; while (S.day === n || g.d?.k === 'pick') { if (g.d.k === 'pick') settle(say); else if (g.d.k === 'act') T.pass(); else go({ do: 'draw' }); } };
+  return T;
+}
+const pw = (S, f, side = [f], d = null) => power(S, f, side, d).n;
+const is = assert.equal;
+const T = {
+  // ----- familiars
+  'Porch Moth'() { const t = table(), m = t.put(0, 'Porch Moth'); is(pw(t.S, m), 2); for (let i = 0; i < 4; i++) t.put(i % 2, 'Pigeon', 'a', { tok: 1 }); is(pw(t.S, m), 5); },
+  'Space Heater'() { const t = table(), h = t.put(0, 'Space Heater'); is(pw(t.S, h), 3); is(pw(t.S, h, [h], false), 5); t.clash([h]); is(total(t.S, 0), 5); },
+  'Fire Inspector'() { const t = table(), a = t.put(0, 'Fire Inspector'), b = t.put(1, 'Pigeon'); t.clash([a]); is(b.tok, -1); },
+  'Getaway Car'() { const t = table(), x = t.put(0, 'Pigeon', 1), f = t.summon(0, 'Getaway Car'); is(f.at, 'a'); is(x.at, 'a'); },
+  'Last Witness'() { const t = table(), w = t.put(0, 'Last Witness'), x = t.put(0, 'Moose', 'a', { bind: ['pip'] }); done.add(w.n); t.day(); assert.ok(!t.S.f.includes(w)); is(x.bind.length, 2); },
+  'Lonely Swan'() { const t = table(), f = t.put(0, 'Lonely Swan', 'a', { bind: ['pip'] }); is(pw(t.S, f), 4); f.bind.push('pip'); is(pw(t.S, f), 7); },
+  'Jilted Groom'() { const t = table(), g = t.put(1, 'Jilted Groom', 'a', { bind: ['pip'] }), a = t.put(0, 'Fire Inspector'); t.clash([a], [g]); is(g.tok, 0); t.hex(0, 'Go Home'); is(g.at, 'a'); t.end(); },
+  'The Matchmaker'() { const t = table(), l = [t.put(0, 'Pigeon'), t.put(0, 'Moose')]; t.summon(0, 'The Matchmaker'); assert.deepEqual(l.map((f) => f.bind.length), [1, 1]); },
+  'Vending Machine'() { const t = table(); t.put(0, 'Vending Machine', 'a', { bind: ['pip'] }); t.day(); is(t.r[0].hand.length, 7); },
+  'Slot Machine'() { for (const [n, k] of [['Spit', 9], ['Beast Circle', 4]]) { const t = table(), f = t.put(0, 'Slot Machine'); t.give(0, n, 'top'); t.clash([f]); is(total(t.S, 0), k); is(t.r[0].gr.length, 1); } },
+  'Secondhand Smoke'() { const t = table(), b = t.put(1, 'Pigeon'); t.put(0, 'Secondhand Smoke'); const a = t.put(0, 'Fire Inspector'); t.clash([a]); is(b.tok, -1); is(t.r[0].hand.length, 1); },
+  'The Bartender'() { const t = table(), l = [t.put(1, 'Pigeon'), t.put(1, 'Moose', 1)]; t.summon(0, 'The Bartender', 0, { 'The Bartender': (d) => d.from }); assert.deepEqual(l.map((f) => f.tok), [-1, -1]); },
+  'Tapeworm'() { const t = table(), b = t.put(1, 'Moose', 'a', { bind: ['pip'] }); t.put(0, 'Tapeworm'); t.day(); assert.ok(!t.S.f.includes(b)); },
+  'House Guest'() { const t = table(); t.bodies(1, 3, 'hand'); t.summon(0, 'House Guest'); is(t.r[1].hand.length, 2); is(t.r[1].disc.length, 1); },
+  'Bathroom Scale'() { const t = table(), f = t.put(0, 'Bathroom Scale'); is(pw(t.S, f), 8); t.bodies(1, 4); is(pw(t.S, f), 5); },
+  'The Dentist'() { const t = table(), l = [t.put(1, 'Pigeon', 0, { bind: ['pip', 'pip'] }), t.put(1, 'Moose', 'a', { bind: ['pip'] })]; t.summon(0, 'The Dentist'); assert.deepEqual(l.map((f) => f.bind.length), [1, 0]); },
+  'Homing Pigeon'() { const t = table(), f = t.put(0, 'Homing Pigeon', 0); t.go({ do: 'send', f: [f.id] }); is(t.r[0].hand.length, 1); },
+  'Shopping Cart'() { const t = table(), f = t.put(0, 'Shopping Cart'); t.clash([f]); t.end(); assert.ok(f.at !== 'a' && f.up); },
+  'Hitchhiker'() { const t = table(), f = t.put(0, 'Hitchhiker'), x = t.put(0, 'Space Heater', 1), z = t.put(0, 'Moose', 2, { up: false }); t.clash([f]); assert.deepEqual(t.S.clash.atk, [f.id, x.id]); is(total(t.S, 0), 11); is(z.at, 2); },
+  'The Bus Driver'() { const t = table(), l = [t.put(0, 'Pigeon', 1), t.put(0, 'Moose', 2)]; const f = t.summon(0, 'The Bus Driver', 0, { 'The Bus Driver': (d) => d.from }); assert.ok(l.every((x) => x.at === 'a') && f.at === 0); },
+  'Magpie'() { const t = table(); t.summon(0, 'Magpie'); is(t.r[0].gr.length, 2); },
+  'Piggy Bank'() { const t = table(); t.put(0, 'Piggy Bank'); t.day(); is(t.r[0].pips, 21); },
+  'The Previous Owner'() { const t = table(); t.put(0, 'The Previous Owner', 'a', { bind: ['pip'] }); t.bodies(0, 2); t.day(); is(t.r[0].gr.length, 1); is(t.r[0].hand.length, 7); },
+  'The Auctioneer'() { const t = table(); t.bodies(0, 3); const f = t.summon(0, 'The Auctioneer', 0, { 'The Auctioneer': (d) => d.from.slice(0, 2) }); is(f.bind.length, 2); is(t.r[0].gr.length, 1); },
+  'Night Owl'() { const t = table(), a = t.put(0, 'Pigeon'), o = t.put(1, 'Night Owl', 'a', { up: false }); t.clash([a], [o]); is(total(t.S, 1), 3); },
+  'White Noise Machine'() { const t = table(), b = t.put(1, 'Moose', 'a', { up: false, bind: ['pip', 'pip'] }); t.summon(0, 'White Noise Machine'); t.day(); is(b.up, false); t.day(); is(b.up, true); },
+  'Night Nurse'() { const t = table(), x = t.put(0, 'Moose', 'a', { up: false }); t.summon(0, 'Night Nurse'); assert.ok(x.up); },
+  'Monster Under the Bed'() { const t = table(), f = t.put(0, 'Monster Under the Bed'), b = t.put(1, 'Moose'); t.clash([f]); is(b.up, false); is(t.g.d.k, 'act'); },
+  'Imaginary Friend'() { const t = table(); t.put(0, 'Moose'); const f = t.summon(0, 'Imaginary Friend'); is(pw(t.S, f), 8); t.day(); assert.ok(!t.S.f.includes(f)); },
+  'Cuckoo'() { const t = table(), a = t.put(0, 'Buzzer Panel'), b = t.put(0, 'Cuckoo'), c = t.put(0, 'Dumpster'); is(pw(t.S, a, [a, b]), C['Buzzer Panel'].power + 2); void c; },
+  'Phone Book'() { const t = table(); const f = t.summon(0, 'Phone Book', 0, { 'Phone Book': (d) => d.from.filter((i) => C[t.S.name[i]].t === 'hex').slice(0, 1) }); assert.ok(f); is(t.r[0].hand.length, 1); is(C[t.S.name[t.r[0].hand[0]]].t, 'hex'); },
+  'The Principal'() { const t = table(), b = t.put(1, 'Pigeon'), m = t.put(1, 'Moose'), g = t.put(1, 'Dumpster'); t.summon(0, 'The Principal', 0, { 'The Principal': 'Beast' }); assert.deepEqual([b.up, m.up, g.up], [false, false, true]); },
+  'Hedgehog'() { const t = table(), f = t.put(0, 'Hedgehog'); t.ward(0, 'Deadbolt', 0); t.ward(0, 'Deadbolt', 2); is(pw(t.S, f), 5); },
+  'Garden Gnome'() { const t = table(); is(cost(t.S, 1, 'Deadbolt'), 2); t.put(1, 'Garden Gnome'); is(cost(t.S, 1, 'Deadbolt'), 0); },
+  'The Old Caretaker'() { const t = table(), a = t.put(0, 'Pigeon'); t.put(1, 'The Old Caretaker'); t.clash([a]); t.flip('Do Not Enter'); is(t.r[1].hand.length, 1); },
+  'The Locksmith'() { const t = table(); t.ward(1, 'Deadbolt', 1); t.summon(0, 'The Locksmith'); is(t.r[1].wards[1], null); is(t.r[1].disc.length, 1); },
+  'Pigeon'() { const t = table(); is(pw(t.S, t.put(0, 'Pigeon')), 2); }, 'The Intern'() { const t = table(); is(pw(t.S, t.put(0, 'The Intern')), 2); }, 'Moose'() { const t = table(); is(pw(t.S, t.put(0, 'Moose')), 8); },
+  'The Understudy'() { const t = table(), a = t.put(0, 'Pigeon'), u = t.put(1, 'The Understudy', 0); t.go({ do: 'clash', f: [a.id], sin: 'Greed' }); is(t.g.d.why, 'Butt in'); is(t.g.d.who, 1); t.go({ v: [u.id] }); is(u.at, 'a'); is(t.g.d.k, 'block'); t.go({ f: [u.id] }); is(total(t.S, 1), 2); },
+  'Old Roommate'() { const t = table(), a = t.put(0, 'Old Roommate'), b = t.put(0, 'Pigeon'); is(pw(t.S, a, [a, b]), 6); assert.ok(company(a)); },
+  'School Bus'() { const t = table(), a = t.put(0, 'Pigeon'), u = t.put(1, 'School Bus', 0, { up: false }); t.go({ do: 'clash', f: [a.id], sin: 'Greed' }); is(t.g.d.k, 'act'); void u; },
+  // ----- hexes
+  'Right Now'() { const t = table(), a = t.put(0, 'Pigeon'); t.clash([a]); is(t.hex(0, 'Right Now'), 3); is(t.hex(1, 'Right Now'), 1); },
+  'Say That Again'() { const t = table(), a = t.put(0, 'Pigeon'); t.clash([a]); is(t.hex(0, 'Say That Again'), 1); is(t.hex(0, 'Say That Again'), 4); },
+  'Burned Bridges'() { const t = table(), a = t.put(0, 'Pigeon', 'a', { bind: ['pip'] }), b = t.put(1, 'Moose', 'a', { bind: ['pip', 'pip'] }); t.clash([a], [b]); t.hex(0, 'Burned Bridges'); is(a.bind.length, 0); is(b.bind.length, 1); },
+  'I’m Not Even Mad'() { const t = table(), a = t.put(0, 'Pigeon'); t.clash([a]); is(t.hex(1, 'I’m Not Even Mad'), 1); t.S.p[1].lost = true; is(t.hex(1, 'I’m Not Even Mad'), 4); },
+  'Pinky Swear'() { const t = table(), a = t.put(0, 'Pigeon', 'a', { bind: ['pip', 'pip'] }); t.clash([a]); is(t.hex(0, 'Pinky Swear'), 3); },
+  'You and Me, Outside'() { const t = table(), a = t.put(0, 'Moose'), b = t.put(1, 'Pigeon'); t.clash([a], [b]); is(t.hex(0, 'You and Me, Outside'), 4); is(t.hex(1, 'You and Me, Outside'), 1); },
+  'We Had a Deal'() { const t = table(), a = t.put(0, 'Pigeon'); t.clash([a]); t.hex(0, 'We Had a Deal'); is(cost(t.S, 1, 'Whatever'), 2); t.hex(1, 'Whatever'); is(cost(t.S, 1, 'Whatever'), 1); },
+  'Over My Dead Body'() { const t = table(), a = t.put(0, 'Moose'); t.clash([a]); t.hex(1, 'Over My Dead Body'); const n = t.r[1].hand.length; t.end(); is(t.r[1].hand.length, n + 3); },
+  'Make It a Double'() { const t = table(), a = t.put(0, 'Pigeon'); t.clash([a]); is(t.hex(0, 'Make It a Double'), 1); t.hex(1, 'Whatever'); is(t.hex(0, 'Make It a Double'), 2); },
+  'Acquired Taste'() { const t = table(), a = t.put(0, 'Pigeon'); t.clash([a]); t.bodies(0, 4, 'hand'); is(t.hex(0, 'Acquired Taste', { 'Acquired Taste': (d) => d.from.slice(0, 3) }), 4); is(t.r[0].gr.length, 3); },
+  'Trial and Error'() { const t = table(), a = t.put(0, 'Pigeon'); t.clash([a]); const d = t.r[0].deck.length; t.hex(0, 'Trial and Error'); is(t.r[0].hand.length, 1); is(t.r[0].deck.length, d - 1); },
+  'Gone Off'() { const t = table(), a = t.put(0, 'Pigeon'), b = t.put(1, 'Moose', 'a', { tok: -1 }); t.clash([a], [b]); is(t.hex(0, 'Gone Off'), 4); },
+  'You Owe Me'() { const t = table(), a = t.put(0, 'Pigeon'); t.put(1, 'Moose', 0); t.put(1, 'Moose', 1, { bind: ['pip'] }); t.clash([a]); is(t.hex(0, 'You Owe Me'), 2); },
+  'Cry About It'() { const t = table(), a = t.put(0, 'Pigeon'); t.bodies(1, 2, 'hand'); t.clash([a]); t.hex(0, 'Cry About It'); is(t.r[1].hand.length, 1); },
+  'Running on Empty'() { const t = table(), a = t.put(0, 'Pigeon'); t.clash([a]); is(t.hex(0, 'Running on Empty'), 4); t.bodies(1, 3); is(t.hex(0, 'Running on Empty'), 1); },
+  'You Can Leave Now'() { const t = table(), a = t.put(0, 'Pigeon'), b = t.put(1, 'Moose'); t.clash([a], [b]); t.hex(0, 'You Can Leave Now'); assert.ok(!t.S.f.includes(b)); is(total(t.S, 1), 0); is(t.r[1].fdeck.at(-1), b.id); },
+  'Cut in Line'() { const t = table(), a = t.put(0, 'Pigeon'), b = t.put(0, 'Moose'); t.clash([a]); is(t.hex(0, 'Cut in Line'), 9); is(b.at, 'a'); },
+  'Keep Moving'() { const t = table(), a = t.put(0, 'Pigeon', 0), b = t.put(0, 'Moose'); t.go({ do: 'send', f: [a.id] }); t.go({ do: 'draw' }); t.clash([b]); is(t.hex(0, 'Keep Moving'), 3); is(t.hex(1, 'Keep Moving'), 1); },
+  'Go Home'() { const t = table(), a = t.put(0, 'Pigeon'), b = t.put(1, 'Moose'); t.clash([a], [b]); t.hex(0, 'Go Home'); assert.ok(b.at !== 'a'); is(total(t.S, 1), 0); },
+  'Tag, You’re It'() { const t = table(), a = t.put(0, 'Pigeon', 0); t.go({ do: 'send', f: [a.id] }); t.go({ do: 'draw' }); t.clash([a]); t.hex(0, 'Tag, You’re It'); is(a.tok, 1); },
+  'Finders Keepers'() { const t = table(), a = t.put(0, 'Pigeon'); t.clash([a]); t.hex(0, 'Finders Keepers'); is(t.r[0].pips, 20 - cost(t.S, 0, 'Finders Keepers') + 1); },
+  'I Had It First'() { const t = table(), a = t.put(0, 'Pigeon'); t.clash([a]); is(t.hex(0, 'I Had It First'), 1); t.bodies(0, 1); is(t.hex(0, 'I Had It First'), 3); },
+  'It Might Be Useful'() { const t = table(), a = t.put(0, 'Pigeon'); t.bodies(0, 5, 'disc'); t.clash([a]); t.hex(0, 'It Might Be Useful', { 'It Might Be Useful': (d) => d.from.slice(0, 3) }); is(t.r[0].gr.length, 3); is(t.r[0].disc.length, 3); },
+  'Everything Must Go'() { const t = table(), a = t.put(0, 'Pigeon'); t.bodies(0, 9); t.clash([a]); is(t.hex(0, 'Everything Must Go'), 4); is(t.r[0].gr.length, 0); },
+  'Shh'() { const t = table(), a = t.put(0, 'Pigeon'); t.clash([a]); t.hex(0, 'Shh'); const c = t.give(1, 'Spit'); is(t.g.d.who, 1); assert.ok(t.g.submit({ do: 'hex', c, pay: [], pip: 1 }).error); },
+  'It Was Just a Dream'() { const t = table(), a = t.put(0, 'Pigeon'); t.clash([a]); t.hex(1, 'Everything I Never Said'); is(total(t.S, 1), 6); t.hex(0, 'It Was Just a Dream'); is(total(t.S, 1), 0); },
+  'Heavy Eyelids'() { const t = table(), a = t.put(0, 'Pigeon'); for (let i = 0; i < 4; i++) t.put(1, 'Moose', 'a', { up: false }); t.clash([a]); is(t.hex(0, 'Heavy Eyelids'), 4); },
+  'Sleep on It'() { const t = table(), a = t.put(0, 'Moose'), b = t.put(1, 'Pigeon'); t.clash([a], [b]); t.hex(1, 'Sleep on It'); t.end(); assert.ok(b.up && !a.up); },
+  'I Know What You Did'() { const t = table(), a = t.put(0, 'Pigeon'); t.bodies(1, 2, 'hand'); t.give(1, 'Beast Circle'); t.clash([a]); is(t.hex(0, 'I Know What You Did', { 'I Know What You Did': (d) => (d.type === 'look' ? [] : [0]) }), 3); is(t.r[1].hand.length, 3); },
+  'Don’t Call Me That'() { const t = table(), a = t.put(0, 'Pigeon'), l = [t.put(1, 'Moose'), t.put(1, 'Pigeon'), t.put(1, 'Dumpster')]; t.clash([a], l); t.hex(0, 'Don’t Call Me That', { 'Don’t Call Me That': 'Beast' }); assert.deepEqual(l.map((f) => f.tok), [-1, -1, 0]); },
+  'Runs in the Family'() { const t = table(), l = [t.put(0, 'Moose'), t.put(0, 'Pigeon'), t.put(0, 'Stray Dog')]; t.clash(l); is(t.hex(0, 'Runs in the Family'), 5); },
+  'Present'() { const t = table(), a = t.put(0, 'Pigeon'); t.clash([a]); t.hex(0, 'Present', { 'Present': (d) => d.from.filter((i) => C[t.S.name[i]].t === 'circle').slice(0, 1) }); is(C[t.S.name[t.r[0].hand[0]]].t, 'circle'); },
+  'Plan B'() { const t = table(), a = t.put(0, 'Pigeon'); t.clash([a]); is(t.hex(0, 'Plan B'), 0); t.ward(0, 'Deadbolt'); is(t.hex(0, 'Plan B'), 5); is(t.r[0].wards[0], null); },
+  'Peel It Off'() { const t = table(), a = t.put(0, 'Pigeon'); t.ward(1, 'Deadbolt'); t.clash([a]); t.hex(0, 'Peel It Off'); is(t.r[1].wards[0], null); },
+  'Good as New'() { const t = table(), a = t.put(0, 'Pigeon'); t.give(0, 'Deadbolt', 'disc'); t.clash([a]); t.hex(0, 'Good as New'); is(t.S.name[t.r[0].wards[0]], 'Deadbolt'); },
+  'Measure Twice'() { const t = table(), a = t.put(0, 'Pigeon'); t.clash([a]); is(t.hex(0, 'Measure Twice'), 1); is(t.hex(0, 'Whatever'), 4); is(t.hex(0, 'Whatever'), 1); },
+  'Fire Drill'() { const t = table(), a = t.put(0, 'Moose'), l = [t.put(0, 'Pigeon', 0), t.put(0, 'Pigeon', 1)]; t.clash([a]); t.hex(0, 'Fire Drill'); assert.ok(l.every((f) => f.at !== 'a')); t.end({ 'Fire Drill': (d) => d.from }); assert.ok(l.every((f) => f.at === 'a')); },
+  'Back Me Up'() { const t = table(), a = t.put(0, 'Pigeon'); t.put(0, 'Moose', 0); const b = t.put(0, 'Dumpster', 1, { bind: ['pip'] }); t.clash([a]); t.hex(0, 'Back Me Up'); assert.deepEqual(t.S.clash.atk, [a.id, b.id]); },
+  'Blood in the Water'() { for (const bind of [[], ['pip']]) { const t = table(), a = t.put(0, 'Pigeon'), b = t.put(0, 'Moose', 0), d = t.put(1, 'Dumpster', 'a', { bind }); t.clash([a], [d]); t.hex(0, 'Blood in the Water'); is(b.at === 'a', !bind.length); } },
+  'Rude Awakening'() { const t = table(), a = t.put(0, 'Moose'), b = t.put(0, 'Pigeon', 0, { up: false }); t.clash([a]); t.hex(0, 'Rude Awakening'); t.end(); assert.ok(b.at === 'a' && b.up); },
+  'Speak of the Devil'() { const t = table(), a = t.put(0, 'Pigeon'), b = t.put(0, 'Moose', 0), c = t.put(0, 'Dumpster', 1); t.clash([a]); t.hex(0, 'Speak of the Devil'); is(b.at, 'a'); is(c.at, 1); },
+  'Whatever'() { const t = table(), a = t.put(0, 'Pigeon'); t.clash([a]); t.hex(0, 'Whatever'); is(t.r[0].hand.length, 1); },
+  'Make Me'() { const t = table(), a = t.put(0, 'Pigeon'); t.clash([a]); is(t.hex(1, 'Make Me'), 4); is(t.hex(0, 'Make Me'), 2); },
+  'The Last Word'() { const t = table(), a = t.put(0, 'Pigeon'); t.clash([a]); is(t.hex(0, 'The Last Word'), 4); t.bodies(0, 1, 'hand'); is(t.hex(0, 'The Last Word'), 1); },
+  'Double Dare'() { const t = table(), a = t.put(0, 'Moose'); t.clash([a]); t.hex(1, 'Double Dare'); t.end(); is(t.r[1].prize.length, 4); const u = table(), b = u.put(0, 'Moose'); u.r[1].prize.length = 1; u.clash([b]); u.hex(0, 'Double Dare'); u.end(); is(u.S.win, 0); },
+  // ----- charms
+  'Matchbook'() { const t = table(), f = t.put(0, 'Moose', 0); t.charm('Matchbook', f); is(f.tok, 1); },
+  'Lit Fuse'() { const t = table(), f = t.put(0, 'Moose', 'a', { bind: ['pip', 'pip'] }); t.charm('Lit Fuse', f); is(pw(t.S, f), 12); t.day(); assert.ok(!t.S.f.includes(f)); },
+  'Friendship Bracelet'() { const t = table(), a = t.put(0, 'Moose'), b = t.put(0, 'Pigeon'); t.charm('Friendship Bracelet', a); t.go({ do: 'draw' }); t.clash([a, b]); t.end(); assert.ok(a.up && !b.up); },
+  'Heavy Locket'() { const t = table(), f = t.put(0, 'Moose', 'a', { bind: ['pip', 'pip', 'pip', 'pip'] }); t.charm('Heavy Locket', f); is(pw(t.S, f), 11); },
+  'Side Effects'() { const t = table(), f = t.put(0, 'Moose', 'a', { bind: ['pip'] }); t.charm('Side Effects', f); is(pw(t.S, f), 11); t.day(); assert.ok(!t.S.f.includes(f)); },
+  'Snake Oil'() { const t = table(), f = t.put(1, 'Moose'); t.charm('Snake Oil', f); is(pw(t.S, f), 6); is(t.r[0].hand.length, 1); },
+  'Price on Your Head'() { const t = table(), f = t.put(1, 'Moose'), n = t.r[0].deck.length; t.charm('Price on Your Head', f); is(pw(t.S, f), 7); t.go({ do: 'draw' }); while (t.S.day === 1) t.go({ do: 'draw' }); assert.ok(t.S.log.some((l) => l.t.startsWith('Price on Your Head'))); void n; },
+  'Baby Tooth'() { const t = table(), f = t.put(0, 'Moose'), b = t.put(1, 'Pigeon', 0, { bind: ['pip'] }); t.charm('Baby Tooth', f); t.go({ do: 'draw' }); t.clash([f]); t.end(); is(b.bind.length, 0); },
+  'Bus Pass'() { const t = table(), f = t.put(0, 'Moose'); t.charm('Bus Pass', f); t.go({ do: 'draw' }); t.clash([f]); t.end(); assert.ok(f.at !== 'a' && f.up); },
+  'Walkie-Talkie'() { const t = table(), f = t.put(0, 'Moose'); t.put(0, 'Pigeon', 0); t.put(0, 'Pigeon', 1); t.charm('Walkie-Talkie', f); is(pw(t.S, f), 11); },
+  'Tote Bag'() { const t = table(), f = t.put(0, 'Moose'); t.bodies(0, 2); t.charm('Tote Bag', f); is(f.bind.length, 2); is(t.r[0].gr.length, 0); },
+  'Fat Wallet'() { const t = table(), f = t.put(0, 'Moose'); t.charm('Fat Wallet', f); t.go({ do: 'draw' }); const n = t.r[0].pips; t.clash([f]); t.end(); is(t.r[0].pips, n + 1); },
+  'Strong Coffee'() { const t = table(), f = t.put(0, 'Moose', 'a', { up: false }); t.charm('Strong Coffee', f); assert.ok(f.up); },
+  'Weighted Blanket'() { const t = table(), f = t.put(1, 'Moose', 'a', { up: false, bind: ['pip'] }); t.charm('Weighted Blanket', f); t.day(); is(f.up, false); },
+  'Gold Star'() { for (const n of ['Pigeon', 'Dumpster']) { const t = table(), f = t.put(0, 'Moose'); t.put(0, n); t.charm('Gold Star', f); is(f.tok, n === 'Pigeon' ? 0 : 1); } },
+  'Monogram'() { const t = table(), f = t.put(0, 'Moose'); t.put(0, 'Pigeon', 0); t.put(0, 'Dumpster'); t.charm('Monogram', f); is(pw(t.S, f), 10); },
+  'House Key'() { const t = table(), f = t.put(0, 'Moose'); t.ward(0, 'Deadbolt'); t.charm('House Key', f); is(pw(t.S, f), 10); },
+  'Carpool'() { const t = table(), f = t.put(0, 'Moose', 0), x = t.put(0, 'Pigeon', 1); t.charm('Carpool', f); t.go({ do: 'draw' }); t.go({ do: 'send', f: [f.id] }); t.settle(); is(x.at, 'a'); },
+  'Energy Drink'() { const t = table(), f = t.put(0, 'Moose', 0, { up: false }); t.charm('Energy Drink', f); assert.ok(f.up && f.at === 'a'); },
+  'Tool Belt'() { const t = table(), f = t.put(0, 'Moose'); t.give(0, 'Deadbolt'); t.charm('Tool Belt', f, { 'Tool Belt': (d) => (d.type === 'ward' ? d.from.filter((i) => C[t.S.name[i]].t === 'ward').slice(0, 1) : [0]) }); is(t.r[0].wards.filter((w) => w !== null).length, 1); },
+  'Wool Scarf'() { const t = table(), f = t.put(0, 'Moose'), c = t.charm('Wool Scarf', f); t.day(); assert.ok(t.r[0].hand.includes(c)); },
+  'Spare Key'() { const t = table(), a = t.put(0, 'Pigeon'), m = t.wear(t.put(1, 'Moose', 0), 'Spare Key'); done.add('Spare Key'); t.go({ do: 'clash', f: [a.id], sin: 'Greed' }); is(t.g.d.why, 'Butt in'); t.go({ v: [m.id] }); t.go({ f: [m.id] }); is(total(t.S, 1), 9); },
+  'Kick Me Sign'() { const t = table(), a = t.put(0, 'Moose'), b = t.put(1, 'Pigeon'); t.charm('Kick Me Sign', b); t.go({ do: 'draw' }); t.clash([a], [b]); t.end(); assert.ok(t.S.log.some((l) => l.p === 0 && l.t.startsWith('Kick Me Sign'))); },
+  // ----- wards: p1 flips them
+  'Hot Doorknob'() { const t = table(), a = t.put(0, 'Moose'); t.clash([a]); t.flip('Hot Doorknob'); is(a.tok, -1); },
+  'Smoke Alarm'() { const t = table(), a = t.put(0, 'Moose'), b = t.put(1, 'Pigeon'); t.clash([a], [b]); is(t.flip('Smoke Alarm'), 3); },
+  'Chaperone'() { const t = table(), a = t.put(0, 'Moose'), l = [t.put(1, 'Pigeon'), t.put(1, 'Pigeon')]; t.clash([a], l); is(t.flip('Chaperone'), 4); },
+  'Deadbolt'() { const t = table(), a = t.put(0, 'Moose'); t.clash([a]); is(t.flip('Deadbolt'), 5); },
+  'Spiked Punch'() { const t = table(), l = [t.put(0, 'Moose'), t.put(0, 'Pigeon')]; t.clash(l); t.flip('Spiked Punch'); assert.deepEqual(l.map((f) => f.tok), [-1, -1]); },
+  'Shake Well'() { const t = table(), a = t.put(0, 'Moose'); t.clash([a]); t.hex(0, 'Everything I Never Said'); is(t.flip('Shake Well'), 5); },
+  'Flypaper'() { const t = table(), a = t.put(0, 'Moose', 'a', { bind: ['pip', 'pip'] }); t.clash([a]); t.flip('Flypaper'); t.end(); t.day(); is(a.up, false); },
+  'Final Notice'() { const t = table(), a = t.put(0, 'Moose'); t.bodies(0, 4); t.clash([a]); t.flip('Final Notice', { 'Final Notice': (d) => d.from.slice(0, 3) }); is(t.r[0].gr.length, 1); },
+  'Revolving Door'() { const t = table(), a = t.put(0, 'Moose'), b = t.put(1, 'Pigeon', 0); t.clash([a]); is(t.flip('Revolving Door'), 2); is(b.at, 'a'); },
+  'Road Closed'() { const t = table(), a = t.put(0, 'Moose'); t.clash([a]); t.flip('Road Closed'); t.end(); assert.ok(t.S.result.tie && t.S.sins.Greed.up); is(t.S.sins.Greed.pips, 1); is(t.r[1].prize.length, 6); },
+  'Swear Jar'() { const t = table(), a = t.put(0, 'Moose', 'a', { bind: Array(9).fill('pip') }); t.ward(1, 'Swear Jar'); t.day(); t.day(); while (t.g.d.who !== 0) t.go({ do: 'draw' }); t.clash([a]); while (t.g.d.who !== 1) t.pass(); const n = t.r[1].pips; is(t.flip('Swear Jar'), 3); is(t.r[1].pips, n - 2 + 2); },
+  'Packing Peanuts'() { const t = table(), a = t.put(0, 'Moose'); t.bodies(1, 3); t.clash([a]); t.flip('Packing Peanuts', { 'Packing Peanuts': (d) => d.from.slice(0, 2) }); is(t.r[1].hand.length, 2); },
+  'Lullaby'() { const t = table(), a = t.put(0, 'Moose'), b = t.put(0, 'Pigeon'); t.clash([a, b]); t.flip('Lullaby', { Lullaby: a.id }); is(total(t.S, 0), 2); },
+  'Bad Dream'() { const t = table(), a = t.put(0, 'Moose'), b = t.put(0, 'Pigeon'); t.clash([a]); t.flip('Bad Dream'); is(b.up, false); is(a.up, true); },
+  'Restraining Order'() { const t = table(), l = [t.put(0, 'Moose'), t.put(0, 'Pigeon'), t.put(0, 'Dumpster')]; t.clash(l); t.flip('Restraining Order', { 'Restraining Order': 'Beast' }); is(total(t.S, 0), pw(t.S, l[2])); },
+  'Peephole'() { const t = table(), a = t.put(0, 'Moose'); t.give(0, 'Beast Circle'); t.give(0, 'Spit'); t.clash([a]); t.flip('Peephole'); is(t.r[0].hand.length, 1); is(t.S.name[t.r[0].hand[0]], 'Beast Circle'); },
+  'Wet Paint'() { const t = table(), a = t.put(0, 'Moose'); t.clash([a]); is(t.flip('Wet Paint', {}, 0), 2); is(t.flip('Wet Paint', {}, 1), 5); },
+  'Yard Sale'() { const t = table(), a = t.put(0, 'Moose'), b = t.put(1, 'Pigeon', 0); t.bodies(1, 1); t.clash([a]); is(t.flip('Yard Sale'), 3); is(b.at, 'a'); is(t.r[1].hand.length, 1); },
+  'Welcome Mat'() { const t = table(), a = t.put(0, 'Moose'), l = [t.put(1, 'Pigeon', 0), t.put(1, 'Pigeon', 1)]; t.clash([a]); t.flip('Welcome Mat'); t.end({ 'Welcome Mat': (d) => d.from }); assert.ok(l.every((f) => f.at === 'a')); },
+  'Tripwire'() { const t = table(), a = t.put(0, 'Moose'); t.ward(1, 'Deadbolt', 2); t.clash([a]); is(t.flip('Tripwire'), 7); assert.ok(t.r[1].wards.every((w) => w === null)); },
+  'Who’s There?'() { const t = table(), a = t.put(0, 'Moose'); t.put(1, 'Dumpster', 0); t.clash([a]); assert.ok(t.flip('Who’s There?') > 0); },
+  'Crossed Fingers'() { const t = table(), a = t.put(0, 'Moose'); t.clash([a]); is(cost(t.S, 1, 'Crossed Fingers'), 0); is(t.flip('Crossed Fingers'), 1); },
+  'Do Not Enter'() { const t = table(), a = t.put(0, 'Moose'); t.clash([a]); is(t.flip('Do Not Enter'), 4); },
+};
+for (const n of NEW) test(n, () => { assert.ok(T[n], 'nobody has checked ' + n); T[n](); });
+for (const n in T) if (!NEW.includes(n)) test('gone: ' + n, () => assert.fail(n + ' isn’t a card any more'));
+for (const h of HAUNTS.slice(5)) test(h, () => {
+  const t = table(); t.r[0].haunts[0] = h; const f = t.put(0, 'Moose', 0, { bind: ['pip', 'pip'] }), b = t.put(1, 'Pigeon', 'a', { bind: ['pip', 'pip'] }); t.bodies(0, 3, 'disc'); const n = t.r[0].pips; t.day({ [h]: (d) => d.from.slice(0, d.max) });
+  assert.ok({ 'The All-Night Diner': () => t.r[0].pips === n + 1, 'The Rooftop': () => f.at === 'a', 'The Lost and Found': () => t.r[0].gr.length === 2, 'The Drained Pool': () => b.tok === -1, 'The Tattoo Parlour': () => f.bind.length === 2 }[h]());
+});
+test('winning a clash you didn’t start gives you its pips', () => { const t = table(), a = t.put(0, 'Pigeon'), b = t.put(1, 'Moose'); t.S.sins.Greed.pips = 3; t.clash([a], [b]); t.end(); is(t.r[1].pips, 23); is(t.r[0].pips, 20); is(t.S.sins.Greed.pips, 0); });

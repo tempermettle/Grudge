@@ -46,11 +46,12 @@ export const LEVELS = [
 <p>Every deck has two home schools. A card costs 1 more for each school symbol on it that isn’t one of yours. A dashed ring is generic. It belongs to no school, so it never costs more, and neither does a generic card.</p>
 <p>Say your homes are Kindling and Oathbinding. The Landlord shows two Leeching symbols and a dashed ring. The Leeching ones cost 2 each and the ring costs 1, so you pay 5.</p>
 <h2>A clash, step by step</h2>
-<ol><li><b>Declare.</b> Pick standing familiars in your arena and a sin that’s face up. Take any pips on it now. They’re yours, win or lose. Then the sin turns over, and nobody can pick it again today.</li>
-<li><b>Block.</b> The defender picks from their standing arena familiars. All, some or none.</li>
+<ol><li><b>Declare.</b> Pick standing familiars in your arena and a sin that’s face up. The sin turns over, and nobody can pick it again today. Then do anything that says <b>When it attacks</b>.</li>
+<li><b>Butt in.</b> The defender may move standing familiars with <b>Butt in</b> from their haunts into the arena, free.</li>
+<li><b>Block.</b> The defender picks from their standing arena familiars. All, some or none. Butting in doesn’t mean you have to block.</li>
 <li><b>Fight.</b> Starting with the defender, take turns casting a hex, flipping a ward (defender only) or passing. Two passes in a row end it.</li>
-<li><b>Finish.</b> Everyone in the clash rests. More Power wins, and the loser takes a prize card into their hand. If the attack won, the attacker moves the tracker and takes the sin’s reward.</li></ol>
-<p>A <b>tie</b> costs nobody anything. The sin turns face up again with a pip on it.</p>
+<li><b>Finish.</b> Everyone in the clash rests. More Power wins, and the loser takes a prize card into their hand. <b>The winner takes any pips on the sin,</b> attacker or defender. If the attack won, the attacker moves the tracker and takes the sin’s reward.</li></ol>
+<p>A <b>tie</b> costs nobody anything. The sin turns face up again. Its pips stay, and it gets one more.</p>
 <h2>What each sin pays</h2><!--sins-->
 <h2>Wards and charms</h2>
 <ul class="pics"><li>{{The Small Print}}<span><b>A ward</b> is a surprise for when you’re attacked. It’s free to set, and you Bury its cost when you flip it. It works in any clash you’re defending, even if nobody blocks. Your rival can see you have one, but not which.</span></li>
@@ -70,13 +71,20 @@ export const LEVELS = [
 <li><b>A familiar never holds two tokens.</b> Focusing one that’s already focused does nothing.</li>
 <li><b>Two circles of a kind</b> make that kind arrive focused, even if one of the circles is resting. In this version, its When summoned line goes first and its When focused line goes second.</li></ul>
 <h2>What your haunts pay</h2>
-<p>At the Wake, if you have a familiar there. You each get three of these at random.</p><!--haunts-->
+<p>At the Wake, if you have a familiar there. Your deck has five of these, and the game deals you three.</p><!--haunts-->
 <h2>Timing in a clash</h2>
 <ul><li><b>A familiar made to rest in the middle of a clash</b> keeps fighting. If it’s moved to a haunt, it’s out.</li>
 <li><b>You can defend with nobody.</b> You can still cast hexes and flip wards.</li>
-<li><b>A failed attack counts as a loss.</b> The attacker takes a prize card, and keeps the pips.</li>
+<li><b>A failed attack counts as a loss.</b> The attacker takes a prize card, and the defender takes the sin’s pips.</li>
 <li><b>Passing doesn’t lock you out.</b> If your rival casts something after you pass, you get another go.</li>
-<li><b>The attacker’s reward comes first.</b> Then anything that happens when the clash ends or when a side wins, attacker’s side first.</li></ul>
+<li><b>The attacker’s reward comes first.</b> Then anything that happens when the clash ends or when a side wins, attacker’s side first. Everyone’s already resting by then, so a card that stands somebody up works.</li></ul>
+<h2>Words on the cards</h2>
+<ul><li><b>When it attacks</b> happens as soon as you declare, before anyone blocks.</li>
+<li><b>When it leaves</b> means it goes back to your familiar deck. Moving to a haunt isn’t leaving.</li>
+<li><b>At the Toll</b> happens after the sins get their pips and before anyone loses a binding.</li>
+<li><b>Printed Power</b> is the number on the card. Tokens, charms and bonuses don’t count.</li>
+<li><b>Join the clash</b> means it fights on your side from now on, and its Power counts.</li>
+<li><b>Doesn’t stand up at the next Wake</b> means it sits out one more day.</li></ul>
 <h2>If it comes up</h2>
 <ul><li><b>Can I summon, send and clash with the same familiar in one day?</b> Yes. That’s all three rituals.</li>
 <li><b>Can a familiar go back from the arena to a haunt?</b> Only when a card or Lust moves it.</li>
@@ -86,7 +94,7 @@ export const LEVELS = [
 <li><b>My spell deck ran out.</b> Your discard pile gets shuffled into a new one.</li></ul>
 <h2>Things to think about</h2>
 <ul><li><b>Declaring rests your fighters.</b> Look at who’s left to block before you send everybody.</li>
-<li><b>Watch the sins nobody wants.</b> They gain a pip every night, and you take the pips by declaring, even if you lose.</li>
+<li><b>Watch the sins nobody wants.</b> They gain a pip every night, and whoever wins the clash takes the lot.</li>
 <li><b>Your Grudge is your hex money.</b> Summoning fills it and hexes empty it. Your rival can see it, so they know what you can afford.</li>
 <li><b>Losing a clash gives you a card.</b> You can lose a few on purpose. Count your prize cards first.</li>
 <li><b>Haunt or arena?</b> A familiar on a haunt gets paid at the Wake. One in the arena can fight.</li></ul>
@@ -94,7 +102,9 @@ export const LEVELS = [
 <ul><li>Pick two home schools, then use cards from any school you like.</li>
 <li>40 spells: up to 4 of each circle and 2 of anything else.</li>
 <li>12 familiars, one of each.</li>
+<li>5 different haunts out of the 10. Each game deals you 3 of them.</li>
 <li>Check your circles match your familiars. A Golem is no use without a Golem Circle.</li></ul>
 <h2>Playing a person online</h2>
-<p>A coin decides who goes first, and the one who joined calls it. Your hand, wards and deck stay on your own computer until the game’s over. Then both decks open, and each side checks that every card was real.</p>` },
+<p>A coin decides who goes first, and the one who joined calls it. Your hand, wards and deck stay on your own computer until the game’s over. Then both decks open, and each side checks that every card was real.</p>
+<p>You can ask to undo your last move. Your rival sees what it would take back, and decides.</p>` },
 ];
