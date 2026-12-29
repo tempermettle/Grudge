@@ -249,7 +249,7 @@ function tableView() {
     <div class="low"><div class="hand" data-scroll="hand" data-m="z:${p}:hand">${hand() || '<p class="dim">Your hand is empty.</p>'}</div>
       <div class="piles">${pile(p, 'gr', 'Grudge', q.gr.length, q.gr.length ? S.name[q.gr.at(-1)] + ' on top' : 'Empty')}<div class="pile deck" data-m="z:${p}:deck" data-n="${q.deck.length}"><b>Spell deck</b><small>${plural(q.deck.length, 'card')}</small></div>${pile(p, 'fdeck', 'Familiars', q.fdeck.length, `${q.fdeck.length} at home`)}${pile(p, 'disc', 'Discard', q.disc.length, plural(q.disc.length, 'card'))}</div></div>
   </section>
-  <aside class="panel"><div class="top"><span>Day ${S.day}</span><span>${st.kind === 'bot' ? `<button class="link" data-a="undo" data-k="undo" ${st.undo.length ? '' : 'aria-disabled="true"'}>Undo</button>` : ''}<button class="link" data-a="speed" data-k="speed" aria-label="Motion is ${motion.level}. Change it.">Motion: ${motion.level}</button><button class="link" data-a="help" data-k="help">Rules</button><button class="link" data-a="leave" data-k="leave">Leave</button></span></div>
+  <aside class="panel"><div class="top"><span>Day ${S.day}</span><span>${st.kind === 'bot' ? `<button class="b undo" data-a="undo" data-k="undo" ${st.undo.length ? '' : 'aria-disabled="true"'}>↶ Undo</button>` : ''}<button class="link" data-a="speed" data-k="speed" aria-label="Motion is ${motion.level}. Change it.">Motion: ${motion.level}</button><button class="link" data-a="help" data-k="help">Rules</button><button class="link" data-a="leave" data-k="leave">Leave</button></span></div>
     <div class="ritrow">${ritTokens(p)}${ritTokens(r)}</div>${st.status ? `<p class="warn">${esc(st.status)}</p>` : ''}
     <div class="do ${st.un + phase() !== st.panel ? 'fresh' : ''}" aria-live="polite" data-scroll="do">${panel()}${st.note ? `<p class="warn">${esc(st.note)}</p>` : ''}</div>
     <div class="log" ${st.kind === 'lesson' ? 'hidden' : ''} data-scroll="log" tabindex="0" role="log" aria-label="What’s happened">${S.log.slice(-60).map((l, i, a) => `${!i || a[i - 1].day !== l.day ? `<h4>Day ${l.day || 1}</h4>` : ''}<p class="${l.p === null ? '' : l.p === p ? 'me' : 'rv'} ${S.log.length - a.length + i >= st.logged ? 'new' : ''}">${named(tell(l))}</p>`).join('')}</div>
@@ -430,7 +430,7 @@ const ready = () => st.view === 'table' && !motion.busy;
 const pace = (m) => { const d = m.g.d; return d.k === 'pick' ? 700 : d.k === 'act' ? 1300 : d.k === 'block' ? 1300 : 1100; };
 function startBot(call, s) {
   clear(); st.kind = 'bot'; st.undo = s?.undo || []; const [a, b] = pair(), names = Object.keys(SCHOOLS), any = () => { const x = names.slice().sort(() => Math.random() - 0.5); return starter(x[0], x[1], 'B'); };
-  const deck = s ? s.bot.deck : st.rdeck === 'any' ? any() : STARTERS.find((d) => d.id === st.rdeck).deck;
+  const deck = s ? s.bot.deck : st.rdeck === 'any' ? any() : (STARTERS.find((d) => d.id === st.rdeck) || STARTERS[1]).deck;
   st.bot = practice(a, { name: 'Rival', deck, saved: s?.bot, ready, wait: pace });
   st.match = new Match({ seat: 1, name: 'You', deck: deckNow().deck, call, pipe: b, saved: s?.me, change: () => queueMicrotask(changed) });
 }
@@ -463,8 +463,8 @@ const act = {
   lesson(n) { startLesson(Number(n)); },
   next() { if (Date.now() - (st.nextAt || 0) < 350) return; st.nextAt = Date.now(); st.match.next(); },   // a double click shouldn't skip a page
   read(id) { shut(); clear(); st.level = id; st.view = 'learn'; draw(); scrollTo(0, 0); },
-  practice() { shut(); clear(); st.rdeck = st.rdeck || 's2'; goodDeck(); st.view = 'practice'; draw(); },
-  startbot() { clear(); st.view = 'coin'; draw(); },
+  practice() { shut(); clear(); st.rdeck = st.rdeck || store.get('rdeck', 's2'); goodDeck(); st.view = 'practice'; draw(); },
+  startbot() { clear(); st.rdeck = st.rdeck || store.get('rdeck', 's2'); goodDeck(); st.view = 'coin'; draw(); },
   flipbot(c) { st.view = 'waiting'; startBot(c); },
   again() { shut(); act.startbot(); },
   sit() { holding = false; st.view = 'table'; draw(); },
@@ -472,7 +472,7 @@ const act = {
   online() { shut(); clear(); goodDeck(); st.view = 'online'; draw(); line(); },
   call(c) { st.call = c; draw(); },
   deck(id) { st.deckId = id; store.set('deck', id); draw(); },
-  rdeck(id) { st.rdeck = id; draw(); },
+  rdeck(id) { st.rdeck = id; store.set('rdeck', id); draw(); },
   async host() { st.busy = 'Setting up…'; st.note = ''; draw(); st.code = newCode(); await seat(0); },
   async join() {
     st.code = cleanCode(st.code); if (st.code.length !== 6) { st.note = 'That code should be 6 letters and numbers.'; return draw(); }

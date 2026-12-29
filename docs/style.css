@@ -166,3 +166,4 @@ html{scroll-padding:12px 0 47dvh}
 @media(max-width:999px){.lesson .panel{max-height:52dvh}.lesson .do h2{display:none}.lesson .coach{padding:9px 12px 11px;gap:7px}.lesson .coach .cs{font-size:17px}.lesson .score small,.lesson .score p{display:none}.lesson .do{padding-bottom:8px}}
 .still .glow{box-shadow:0 0 0 4px var(--pip)}.still *,.still *::before,.still *::after{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}.still .day{animation:none}.still .dots i{animation:none;opacity:.7}
 .link[aria-disabled=true]{opacity:.45;text-decoration:none}
+.b.undo{min-height:36px;font-size:17px;padding:3px 12px;margin-right:4px;border-color:var(--pip);color:var(--pip)}.b.undo:hover{background:#E3B02B22}
