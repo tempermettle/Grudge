@@ -108,7 +108,7 @@ const need = (v, n) => { if (v === undefined) throw new Error('The lesson can’
 
 // Stands in for a Match, so the table can't tell the difference.
 export class Lesson {
-  constructor(n, { change = () => {}, u = () => ({}) } = {}) { Object.assign(this, { n, L: LESSONS[n], g: build(LESSONS[n]), seat: 0, stuck: null, checked: '', i: 0, change, u }); }
+  constructor(n, { change = () => {}, u = () => ({}) } = {}) { Object.assign(this, { n, L: LESSONS[n], g: build(LESSONS[n]), seat: 0, stuck: null, checked: '', i: 0, did: [], change, u }); }
   get step() { return this.L.steps[this.i]; }
   get done() { return this.i >= this.L.steps.length; }
   get over() { return this.g.S.win !== null; }
@@ -120,8 +120,13 @@ export class Lesson {
   }
   get say() { const s = this.step?.say; return typeof s === 'function' ? s(this.x) : s || ''; }
   get keys() { const s = this.step; return !s ? [] : this.talking ? ['next'] : s.keys ? s.keys(this.x).flatMap((k) => (/^ph\d$/.test(k) ? [k, k.slice(1)] : /^pick:/.test(k) ? [k, 'fam' + k.slice(5)] : [k])) : []; }      // the table works as well as the panel
-  next() { if (!this.talking) return; if (this.step.rival) { const x = this.g.submit(this.step.rival(this.x)); if (x.error) this.stuck = x.error; } this.forward(); }
+  next() { if (!this.talking) return; if (this.step.rival) { const a = this.step.rival(this.x), x = this.g.submit(a); if (x.error) this.stuck = x.error; this.did.push({ i: this.i, a }); } this.forward(); }
   forward() { this.i++; this.change(); }
-  play(ans) { if (!this.step?.keys) return 'Hold on a second.'; const x = this.g.submit(ans); if (x.error) return x.error; this.forward(); return null; }
+  play(ans) { if (!this.step?.keys) return 'Hold on a second.'; const x = this.g.submit(ans); if (x.error) return x.error; this.did.push({ i: this.i, a: ans, me: true }); this.forward(); return null; }
+  get canUndo() { return this.did.some((d) => d.me); }
+  undo() {      // back to just before your last move
+    const n = this.did.findLastIndex((d) => d.me); if (n < 0) return; this.i = this.did[n].i; this.did.length = n;
+    this.g = build(this.L); for (const d of this.did) this.g.submit(d.a); this.change();
+  }
   leave() {} close() {}
 }

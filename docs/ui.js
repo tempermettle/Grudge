@@ -63,7 +63,7 @@ function tell(l) {
 // ---------- the table
 const phase = () => {
   const m = st.match, g = m.g, d = g?.d; if (!d) return 'none';
-  if (d.who !== m.seat || m.talking) return 'wait'; if (d.k !== 'ritual' && d.k !== 'act') return d.k; return st.u.mode || d.k;
+  if (d.who !== m.seat || m.talking || m.asking || m.asked) return 'wait'; if (d.k !== 'ritual' && d.k !== 'act') return d.k; return st.u.mode || d.k;
 };
 const need = () => { const S = st.match.g.S, p = st.match.seat, u = st.u; return cost(S, p, u.mode === 'use' ? S.name[u.f] : u.mode === 'flip' ? S.name[S.p[p].wards[u.h]] : S.name[u.c]); };
 const paid = () => (st.u.pay?.length || 0) + (st.u.pip || 0);
@@ -161,6 +161,8 @@ function panel() {
 }
 function moves() {
   const m = st.match, g = m.g, S = g.S, p = m.seat, q = S.p[p], d = g.d, h = phase(), u = st.u, rv = esc(S.p[1 - p].name);
+  if (m.asking && !m.stuck) return h2(`Asking ${rv}`) + `<p>You’ve asked to take back your last move. ${rv} gets to say yes or no.</p><p class="dots" aria-hidden="true"><i></i><i></i><i></i></p>`;
+  if (m.asked && !m.stuck) { const l = m.since; return h2(`${rv} wants to undo`) + `<p>Say yes and all of this is taken back:</p><ul class="since">${l.slice(0, 4).map((x) => `<li>${named(tell(x))}</li>`).join('') || '<li>Their last choice</li>'}${l.length > 4 ? `<li>And ${plural(l.length - 4, 'more thing')} after that</li>` : ''}</ul><div class="acts">${btn('Yes, take it back', 'answer:yes')}${btn('No, play on', 'answer:no')}</div>`; }
   if (m.stuck) return h2('The game stopped') + `<p>${esc(m.stuck)}</p>` + btn('Back to the start', 'home', { cls: 'main' });
   if (!d) return h2(S.win === p ? 'You won' : 'You lost') + btn('See how it ended', 'showover', { cls: 'main' });
   const back = btn('<span class="wide">Do something else</span><span class="phone">Back</span>', 'back'), res = S.result ? result() : '';
@@ -251,7 +253,7 @@ function tableView() {
     <div class="low"><div class="hand" style="--n:${q.hand.length}" data-scroll="hand" data-m="z:${p}:hand">${hand() || '<p class="dim">Your hand is empty.</p>'}</div>
       <div class="piles">${pile(p, 'gr', 'Grudge', q.gr.length, q.gr.length ? S.name[q.gr.at(-1)] + ' on top' : 'Empty')}<div class="pile deck" data-m="z:${p}:deck" data-n="${q.deck.length}"><b><span class="wide">Spell deck</span><span class="phone">Deck</span></b><small>${plural(q.deck.length, 'card')}</small></div>${pile(p, 'fdeck', 'Familiars', q.fdeck.length, `${q.fdeck.length} at home`)}${pile(p, 'disc', 'Discard', q.disc.length, plural(q.disc.length, 'card'))}</div></div>
   </section>
-  <aside class="panel"><div class="top"><span>Day ${S.day}</span><span>${st.kind === 'bot' ? `<button class="b undo" data-a="undo" data-k="undo" ${st.undo.length ? '' : 'aria-disabled="true"'}>↶ Undo</button>` : ''}<button class="b undo menub" data-a="menu" data-k="menu">Menu</button></span></div>
+  <aside class="panel"><div class="top"><span>Day ${S.day}</span><span><button class="b undo" data-a="undo" data-k="undo" ${canUndo() ? '' : 'aria-disabled="true"'}>↶ Undo</button><button class="b undo menub" data-a="menu" data-k="menu">Menu</button></span></div>
     <div class="ritrow">${ritTokens(p)}${ritTokens(r)}</div>${st.status ? `<p class="warn">${esc(st.status)}</p>` : ''}
     <div class="do ${st.un + phase() !== st.panel ? 'fresh' : ''}" aria-live="polite" data-scroll="do">${panel()}${st.note ? `<p class="warn">${esc(st.note)}</p>` : ''}</div>
     <div class="log" ${st.kind === 'lesson' ? 'hidden' : ''} data-scroll="log" tabindex="0" role="log" aria-label="What’s happened">${S.log.slice(-60).map((l, i, a) => `${!i || a[i - 1].day !== l.day ? `<h4>Day ${l.day || 1}</h4>` : ''}<p class="${l.p === null ? '' : l.p === p ? 'me' : 'rv'} ${S.log.length - a.length + i >= st.logged ? 'new' : ''}">${named(tell(l))}</p>`).join('')}</div>
@@ -305,7 +307,7 @@ function buildView() {
     ${groups.map(([t, title]) => { const l = list.filter((n) => C[n].t === t); return l.length ? `<h2>${title}</h2><div class="lib">${l.map((n) => { const k = count(n), c = C[n], off = c.school && !d.home.includes(c.school); return `<div class="lc ${k ? 'has' : ''}" style="--f:${tone(n)}" data-card="${esc(n)}">${ic(n)}<div><b>${esc(n)}</b><small>${typeLine(c)}${t === 'circle' ? '' : `. ${costWord(c)} ${c.cost + (off ? c.marks : 0)}`}${c.power !== undefined ? `. Power ${powText(c)}` : ''}</small><p>${textOf(n)}</p></div><span class="ct">${btn('−', 'less:' + n, { off: !k })}<b data-m="n:${esc(n)}" data-n="${k}" aria-label="${k} in the deck">${k}</b>${btn('+', 'more:' + n, { off: k >= max(n) })}</span></div>`; }).join('')}</div>` : ''; }).join('')}</div>`;
 }
 function overSheet() {
-  if (st.kind === 'lesson') { const m = st.match, k = m.n + 1, nx = LESSONS[k]; return `<div class="over"><h1>${nx ? 'Nicely done' : 'You win'}</h1><p>${esc(m.L.done)}</p><div class="bb">${nx ? btn(`Lesson ${k + 1}: ${nx.name}`, 'lesson:' + k, { cls: 'main big' }) + btn('Play the practice rival', 'practice', { cls: 'big' }) : btn('Play the practice rival', 'practice', { cls: 'main big' })}${btn(`Read the ${{ fundamental: 'fundamentals', basic: 'basics', advanced: 'advanced rules' }[m.L.id]}`, 'read:' + m.L.id, { cls: 'big' })}${btn('Back to the start', 'home', { cls: 'big' })}</div></div>`; }
+  if (st.kind === 'lesson') { const m = st.match, k = m.n + 1, nx = LESSONS[k]; return `<div class="over"><h1>${nx ? 'Nicely done' : 'You win'}</h1><p>${esc(m.L.done)}</p><div class="bb">${nx ? btn(`Lesson ${k + 1}: ${nx.name}`, 'lesson:' + k, { cls: 'main big' }) + btn('Play the practice rival', 'practice', { cls: 'big' }) : btn('Play the practice rival', 'practice', { cls: 'main big' })}${btn('Take back your last move', 'undo', { cls: 'big' })}${btn(`Read the ${{ fundamental: 'fundamentals', basic: 'basics', advanced: 'advanced rules' }[m.L.id]}`, 'read:' + m.L.id, { cls: 'big' })}${btn('Back to the start', 'home', { cls: 'big' })}</div></div>`; }
   const m = st.match, S = m.g.S, won = S.win === m.seat, rv = S.p[1 - m.seat].name;
   const how = { track: won ? 'You pulled the tracker all the way to your end.' : `${rv} pulled the tracker all the way to their end.`, prize: won ? `${rv} had to take a prize card and had none left.` : 'You had to take a prize card and had none left.', concede: won ? `${rv} left the table.` : 'You left the table.' }[S.how];
   return `<div class="over"><h1>${won ? 'You win' : `${esc(rv)} wins`}</h1><p>${esc(how)}</p><p class="dim">Day ${S.day}. ${st.kind === 'bot' ? '' : m.checked === null ? 'Waiting for their deck so we can check it.' : m.checked === '' ? 'Both decks opened and checked. Every card was real.' : `Their deck didn’t check out. ${esc(m.checked)}`}</p><div class="bb">${st.kind === 'bot' ? btn('Play again', 'again', { cls: 'main big' }) + (st.undo.length ? btn('Take back your last move', 'undo', { cls: 'big' }) : '') : btn('Another game', 'online', { cls: 'main big' })}${btn('Look at the table', 'close', { cls: 'big' })}${btn('Back to the start', 'home', { cls: 'big' })}</div></div>`;
@@ -338,7 +340,7 @@ function point() {
 function fresh() {
   const m = st.match, S = m.g.S, d = m.g.d; st.un = S.n; st.at = performance.now(); st.note = ''; st.u = { mode: null, v: [], fs: [], pay: [], pip: 0, bind: [], bpip: 0 };
   const days = S.log.filter((l) => l.day > st.seen); if (S.day > st.seen) { if (st.seen) dayCard(S); st.seen = S.day; } void days;
-  if (!S.clash) st.auto = false; if (!d || d.who !== m.seat || st.kind === 'lesson') return;
+  if (!S.clash) st.auto = false; if (!d || d.who !== m.seat || st.kind === 'lesson' || m.asking || m.asked) return;
   if (st.auto && d.k === 'act') { setTimeout(() => { if (m.g.d === d && st.auto) send({ do: 'pass' }, true); }, 900); return; }
   if (d.k === 'pick') {
     const from = d.type === 'ward' ? d.from.filter((i) => card(S, i).t === 'ward') : d.type === 'deck' ? d.from.filter((i) => card(S, i).t === 'circle') : d.from;
@@ -353,10 +355,14 @@ function dayCard(S) {
 // Against the practice rival, each choice of yours leaves a mark: how long both lists of moves were. Undo cuts them back to there.
 function send(ans, auto) {
   const mark = st.kind === 'bot' && !auto ? [st.match.mine.length, st.bot.m.mine.length] : null; if (mark) st.undo.push(mark);
-  const bad = st.match.play(ans); if (bad) { if (mark) st.undo.pop(); st.note = bad; draw(); }
+  const bad = st.match.play(ans, auto); if (bad) { if (mark) st.undo.pop(); st.note = bad; draw(); }
 }
+const canUndo = () => (st.kind === 'bot' ? st.undo.length > 0 : !!st.match?.canUndo);
+// Against a person it's a question, and they get the last word. In a lesson it steps back to before your last move.
 async function undo() {
-  if (st.kind !== 'bot' || !st.undo.length || holding) return;
+  if (!canUndo() || holding) return;
+  if (st.kind === 'lesson') { shut(); motion.clear(); st.un = -1; st.over = false; st.aim = ''; st.match.undo(); st.seen = st.match.g.S.day; return banner('Taken back', 'me'); }
+  if (st.kind !== 'bot') return st.match.askUndo();
   const s = JSON.parse(JSON.stringify(saved())), [a, b] = s.undo.pop(); s.me.mine.length = a; s.bot.mine.length = b;
   shut(); startBot(null, s); st.view = 'table'; holding = true; const m = st.match; for (let i = 0; i < 100 && !m.g; i++) await new Promise((r) => setTimeout(r, 10));
   if (st.match !== m) return; holding = false; st.seen = m.g.S.day; store.set('match', saved()); draw(); banner('Taken back', 'me');
@@ -421,10 +427,15 @@ function changed() {
   if (m.g || st.kind !== 'bot') store.set('match', m.over && m.checked !== null ? null : saved());
   if (st.view === 'waiting' && m.g) { flip(); return; }
   if (m.stuck && st.view === 'coin') { holding = false; st.view = m.g ? 'table' : 'waiting'; }
+  if (m.news !== st.heard) {
+    st.heard = m.news;
+    if (st.view === 'table') { const { answer, by } = m.last, mine = by === m.seat; motion.clear(); st.un = -1; st.seen = m.g.S.day; if (answer === 'yes') shut(); draw(); if (answer === 'yes') banner('Taken back', mine ? 'me' : 'rv'); else if (mine) { st.note = `${m.rival.name} said no, so play on.`; draw(); } return; }
+  }
+  if (m.asked && st.view === 'table' && st.rang !== m.ti) { st.rang = m.ti; if (['menu', 'log', 'pile', 'card', 'rules'].includes(sheet.dataset.kind)) shut(); banner(`${m.rival.name} wants to undo`, 'rv'); }
   draw();
 }
 const saved = () => ({ kind: st.kind, code: st.code, key: st.key, me: st.match.save(), bot: st.bot?.m.save(), undo: st.undo });
-function clear() { st.match?.close(); st.bot?.close(); st.match = st.bot = null; st.over = st.auto = false; motion.clear(); st.un = -1; st.seen = 0; st.status = ''; st.note = ''; holding = false; }
+function clear() { st.match?.close(); st.bot?.close(); st.match = st.bot = null; st.over = st.auto = false; motion.clear(); st.un = -1; st.seen = 0; st.heard = 0; st.rang = -1; st.status = ''; st.note = ''; holding = false; }
 const ready = () => st.view === 'table' && !motion.busy;
 const pace = (m) => { const d = m.g.d; return d.k === 'pick' ? 700 : d.k === 'act' ? 1300 : d.k === 'block' ? 1300 : 1100; };
 function startBot(call, s) {
@@ -483,7 +494,7 @@ const act = {
   leave() { if (st.kind === 'lesson') return open(() => `<h2>Leave the lesson?</h2><p>You can start it again whenever you like.</p><div class="bb">${btn('Keep going', 'close', { cls: 'main' })}${btn('Back to the start', 'home')}</div>`, 'leave'); open(() => `<h2>Leave the table?</h2><p>${st.kind === 'bot' ? 'You can go back to the start and pick this game up later, or give it up.' : `If you give up, ${esc(st.match.g.S.p[1 - st.match.seat].name)} wins.`}</p><div class="bb">${btn('Keep playing', 'close', { cls: 'main' })}${st.match.over ? '' : btn('Give up', 'quit')}${btn('Back to the start', 'home')}</div>`, 'leave'); },
   quit() { shut(); st.match.leave(); },
   speed() { const l = motion.names; motion.level = l[(l.indexOf(motion.level) + 1) % l.length]; store.set('motion', motion.level); motion.clear(); draw(); if (sheet.dataset.kind === 'menu' && !sheet.hidden) act.menu(); },
-  undo,
+  undo, answer(a) { st.match.answer(a === 'yes'); },
   menu() { open(() => `<h2>Menu</h2><p class="phone">Hold a finger on any card, haunt or sin to read it.${document.documentElement.requestFullscreen || navigator.standalone ? '' : ' To play without the browser bars, add this page to your home screen.'}</p><div class="menu">${st.kind === 'lesson' ? '' : btn('What’s happened', 'happened')}${btn('How to play', 'help')}${btn(`Motion: ${motion.level}`, 'speed')}${canFill() ? btn(document.fullscreenElement ? 'Leave full screen' : 'Full screen', 'full') : ''}${btn('Leave the table', 'leave')}${btn('Back to the game', 'close', { cls: 'main' })}</div>`, 'menu'); },
   happened() { open(() => `<h2>What’s happened</h2><div class="log">${$('.panel .log').innerHTML}</div>${btn('Back to the game', 'close', { cls: 'main' })}`, 'log'); const l = $('.log', sheet); l.scrollTop = l.scrollHeight; },
   full() { shut(); if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); },
@@ -570,7 +581,7 @@ async function seat(n) {
 addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]'); if (!b || (!app.contains(b) && !sheet.contains(b))) return;
   if (b.getAttribute('aria-disabled') === 'true') { shake(b); return; }
-  if (st.kind === 'lesson' && st.view === 'table' && app.contains(b) && !['help', 'leave', 'showover', 'pile', 'speed', 'menu', 'happened'].includes(b.dataset.a.split(':')[0]) && !st.match.keys.includes(b.dataset.k)) { st.note = st.match.talking ? 'Read this first, then press the button.' : 'Not that one yet. Tap what’s glowing.'; draw(); shake($(`[data-k="${CSS.escape(b.dataset.k)}"]`)); return; }
+  if (st.kind === 'lesson' && st.view === 'table' && app.contains(b) && !['help', 'leave', 'showover', 'pile', 'speed', 'menu', 'happened', 'undo'].includes(b.dataset.a.split(':')[0]) && !st.match.keys.includes(b.dataset.k)) { st.note = st.match.talking ? 'Read this first, then press the button.' : 'Not that one yet. Tap what’s glowing.'; draw(); shake($(`[data-k="${CSS.escape(b.dataset.k)}"]`)); return; }
   const i = b.dataset.a.indexOf(':'), k = i < 0 ? b.dataset.a : b.dataset.a.slice(0, i); act[k]?.(i < 0 ? undefined : b.dataset.a.slice(i + 1));
 });
 addEventListener('input', (e) => { const v = e.target.value; if (e.target.id === 'name') { st.name = v; store.set('name', v); } if (e.target.id === 'code') st.code = v; if (e.target.id === 'dname') st.edit.name = v; });

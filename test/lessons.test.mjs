@@ -13,3 +13,13 @@ LESSONS.forEach((L, n) => test(`lesson ${n + 1} plays to the end, and the coach 
   assert.ok(heard.size > 0);
 }));
 test('there’s a lesson for each level', () => assert.deepEqual(LESSONS.map((l) => l.id), LEVELS.map((l) => l.id)));
+LESSONS.forEach((L, n) => test(`undo in lesson ${n + 1} goes back to just before your last move, every time`, () => {
+  const m = new Lesson(n, { u: () => ({ v: [], fs: [], pay: [], bind: [], pip: 0, bpip: 0 }) }), was = []; let undone = 0; assert.ok(!m.canUndo);
+  const look = () => JSON.stringify([m.i, m.g.S, m.g.d]);
+  for (let k = 0; !m.done; k++) {
+    assert.ok(k < 2000); if (m.talking) { m.next(); continue; }
+    if (was[m.i]) assert.equal(look(), was[m.i]); else was[m.i] = look();
+    const i = m.i; m.play(m.step.a(m.x)); if (undone < 200 && k % 3) { m.undo(); undone++; assert.equal(m.i, i); assert.equal(look(), was[i]); if (m.canUndo && k % 4 === 0) m.undo(); assert.equal(look(), was[m.i]); m.play(m.step.a(m.x)); }
+  }
+  assert.ok(undone > 0); m.undo(); assert.ok(!m.done);
+}));

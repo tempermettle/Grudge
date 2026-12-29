@@ -195,3 +195,4 @@ html.fixed,html.fixed body{overflow:hidden;height:100%;overscroll-behavior:none}
 .still .glow{box-shadow:0 0 0 4px var(--pip)}.still *,.still *::before,.still *::after{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}.still .day{animation:none}.still .dots i{animation:none;opacity:.7}
 .link[aria-disabled=true]{opacity:.45;text-decoration:none}
 .b.undo{min-height:36px;font-size:17px;padding:3px 12px;margin-right:4px;border-color:var(--pip);color:var(--pip)}.b.undo:hover{background:#E3B02B22}.b.undo.menub{border-color:#6D7480;color:inherit;margin:0}
+.since{margin:4px 0 10px;padding-left:20px;font-size:.94em}.since li{margin:2px 0}
