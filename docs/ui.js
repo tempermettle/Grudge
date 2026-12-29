@@ -32,7 +32,7 @@ const FRAME = { hex: '#2C8A57', ward: '#BC3A84', charm: '#2A6FBE', circle: '#6B4
 const tone = (n) => FRAME[C[n].t];
 const skin = (n) => { const c = C[n], s = SCHOOLS[c.school] || (c.t === 'haunt' ? ['#5B2A6E', '#FFB46B'] : ['#4B5468', '#B9C4D8']); return `--f:${tone(n)};--x:${BOX[c.t]};--s:${s[0]};--l:${s[1]}`; };
 const orb = (s) => (s ? `<u class="orb" style="--s:${SCHOOLS[s][0]};--l:${SCHOOLS[s][1]}">${ic(s)}</u>` : '<u class="orb any"></u>');
-const typeLine = (c) => (c.t === 'familiar' ? `${c.kind} familiar` : c.t[0].toUpperCase() + c.t.slice(1)) + (c.t === 'circle' || c.t === 'haunt' ? '' : `, ${c.school || 'unschooled'}`);
+const typeLine = (c) => (c.t === 'familiar' ? `${c.kind} familiar` : c.t[0].toUpperCase() + c.t.slice(1)) + (c.t === 'circle' || c.t === 'haunt' ? '' : `, ${c.school || 'generic'}`);
 const costWord = (c) => (c.t === 'hex' || c.t === 'ward' ? 'Bury' : 'Seethe');
 const plain = { 'Spit': 'It’s free.', 'Clapped Erasers': 'That’s all it does.', 'Evil Eye': 'That’s all it does.', 'Everything I Never Said': 'That’s all it does.', 'Road Flare': 'That’s all it does.', 'The Small Print': 'That’s all it does.' };
 const textOf = (n) => rich(C[n].text || plain[n] || '');
@@ -47,7 +47,7 @@ function face(n, f) {                            // the whole card, big
     more = `<div class="more">${p.why.length ? `<p>${p.base} printed${p.why.map(([v, w]) => `, ${v > 0 ? '+' : '−'}${Math.abs(v)} ${esc(w)}`).join('')}. That’s <b>${p.n} Power</b>.</p>` : ''}
       <p>${f.bind.length ? `Bound with ${and(f.bind.map((b) => (b === 'pip' ? 'a pip' : S.name[b])))}.` : 'No bindings. It goes home at the Toll.'}</p>${f.charm !== null ? `<p>Wearing the ${f.charmName}. ${textOf(f.charmName)}</p>` : ''}</div>`;
   }
-  const free = c.t === 'haunt' || c.t === 'circle', kind = [c.kind && c.t === 'familiar' ? c.kind : c.t[0].toUpperCase() + c.t.slice(1), ...(c.t === 'haunt' ? [] : [c.school || 'Unschooled']), ...(c.t === 'familiar' && /\*Company/.test(c.text) ? ['Company'] : [])].join(' / ');
+  const free = c.t === 'haunt' || c.t === 'circle', kind = [c.kind && c.t === 'familiar' ? c.kind : c.t[0].toUpperCase() + c.t.slice(1), ...(c.t === 'haunt' ? [] : [c.school || 'Generic']), ...(c.t === 'familiar' && /\*Company/.test(c.text) ? ['Company'] : [])].join(' / ');
   return `<div class="face" style="${skin(n)}"><h3><span>${esc(n)}</span>${c.t === 'haunt' ? '' : orb(c.school)}</h3><p class="pr">${free ? '' : `${costWord(c)} ${price(n)}`}</p>
     <div class="art">${ic(n)}</div><div class="bx"><p class="ty">[${kind}]</p><p class="tx">${c.t === 'haunt' ? '<b>At the Wake, if you have a familiar here:</b> ' : ''}${textOf(n)}</p>${FLAVOUR[n] ? `<p class="fv">${esc(FLAVOUR[n])}</p>` : ''}${c.power !== undefined ? `<p class="pw">Power <b>${powText(c)}</b></p>` : ''}</div></div>${more}`;
 }
@@ -294,8 +294,8 @@ const views = {
 };
 function buildView() {
   const e = st.edit, d = e.deck, bad = deckProblems(d), count = (n) => (C[n].t === 'familiar' ? +d.familiars.includes(n) : d.spells.filter((x) => x === n).length), max = (n) => (C[n].t === 'familiar' ? 1 : C[n].t === 'circle' ? 4 : 2);
-  const tabs = ['All', 'In your deck', ...Object.keys(SCHOOLS), 'Unschooled'];
-  const list = Object.keys(C).filter((n) => C[n].t !== 'haunt' && (st.filter === 'All' || (st.filter === 'In your deck' ? count(n) : (C[n].school || 'Unschooled') === st.filter)));
+  const tabs = ['All', 'In your deck', ...Object.keys(SCHOOLS), 'Generic'];
+  const list = Object.keys(C).filter((n) => C[n].t !== 'haunt' && (st.filter === 'All' || (st.filter === 'In your deck' ? count(n) : (C[n].school || 'Generic') === st.filter)));
   const groups = [['familiar', 'Familiars'], ['circle', 'Circles'], ['hex', 'Hexes'], ['charm', 'Charms'], ['ward', 'Wards']];
   return `<div class="build"><header><h1 class="vh">Build a deck</h1><label class="fl">Deck name<input id="dname" maxlength="30" value="${esc(e.name)}"></label><p class="cnt"><b class="${d.familiars.length === 12 ? 'ok' : ''}">${d.familiars.length} of 12 familiars</b><b class="${d.spells.length === 40 ? 'ok' : ''}">${d.spells.length} of 40 spells</b></p><div class="bb">${btn('Save', 'savedeck', { cls: 'main' })}${st.mine.some((x) => x.id === e.id) ? btn('Delete', 'deldeck') : ''}${btn('Back', 'home')}</div></header>
     <p class="msg">${bad.length ? esc(bad[0]) : 'It’s ready to play.'}${st.note ? ' ' + esc(st.note) : ''}</p>

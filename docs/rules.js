@@ -43,7 +43,7 @@ export const LEVELS = [
 <li><b>A pip</b> pays for 1 of either. It can be a binding too. You can keep pips all game.</li></ul>
 <p>So the cards you Seethe for a familiar are the ones that pay for your hexes later.</p>
 <h2>Home schools</h2>
-<p>Every deck has two home schools. A card costs 1 more for each school symbol on it that isn’t one of yours. A dashed ring belongs to no school, so it never costs more.</p>
+<p>Every deck has two home schools. A card costs 1 more for each school symbol on it that isn’t one of yours. A dashed ring is generic. It belongs to no school, so it never costs more, and neither does a generic card.</p>
 <p>Say your homes are Kindling and Oathbinding. The Landlord shows two Leeching symbols and a dashed ring. The Leeching ones cost 2 each and the ring costs 1, so you pay 5.</p>
 <h2>A clash, step by step</h2>
 <ol><li><b>Declare.</b> Pick standing familiars in your arena and a sin that’s face up. Take any pips on it now. They’re yours, win or lose. Then the sin turns over, and nobody can pick it again today.</li>
