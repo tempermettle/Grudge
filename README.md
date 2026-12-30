@@ -22,7 +22,7 @@ Your hand, wards and deck stay in your own browser until the game ends. Then bot
 - `test/` has the tests. Run them with `node --test`.
 - `server.mjs` is optional. It runs the game on a server of your own, for networks that block direct connections: `node server.mjs`.
 
-This plays the v0.17 rules: 308 cards, ten heroes, and decks with as many schools as you like. They're new, so the numbers may still move.
+This plays the v0.18 rules: 308 cards, ten heroes, and decks with as many schools as you like. Every card has its own copy limit, from 1 to 4. They're new, so the numbers may still move.
 
 ## Credits
 

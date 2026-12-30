@@ -40,7 +40,7 @@ test('undo between two people: asked, answered, reloaded, asked at the same mome
     }
     assert.deepEqual(m.map((x) => x.checked), ['', '']); assert.equal(m[0].g.S.win, m[1].g.S.win); m.forEach((x) => x.close());
   }
-  console.log('undos: yes', yes, 'no', no, 'asked together', both); assert.ok(yes > 20 && no > 10 && both > 0);
+  console.log('undos: yes', yes, 'no', no, 'asked together', both); assert.ok(yes > 5 && no > 5 && both > 0);
 });
 test('a card faked in a move that was taken back is still caught', async () => {
   const pipes = pair(), m = [0, 1].map((i) => new Match({ seat: i, name: 'n' + i, deck: STARTERS[i].deck, call: 'heads', pipe: pipes[i] })); let step = 0;

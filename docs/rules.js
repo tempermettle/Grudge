@@ -16,7 +16,7 @@ export const LEVELS = [
 <h2>Your turn</h2>
 <p>You take one <b>action</b>, then your rival takes one. You get three each a night. Here’s a good first night:</p>
 <ol><li><b>Play a rune</b> from your hand.</li>
-<li><b>Summon a familiar</b> with it. It lands on one of your <b>hideouts</b>, the three places in front of you. You pay with cards from your hand, one card for each ball at the top right of its card.</li>
+<li><b>Summon a familiar</b> with it. It lands on one of your <b>hideouts</b>, the three places in front of you. You pay with cards from your hand, one card for each ring at the top right of its card.</li>
 <li><b>Send it into the street.</b> Familiars at a hideout can’t fight yet. In the street they can.</li></ol>
 <h2>A clash</h2>
 <ol><li>Pick who’s fighting from the street, and pick a <b>sin</b> to fight for from the row in the middle. Each one pays the winner something different.</li>
@@ -42,15 +42,15 @@ export const LEVELS = [
 <li><b>Draw</b> a card.</li>
 <li><b>Take back.</b> Take a card from your Grudge into your hand, then put another one from it on the bottom of your spell deck.</li></ul>
 <h2>Paying</h2>
-<p>The symbols at the top right of a card are its cost. Their shape says which pile pays.</p>
-<ul><li><!--ball--> <b>A ball is a card from your hand.</b> For each one, put a card from your hand into your <b>Grudge</b>, the face-up pile beside your deck. Familiars and charms cost these.</li>
+<p>The symbols at the top right of a card are its cost. Their shape says which pile pays, and a 0 means it’s free.</p>
+<ul><li><!--ball--> <b>A dashed ring is a card from your hand.</b> Any card will do. For each one, put a card from your hand into your <b>Grudge</b>, the face-up pile beside your deck. Familiars and charms cost these.</li>
 <li><!--take--> <b>A card with a down arrow is a card from your Grudge.</b> For each one, put a card from it on the bottom of your spell deck. Hexes and wards cost these.</li>
 <li><b>A coin</b> pays for 1 of either. It can be a binding too. You can keep coins all game.</li></ul>
 <p>So the cards that pay for a familiar are the ones that pay for your hexes later.</p>
 <h2>Your hero</h2>
-<p>Your hero has one school, or none, and an ability that works all game. You can use cards from any school. A card costs 1 more for each school symbol on it that isn’t your hero’s school. A dashed ring or a white card has no school, so it never costs more. In the game, anything extra you owe shows in gold. A card with no school symbols at all is <b>generic</b>.</p>
+<p>Your hero has one school, or none, and an ability that works all game. You can use cards from any school. Cards from other schools cost the same, but you get 1 fewer copy of each in your deck. A card with no school is <b>generic</b>, and any hero can have all its copies.</p>
 <!--heroes-->
-<p>Say your hero is Wick, from Kindling. The Landlord shows two Leeching symbols and a dashed ring. The Leeching ones cost 2 each and the ring costs 1, so you pay 5.</p>
+<p>The bottom left of a card says how many copies you can have, from 1 to 4. Say your hero is Wick, from Kindling. Right Now is a Kindling card that says 3 copies max, so you can have 3. Fair Trade says 3 too, but it’s from Alchemy, so you can have 2.</p>
 <h2>A clash, step by step</h2>
 <ol><li><b>Start it.</b> Pick standing familiars in the street and a sin that’s face up. The sin turns over, and nobody can pick it again tonight. Then do anything that says <b>When it attacks</b>.</li>
 <li><b>Butt in.</b> The defender may move standing familiars with <b>Butt in</b> from their hideouts into the street, free.</li>
@@ -117,9 +117,9 @@ export const LEVELS = [
 <li><b>Losing a clash gives you a card.</b> You can lose a few on purpose. Count your lives first.</li>
 <li><b>Hideout or street?</b> A familiar at a hideout gets paid at dusk. One in the street can fight.</li></ul>
 <h2>Building a deck</h2>
-<ul><li>Pick a hero. Use as many schools as you like, from none to all nine, and remember that symbols from anywhere but your hero’s school cost 1 more each.</li>
-<li>40 spells, up to 4 copies of any card. At least 8 must be runes, and about 12 works best.</li>
-<li>12 familiars, up to 4 copies of any card.</li>
+<ul><li>Pick a hero. Use as many schools as you like, from none to all nine, and remember that you get 1 fewer copy of any card that isn’t from your hero’s school. If its limit is 1, you can’t have it.</li>
+<li>40 spells. Each card says how many copies you can have. At least 8 must be runes, and about 12 works best.</li>
+<li>12 familiars, with the same kind of limits.</li>
 <li>5 different hideouts. Each game deals you 3 of them.</li>
 <li>Check your runes match your familiars. A Golem is no use without a Golem Rune.</li></ul>
 <h2>Playing a person online</h2>

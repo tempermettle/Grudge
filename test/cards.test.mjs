@@ -173,7 +173,7 @@ const T = {
   'Final Notice'() { const t = table(), a = t.put(0, 'Moose'); t.bodies(0, 4); t.clash([a]); t.flip('Final Notice', { 'Final Notice': (d) => d.from.slice(0, 3) }); is(t.r[0].gr.length, 1); },
   'Revolving Door'() { const t = table(), a = t.put(0, 'Moose'), b = t.put(1, 'Pigeon', 0); t.clash([a]); is(t.flip('Revolving Door'), 2); is(b.at, 'a'); },
   'Road Closed'() { const t = table(), a = t.put(0, 'Moose'); t.clash([a]); t.flip('Road Closed'); t.end(); assert.ok(t.S.result.tie && t.S.sins.Greed.up); is(t.S.sins.Greed.pips, 1); is(t.r[1].prize.length, 6); },
-  'Swear Jar'() { const t = table(), a = t.put(0, 'Moose', 'a', { bind: Array(9).fill('pip') }); t.ward(1, 'Swear Jar'); t.day(); t.day(); while (t.g.d.who !== 0) t.go({ do: 'draw' }); t.clash([a]); while (t.g.d.who !== 1) t.pass(); const n = t.r[1].pips; is(t.flip('Swear Jar'), 3); is(t.r[1].pips, n - 2 + 2); },
+  'Swear Jar'() { const t = table(), a = t.put(0, 'Moose', 'a', { bind: Array(9).fill('pip') }); t.ward(1, 'Swear Jar'); t.day(); t.day(); while (t.g.d.who !== 0) t.go({ do: 'draw' }); t.clash([a]); while (t.g.d.who !== 1) t.pass(); const n = t.r[1].pips; is(t.flip('Swear Jar'), 3); is(t.r[1].pips, n - 1 + 2); },
   'Packing Peanuts'() { const t = table(), a = t.put(0, 'Moose'); t.bodies(1, 3); t.clash([a]); t.flip('Packing Peanuts', { 'Packing Peanuts': (d) => d.from.slice(0, 2) }); is(t.r[1].hand.length, 2); },
   'Lullaby'() { const t = table(), a = t.put(0, 'Moose'), b = t.put(0, 'Pigeon'); t.clash([a, b]); t.flip('Lullaby', { Lullaby: a.id }); is(total(t.S, 0), 2); },
   'Bad Dream'() { const t = table(), a = t.put(0, 'Moose'), b = t.put(0, 'Pigeon'); t.clash([a]); t.flip('Bad Dream'); is(b.up, false); is(a.up, true); },
@@ -250,7 +250,7 @@ const H = {
   Lull(t) { const f = t.put(0, 'Pigeon'), b = t.put(1, 'Moose'); t.clash([f], [b]); t.end({ Lull: (d) => d.from }); is(f.up, true); is(t.r[0].hu, true); const u = table(); u.r[0].hero = 'Lull'; const m = u.put(0, 'Moose'); u.clash([m]); u.end(); is(m.up, false); },
   Abbot(t) { const l = [t.put(0, 'Moose'), t.put(0, 'Pigeon'), t.put(0, 'Dumpster')]; t.clash(l); is(total(t.S, 0), l.reduce((a, f) => a + pw(t.S, f, l, false), 0) + 2); },
   Stencil(t) { t.bodies(0, 5, 'hand'); const w = t.give(0, 'Deadbolt'); t.day({ Stencil: (d) => (d.type === 'ward' ? [w] : d.from.slice(0, 1)) }); assert.ok(t.r[0].wards.includes(w)); },
-  Gil(t) { const n = t.r[0].pips; t.summon(0, 'Moose'); is(t.r[0].pips, n - cost(t.S, 0, 'Moose') + 1); is(cost(t.S, 0, 'Dumpster'), C.Dumpster.cost + C.Dumpster.marks); },
+  Gil(t) { const n = t.r[0].pips; t.summon(0, 'Moose'); is(t.r[0].pips, n - cost(t.S, 0, 'Moose') + 1); is(cost(t.S, 0, 'Dumpster'), C.Dumpster.cost); },
 };
 for (const h of HEROES) test('hero: ' + h, () => { const t = table(); t.r[0].hero = h; H[h](t); });
 test('winning a clash you didn’t start gives you its pips', () => { const t = table(), a = t.put(0, 'Pigeon'), b = t.put(1, 'Moose'); t.S.sins.Greed.pips = 3; t.clash([a], [b]); t.end(); is(t.r[1].pips, 23); is(t.r[0].pips, 20); is(t.S.sins.Greed.pips, 0); });

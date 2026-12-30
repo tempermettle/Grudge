@@ -9,13 +9,17 @@ import { stream, shuffle } from './rand.js';
 
 export const TRACK = 3, PRIZES = 6, HAND = 6, RITUALS = 3;
 const C = CARDS;
-export const RUNES_MIN = 8, COPIES = 4;
+export const RUNES_MIN = 8;
+// Each card has its own copy limit. A card from a school that isn't your hero's gets one fewer; a card with no school doesn't.
+export const limitOf = (n, hero) => C[n].limit - (C[n].school && C[n].school !== C[hero]?.school ? 1 : 0);
+export const count = (l) => l.reduce((o, x) => { o[x] = (o[x] || 0) + 1; return o; }, {});
+export const extras = (d) => Object.entries(count([...d.spells, ...d.familiars])).map(([x, k]) => [x, k - limitOf(x, d.hero)]).filter(([, k]) => k > 0);
 const uniq = (l) => new Set(l).size === l.length;
 const isInt = (n) => Number.isInteger(n) && n >= 0;
 
-// Any number of schools. The hero only decides whose symbols cost more.
+// Any number of schools. The hero decides which cards get their full number of copies.
 export function deckProblems(deck) {
-  const out = [], n = {}, type = (x, ...t) => typeof x === 'string' && Object.hasOwn(C, x) && t.includes(C[x].t);
+  const out = [], type = (x, ...t) => typeof x === 'string' && Object.hasOwn(C, x) && t.includes(C[x].t);
   if (!deck || !Array.isArray(deck.spells) || !Array.isArray(deck.familiars)) return ['That isn’t a deck.'];
   if (!HEROES.includes(deck.hero)) out.push('Pick a hero.');
   if (deck.spells.length !== 40) out.push(`Your spell deck has ${deck.spells.length} cards. It needs 40.`);
@@ -23,8 +27,7 @@ export function deckProblems(deck) {
   else { const k = deck.spells.filter((x) => C[x].t === 'rune').length; if (k < RUNES_MIN) out.push(`You have ${k} rune${k === 1 ? '' : 's'}. You need at least ${RUNES_MIN}, and about 12 works best.`); }
   if (deck.familiars.length !== 12) out.push(`You have ${deck.familiars.length} familiar${deck.familiars.length === 1 ? '' : 's'}. You need 12.`);
   if (!deck.familiars.every((x) => type(x, 'familiar'))) out.push('There’s a card in the familiar deck that doesn’t belong there.');
-  for (const x of [...deck.spells, ...deck.familiars]) n[x] = (n[x] || 0) + 1;
-  for (const x in n) if (n[x] > COPIES) out.push(`You have ${n[x]} of ${x}. The limit is ${COPIES}.`);
+  if ([...deck.spells, ...deck.familiars].every((x) => type(x, 'rune', 'hex', 'charm', 'ward', 'familiar'))) { const over = extras(deck); if (over.length) out.unshift(`Too many copies${HEROES.includes(deck.hero) ? ` for ${deck.hero}` : ''}. Take out ${over.map(([x, k]) => `${k} ${x}`).join(', ')}.`); }
   if (!Array.isArray(deck.haunts) || deck.haunts.length !== 5 || !uniq(deck.haunts) || !deck.haunts.every((h) => HAUNTS.includes(h))) out.push('Pick 5 different hideouts.');
   return out;
 }
@@ -54,13 +57,11 @@ const generics = (l) => l.filter(generic).length;
 export const pays = (h, f) => !C[h].wants || (C[h].wants === 'generic' ? generic(f) : C[f.n].school === C[h].wants);      // some hideouts only pay for their own school
 const PAIR2 = ['Short Fuse', 'Quicksilver', 'Mosquito', 'Bin Raccoon', 'Moss’s Dog', 'Mailbox', 'Old Roommate'];
 
-const offHome = (S, p, c) => (c.school && C[S.p[p].hero].school !== c.school ? c.marks : 0);
 export function cost(S, p, name) {           // from the hand for familiars and charms, from the Grudge for hexes and wards
   const c = C[name];
   if (c.t === 'rune') return 0;
   let n = c.cost;
   if (c.t === 'familiar') n = Math.max(0, n - S.p[p].stop);
-  n += offHome(S, p, c);
   if (c.t === 'hex') { n += S.f.filter((f) => f.own !== p && f.at === 'a' && f.n === 'The Pawnbroker').length; n += S.clash?.tax[p] || 0; }
   if (c.t === 'ward' && fams(S, p).some((f) => f.n === 'Garden Gnome')) return 0;
   return n;

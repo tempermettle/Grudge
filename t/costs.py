@@ -9,8 +9,8 @@ with sync_playwright() as p:
         src=[]
         g.route('**/ui.js*',lambda r:(lambda x:r.fulfill(response=x,body=x.text()+'\nwindow.__face=face;window.__st=st;'))(r.fetch()))
         k=lambda x:g.locator(f'[data-k="{x}"]:visible').first.click(); s=lambda n:g.screenshot(path=f't/s/cost-{w}-{n}.png')
-        g.goto(f'http://localhost:{port}/'); g.wait_for_timeout(500); k('build'); g.wait_for_timeout(200); k('filter:Hoarding'); g.wait_for_timeout(200); g.evaluate("document.querySelectorAll('.lib')[2]?.scrollIntoView()"); s('build')
-        g.goto(f'http://localhost:{port}/#how-to-play'); g.reload(); g.wait_for_timeout(400); g.evaluate("[...document.querySelectorAll('h2')].find(x=>x.textContent=='Paying')?.scrollIntoView()"); s('rules')
+        g.goto(f'http://localhost:{port}/'); g.wait_for_timeout(500); k('build'); g.wait_for_timeout(200); s('build0'); k('pickhero:Gil'); g.wait_for_timeout(200); s('build1'); k('trim'); k('filter:Tethering'); g.wait_for_timeout(200); g.evaluate("document.querySelectorAll('.lib')[2]?.scrollIntoView()"); s('build')
+        g.goto(f'http://localhost:{port}/#how-to-play'); g.reload(); g.wait_for_timeout(400); g.evaluate("[...document.querySelectorAll('h2')].find(x=>x.textContent=='Paying')?.scrollIntoView()"); s('rules'); g.get_by_role('button',name='Next: Basics').click(); g.wait_for_timeout(300); g.evaluate("[...document.querySelectorAll('h2')].find(x=>x.textContent=='Paying').scrollIntoView()"); s('pay')
         g.goto(f'http://localhost:{port}/#x'); g.reload(); g.wait_for_timeout(300); k('practice'); g.wait_for_timeout(200); k('rdeck:s6'); k('startbot'); k('flipbot:heads'); g.wait_for_selector('[data-k=sit]',timeout=15000); k('sit'); g.wait_for_timeout(1500); s('table')
         g.locator('.hand').screenshot(path=f't/s/cost-{w}-hand.png')
         if w>999:

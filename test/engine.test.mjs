@@ -78,8 +78,8 @@ test('the rules doc’s “Watch one” clash, 17 to 16', () => {
   go({ do: 'clash', f: [fuse.id, wall.id], sin: 'Envy' }); assert.equal(S.p[0].pips, 0); assert.equal(total(S, 0), 16);
   go({ f: [repo.id] }); go({ do: 'hex', c: every, pay: gr.slice(0, 3), pip: 0 }); assert.equal(total(S, 1), 13);
   go({ do: 'pass' });
-  const k = cost(S, 1, 'The Small Print'); assert.equal(k, 2);   // Oathbinding isn't Sorrel's school
-  go({ do: 'ward', h: 0, pay: gr.slice(3, 5), pip: 0 }); assert.equal(total(S, 1), 16);
+  const k = cost(S, 1, 'The Small Print'); assert.equal(k, 1);   // another school's cards cost the same
+  go({ do: 'ward', h: 0, pay: gr.slice(3, 4), pip: 0 }); assert.equal(total(S, 1), 16);
   go({ do: 'hex', c: spit, pay: [], pip: 0 }); go({ do: 'pass' }); go({ do: 'pass' });
   assert.equal(S.track, 1); assert.equal(S.p[0].pips, 1); assert.equal(S.sins.Envy.pips, 0); assert.equal(S.p[1].prize.length, 5); assert.equal(g.d.why, 'Envy'); go({ v: [repo.id] });
   assert.equal(repo.bind.length, 0); assert.equal(g.d.why, 'Short Fuse'); go({ v: [wall.id] });
@@ -90,10 +90,10 @@ test('a tie costs nobody and the sin comes back with a pip', () => {
   go({ do: 'clash', f: [a.id], sin: 'Greed' }); go({ f: [b.id] }); go({ do: 'pass' }); go({ do: 'pass' });
   assert.ok(S.result.tie && S.sins.Greed.up); assert.equal(S.sins.Greed.pips, 1); assert.equal(S.p[0].prize.length + S.p[1].prize.length, 12); assert.ok(!a.up && !b.up);
 });
-test('off-home marks cost more, and pips pay', () => {
-  const { S, give, g, go } = table(); S.p[0].hero = 'Wick'; assert.equal(cost(S, 0, 'Load-Bearing Promise'), 5); assert.equal(cost(S, 0, 'Dumpster'), 3);
-  S.p[0].circ.push({ id: 0, k: 'Golem', up: true }); S.p[0].pips = 6; const f = S.p[0].fdeck.find((i) => S.name[i] === 'Load-Bearing Promise');
-  assert.ok(g.submit({ do: 'use', i: 0, f, at: 0, pay: [], pip: 4, bind: [], bpip: 0 }).error); go({ do: 'use', i: 0, f, at: 0, pay: [], pip: 5, bind: [], bpip: 1 }); assert.equal(S.p[0].pips, 0);
+test('cards from another school cost the same, and pips pay', () => {
+  const { S, give, g, go } = table(); S.p[0].hero = 'Wick'; assert.equal(cost(S, 0, 'Load-Bearing Promise'), 3); assert.equal(cost(S, 0, 'Dumpster'), 3);
+  S.p[0].circ.push({ id: 0, k: 'Golem', up: true }); S.p[0].pips = 4; const f = S.p[0].fdeck.find((i) => S.name[i] === 'Load-Bearing Promise');
+  assert.ok(g.submit({ do: 'use', i: 0, f, at: 0, pay: [], pip: 2, bind: [], bpip: 0 }).error); go({ do: 'use', i: 0, f, at: 0, pay: [], pip: 3, bind: [], bpip: 1 }); assert.equal(S.p[0].pips, 0);
 });
 test('focus: two circles of a kind and it arrives focused, and its When focused line goes off once', () => {
   const { g, S, go, put } = table(); const q = S.p[0]; q.hero = 'Wick'; q.pips = 9; q.circ.push(...['Beast', 'Beast', 'Golem', 'Golem'].map((k) => ({ id: 0, k, up: true })));
@@ -112,7 +112,7 @@ test('a rival can set off your Golem, and only your browser names the card', () 
   const d = STARTERS.map((s) => s.deck), g = [new Game(mk('z', d[0], d[1], 1)), new Game(mk('z', d[0], d[1], 0))];
   for (const x of g) { const S = x.S; for (const [p, n, tok] of [[0, 'Minor Duke', 0], [1, 'Dumpster', -1]]) { const id = x.mint(p, n); S.pub[id] = true; S.f.push({ id, own: p, n, at: 'a', up: true, tok, bind: [], charm: null, charmName: null }); } S.p[0].pips = 9; const h = x.mint(0, 'Lead into Gold'); S.p[0].hand.push(h); }
   const go = (p, a) => { const x = g[p].submit(a); assert.ok(!x.error, x.error); const y = g[1 - p].submit(a, x.reveal); assert.ok(!y.error, y.error); assert.equal(pub(g[0]), pub(g[1])); };
-  const S = g[0].S, [a, b] = S.f; go(0, { do: 'clash', f: [a.id], sin: 'Greed' }); go(1, { f: [b.id] }); go(1, { do: 'pass' }); go(0, { do: 'hex', c: S.p[0].hand.at(-1), pay: [], pip: 2 }); 
+  const S = g[0].S, [a, b] = S.f; go(0, { do: 'clash', f: [a.id], sin: 'Greed' }); go(1, { f: [b.id] }); go(1, { do: 'pass' }); go(0, { do: 'hex', c: S.p[0].hand.at(-1), pay: [], pip: CARDS['Lead into Gold'].cost }); 
   if (g[0].d.k === 'pick' && g[0].d.type === 'fam') go(0, { v: [b.id] });
   assert.equal(g[0].d.who, 1); assert.equal(g[0].d.type, 'top'); go(1, { v: [0] }); assert.equal(b.bind.length, 1); assert.equal(b.tok, 1);
 });
