@@ -3,16 +3,16 @@ import { SCHOOLS } from './cards.js';
 
 // school, what they do, and what they say before a game, when they lose and when they win
 export const CAST = {
-  wick: { name: 'Wick', school: 'Kindling', job: 'runs the condemned fire hall', open: 'No hard feelings. Maybe a few.', lose: 'Good. Now do that to the next one.', win: 'Up you get. Again.' },
-  vesper: { name: 'Vesper', school: 'Oathbinding', job: 'marries people, all night', open: 'Let’s be quick. I have a wedding at ten.', lose: 'I’ll want that in writing.', win: 'You did agree to the terms.' },
-  sorrel: { name: 'Sorrel', school: 'Alchemy', job: 'works the back of a pharmacy', open: 'You look tired. I’ve got something for that.', lose: 'I’ll remember the dose.', win: 'Take two of these and lie down.' },
-  pell: { name: 'Dr. Pell', school: 'Leeching', job: 'runs a free blood clinic', open: 'This won’t take long. It’ll feel long.', lose: 'I’ll be needing that back.', win: 'All done. You may feel faint.' },
-  marlo: { name: 'Marlo', school: 'Tethering', job: 'drives the last bus', open: 'Last bus tonight. You’re on it.', lose: 'Fine. I’ll be back around in twenty.', win: 'Sorry. You can’t get off here.' },
-  dot: { name: 'Aunt Dot', school: 'Hoarding', job: 'has six floors of storage units', open: 'I kept your seat. I keep everything.', lose: 'I’ll hang on to that, thanks.', win: 'Another one for the pile.' },
-  lull: { name: 'Lull', school: 'Dreamwalking', job: 'sells mattresses, never says when', open: 'Were you the one who woke me up?', lose: 'I’ll deal with you in the morning.', win: 'Shh. Go back to sleep.' },
-  abbot: { name: 'Abbot', school: 'Naming', job: 'keeps the names, under city hall', open: 'Full name, please. All of it.', lose: 'I’ve got it written down.', win: 'Next.' },
-  stencil: { name: 'Stencil', school: 'Signwork', job: 'has a sign shop with no sign', open: 'You read the sign on your way in?', lose: 'I’ll paint over it.', win: 'It was posted.' },
-  gil: { name: 'Gil', school: null, job: 'sets out the chairs at the community centre', open: 'I brought extra chairs. People keep showing up.', lose: 'Same time tomorrow?', win: 'We all think so.' },      // nobody’s school
+  wick: { name: 'Wick', school: 'Kindling', job: 'runs the condemned fire hall', open: 'I don’t have anything against you, but I’m not going to go easy on you.', lose: 'That was a good fight, and you earned it.', win: 'You did all right. Get up, and we’ll go again.' },
+  vesper: { name: 'Vesper', school: 'Oathbinding', job: 'runs an all-night wedding chapel', open: 'Let’s keep this short. I’m marrying two people at ten o’clock.', lose: 'You won fairly. I’ll put that in writing.', win: 'You knew the terms when you sat down.' },
+  sorrel: { name: 'Sorrel', school: 'Alchemy', job: 'runs a pharmacy', open: 'You look tired. I have something behind the counter that would help with that.', lose: 'I got the dose wrong. I won’t make that mistake twice.', win: 'Go home and lie down. You’ll feel better by morning.' },
+  pell: { name: 'Dr. Pell', school: 'Leeching', job: 'runs a free blood clinic', open: 'This won’t take long, but it will probably feel like it does.', lose: 'You took more out of me than I expected.', win: 'We’re all done here. You may feel faint when you stand up.' },
+  marlo: { name: 'Marlo', school: 'Tethering', job: 'drives the last bus', open: 'This is the last bus tonight, and you’re already on it.', lose: 'You win, so this is your stop. I’ll be back around in twenty minutes.', win: 'I’m sorry, but I can’t let you off here.' },
+  dot: { name: 'Aunt Dot', school: 'Hoarding', job: 'has six floors of storage units', open: 'I kept your seat for you. I keep everything.', lose: 'I’ll remember this one. I never throw anything away.', win: 'I’m going to keep this win with all my others.' },
+  lull: { name: 'Lull', school: 'Dreamwalking', job: 'sells mattresses in the middle of the night', open: 'Somebody woke me up tonight, and I think it was you.', lose: 'I’m too tired to argue. We’ll talk about this in the morning.', win: 'That’s enough for one night. Go back to sleep.' },
+  abbot: { name: 'Abbot', school: 'Naming', job: 'keeps the city’s records, under city hall', open: 'Please give me your full name. I write down everybody I fight.', lose: 'I’ve written down that you won, so it’s official.', win: 'I’ve written down that you lost. Next, please.' },
+  stencil: { name: 'Stencil', school: 'Signwork', job: 'has a sign shop with no sign', open: 'There’s a warning on the door. Did you read it on your way in?', lose: 'I’m going to have to paint a new sign about you.', win: 'The sign on the door did warn you.' },
+  gil: { name: 'Gil', school: null, job: 'sets out the chairs at the community centre', open: 'I brought extra chairs tonight, because people keep showing up to fight.', lose: 'Good game. I’ll set the chairs out again tomorrow.', win: 'Don’t feel bad. Everybody in this room has lost one.' },      // nobody’s school
 };
 export const heroIn = (school) => Object.keys(CAST).find((k) => CAST[k].school === school);
 export const castOf = (hero) => Object.keys(CAST).find((k) => CAST[k].name === hero);

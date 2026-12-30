@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { LESSONS, Lesson } from '../docs/lessons.js'; import { LEVELS } from '../docs/rules.js';
 // The coach quotes scores out loud. If a card changes, this says which line went stale.
-const score = { 'your 7 against the Dog’s 4': [7, 4], 'behind, 7 to 8': [7, 8], 'Now it’s 9 to 8': [9, 8], 'It’s 16 to 13': [16, 13], 'It’s 16 each': [16, 16], '17 to 16': [17, 16], 'ahead, 5 to 4': [5, 4], 'They’re at 6': [5, 6], '8 to 6': [8, 6], 'still 5 to 1': [5, 1] };
+const score = { 'Hound has 7 and the dog has 4': [7, 4], 'losing, 7 to 8': [7, 8], 'ahead again, 9 to 8': [9, 8], 'it’s 16 to 13': [16, 13], 'it’s 16 to 16': [16, 16], '17 to 16': [17, 16], 'ahead, 5 to 4': [5, 4], 'losing, 5 to 6': [5, 6], '8 to 6': [8, 6], 'still ahead, 5 to 1': [5, 1] };
 import { total } from '../docs/engine.js';
 LESSONS.forEach((L, n) => test(`lesson ${n + 1} plays to the end, and the coach has the scores right`, async () => {
   const m = new Lesson(n, { u: () => ({ v: [], fs: [], pay: [], bind: [], pip: 0, bpip: 0 }) }), heard = new Set();
@@ -10,7 +10,7 @@ LESSONS.forEach((L, n) => test(`lesson ${n + 1} plays to the end, and the coach 
     if (m.talking) { if (m.step.rival) assert.equal(m.g.d.who, 1, s); m.next(); } else { assert.equal(m.g.d.who, 0, s); assert.ok(m.keys.length, s); assert.equal(m.play(m.step.a(m.x)), null, s); }
   }
   const S = m.g.S; if (n === 0) { assert.equal(S.track, 1); assert.equal(S.p[1].prize.length, 5); } if (n === 1) { assert.ok(!S.f.some((f) => f.n === 'The Landlord')); assert.equal(S.day, 4); assert.equal(S.p[1].prize.length, 3); assert.equal(S.track, 2); assert.ok(S.log.some((l) => /Payphone: \{P\} drew/.test(l.t))); } if (n === 2) { assert.equal(S.win, 0); assert.equal(S.how, 'track'); }
-  assert.ok(heard.size > 0);
+  assert.equal(heard.size, [3, 6, 1][n]);
 }));
 test('there’s a lesson for each level', () => assert.deepEqual(LESSONS.map((l) => l.id), LEVELS.map((l) => l.id)));
 LESSONS.forEach((L, n) => test(`undo in lesson ${n + 1} goes back to just before your last move, every time`, () => {

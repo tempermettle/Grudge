@@ -271,3 +271,4 @@ li>.sy{margin-right:3px}
 .sy.tk{vertical-align:middle}
 @media(max-width:999px){.hand .card{isolation:isolate}.hand .card>b{white-space:normal;letter-spacing:-.2px;font:700 11px/.95 "Barlow Condensed",sans-serif;gap:2px;height:23px}.hand .card>b .sy{width:15px;height:15px;flex:none;margin:0 -1px 0 -1px}.hand .card>b span{max-height:20px;overflow:hidden}}
 @media(max-width:999px) and (orientation:landscape) and (max-height:560px){.box .one .face{width:210px}.hand .card>b{padding-left:3px;font-size:11px}.hand .card>b .sy{display:none}}
+@media(max-width:999px) and (orientation:portrait){.lesson .panel:has(.coach){grid-row:am/pa;align-self:end;min-height:var(--pa);max-height:100%}}
