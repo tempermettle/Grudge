@@ -47,7 +47,7 @@ export const LEVELS = [
 <li><b>A favour</b> pays for 1 of either. It can be a binding too. You can keep favours all game.</li></ul>
 <p>So the cards you Seethe for a familiar are the ones that pay for your hexes later.</p>
 <h2>Home schools</h2>
-<p>A deck can have two home schools, one, or none at all. It can use cards from any school. A card costs 1 more for each school symbol on it that isn’t one of yours. A dashed ring has no school, so it never costs more. A card with no school symbols at all is <b>local</b>. The locals never picked a side, and neither did Moss.</p>
+<p>A deck can have two home schools, one, or none at all. It can use cards from any school. A card costs 1 more for each school symbol on it that isn’t one of yours. A dashed ring has no school, so it never costs more. A card with no school symbols at all is <b>generic</b>. Generic cards never picked a side, and neither did Moss.</p>
 <p>Say your homes are Kindling and Oathbinding. The Landlord shows two Leeching symbols and a dashed ring. The Leeching ones cost 2 each and the ring costs 1, so you pay 5.</p>
 <h2>A clash, step by step</h2>
 <ol><li><b>Start it.</b> Pick standing familiars in the street and a motive that’s face up. The motive turns over, and nobody can pick it again tonight. Then do anything that says <b>When it attacks</b>.</li>

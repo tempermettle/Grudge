@@ -79,7 +79,7 @@ export function power(S, f, side, defending) {
     if (f.charmName === 'Heavy Locket') add(Math.min(3, f.bind.length), 'bindings');
     if (f.charmName === 'Walkie-Talkie') add(fams(S, f.own).filter((x) => x.at !== 'a').length, 'at hideouts');
     if (f.charmName === 'Monogram') add(Math.min(3, fams(S, f.own).filter((x) => x !== f && sameKind(x, f)).length), 'same kind');
-    if (f.charmName === 'Moss’s Jacket') add(Math.min(3, generics(arena(S, f.own).filter((x) => x !== f))), 'other locals');
+    if (f.charmName === 'Moss’s Jacket') add(Math.min(3, generics(arena(S, f.own).filter((x) => x !== f))), 'other generics');
     if (f.charmName === 'House Key') add(setWards(S, f.own).length, 'wards set');
   }
   if (o.length) {
@@ -267,7 +267,7 @@ export class Game {
       if (f.charmName === 'Wool Scarf') { q.hand.push(f.charm); this.say(o, '{P} took {their} Wool Scarf back.'); } else q.disc.push(f.charm);
       if (f.charmName === 'Price on Your Head') { this.draw(o, 2); this.say(o, 'Price on Your Head: {P} drew 2 cards.'); }
     }
-    if (f.n === 'Mailbox' && S.p[p].deck.length) { this.draw(p); this.say(p, 'Mailbox: {P} drew a card.'); }
+    if (f.n === 'Mailbox') this.pip(p, f.n);
     if (f.n === 'Last Witness') { const [x] = yield* this.pickFam(p, fams(S, p), f.n, 'Who do you bind with the top 2 cards of your deck?'); if (x) { yield* this.topBind(x); yield* this.topBind(x); } }
   }
   stand(f) { if (!f.up) { f.up = true; this.say(f.own, `${f.n} stood up.`); } }

@@ -35,8 +35,8 @@ const T = {
     assert.deepEqual(shown, [id]); is(t.r[1].wards[2], id); is(t.S.pub[id], true); is(t.S.pub[t.r[1].wards[0]], false); assert.deepEqual(t.r[1].wseen, [false, false, true]);
     const n = table(), d = n.put(0, 'Moss’s Dog'); n.clash([d]); is(n.g.d.k, 'act');                                  // no wards, no question
     const o = table(), m = o.put(0, 'Moose'); o.put(0, 'Moss’s Dog'); o.ward(1, 'Tripwire'); o.clash([m]); is(o.S.pub[o.r[1].wards[0]], false); },      // only when the dog attacks
-  'Mailbox'() { const [a, b] = ['Mailbox', 'Pigeon'].map((n) => { const t = table(), f = t.put(0, n); t.bodies(0, 6, 'hand'); t.day(); assert.ok(!t.S.f.includes(f)); return t.r[0].hand.length; }); is(a, b + 1);      // with a full hand it's one more
-    const t = table(), f = t.put(0, 'Mailbox'), x = t.put(1, 'Pigeon'); t.clash([f], [x]); const h = t.r[0].hand.length; t.hex(1, 'You Can Leave Now'); assert.ok(!t.S.f.includes(f)); is(t.r[0].hand.length, h + 1); },
+  'Mailbox'() { const t = table(), f = t.put(0, 'Mailbox'), n = t.r[0].pips; t.day(); assert.ok(!t.S.f.includes(f)); is(t.r[0].pips, n + 1);
+    const u = table(), g = u.put(0, 'Mailbox'), x = u.put(1, 'Pigeon'); u.clash([g], [x]); const m = u.r[0].pips; u.hex(1, 'You Can Leave Now'); assert.ok(!u.S.f.includes(g)); is(u.r[0].pips, m + 1); },
   'Porch Moth'() { const t = table(), m = t.put(0, 'Porch Moth'); is(pw(t.S, m), 2); for (let i = 0; i < 4; i++) t.put(i % 2, 'Pigeon', 'a', { tok: 1 }); is(pw(t.S, m), 5); },
   'Space Heater'() { const t = table(), h = t.put(0, 'Space Heater'); is(pw(t.S, h), 3); is(pw(t.S, h, [h], false), 5); t.clash([h]); is(total(t.S, 0), 5); },
   'Fire Inspector'() { const t = table(), a = t.put(0, 'Fire Inspector'), b = t.put(1, 'Pigeon'); t.clash([a]); is(b.tok, -1); },
