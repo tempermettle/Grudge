@@ -7,7 +7,7 @@ const EXTRA = { 'Crossing Guard': 1.5, 'Short Fuse': 0.8, 'Quicksilver': 0.8, 'M
 const ARRIVE = { 'Night Guard': 0.9, 'Soup Kitchen Cook': 0.8, 'Group Photo': 0.8, 'Goldfish': 0.3, 'Vending Machine': 1.5, 'Piggy Bank': 0.8, 'The Previous Owner': 1.2, 'Night Nurse': 1.2, 'The Bus Driver': 0.8, 'The Matchmaker': 1, 'Escalator': 0.8, 'Fumes': 1, 'The Line Cook': 1, 'Toll Booth': 0.8, 'Music Box': 0.8, 'Billboard': 0.8, 'Junk Drawer': 0.4, 'The Census Taker': 1, 'Ball and Chain': 2, 'The Best Man': 0.8, 'The Debt Collector': 1, 'Rat in the Walls': 0.6, 'Filing Cabinet': 1.5, 'Dust': 1.2, 'Alley Cats': 0.8, 'Ring Bear': 0.8, 'The Night Pharmacist': 0.6, 'Bedbug': 0.6, 'Stray Cat': 0.5, 'Fireflies': 0.5, 'Smoke Break': 0.5, 'Ghost Sign': 0.5, 'The Doorman': 0.8, 'Guinea Pig': 0.4 };      // what a familiar is worth on top of its Power
 const CHARMS = { 'Packed Lunch': 1.2, 'Promise Ring': 1, 'Snake Oil': 1, 'Employee of the Month': 1, 'Matchbook': 2, 'Carpool': 0.6 };
 const rush = (f) => (f.n === 'Toaster' && f.tok < 1 ? 2 : f.n === 'Something Borrowed' && f.bind.length > 1 ? 4 : 0);      // Power it gets by attacking
-const val = (f) => base(f) + 2 * f.tok + (f.charm !== null ? C[f.charmName].power : 0) + 1.5 * f.bind.length;
+const val = (f) => base(f) + 2 * f.tok + (f.charm !== null ? C[f.charmName].power : 0) + 3.75 * (1 - 0.6 ** f.bind.length);
 
 export function botMove(g, rnd = Math.random) {
   const S = g.S, d = g.d, p = d.who, me = S.p[p], rv = S.p[1 - p];
@@ -132,11 +132,11 @@ export function botMove(g, rnd = Math.random) {
       const at = free[0]; if (at === undefined) return;
       for (const f of me.fdeck) {
         const x = C[nm(f)]; if (x.kind !== c.k) continue;
-        const k = cost(S, p, nm(f)), pay = payWith(me.hand, k); if (!pay) continue;
+        const k = cost(S, p, nm(f)), pip = Math.max(0, k - me.hand.length); if (pip > me.pips) continue; const pay = { pip, pay: cheap(me.hand).slice(0, k - pip) };      // cards first, because they come back as hexes
         const rest = cheap(me.hand.filter((h) => !pay.pay.includes(h)));
-        for (let nb = 0; nb <= Math.min(2, rest.length + me.pips - pay.pip); nb++) {
-          const bpip = Math.min(nb, me.pips - pay.pip), bonus = (two ? 2.7 : 0) + (ARRIVE[nm(f)] || 0) + (nm(f) === 'Imaginary Friend' ? 0.15 * (Math.max(1, ...fams(S, p).map(base)) - 1) : 0) + (me.hu ? 0 : me.hero === 'Gil' && !x.school ? 0.6 : me.hero === 'Vesper' && nb ? 0.8 : me.hero === 'Wick' && two ? 0.8 : 0);
-          o.push([0.62 * x.power - 0.75 * k + nb * (0.28 * x.power - 0.75) + bonus + 0.8, { do: 'use', i, f, at, ...pay, bpip, bind: rest.slice(0, nb - bpip) }]);
+        for (let nb = 0; nb <= rest.length + me.pips - pip; nb++) {
+          const bpip = Math.min(nb, me.pips - pip), bonus = (two ? 2.7 : 0) + (ARRIVE[nm(f)] || 0) + (nm(f) === 'Imaginary Friend' ? 0.15 * (Math.max(1, ...fams(S, p).map(base)) - 1) : 0) + (me.hu ? 0 : me.hero === 'Gil' && !x.school ? 0.6 : me.hero === 'Vesper' && nb ? 0.8 : me.hero === 'Wick' && two ? 0.8 : 0);
+          o.push([0.62 * x.power - 0.75 * (k - pip) - 0.3 * (pip + bpip) - 0.5 * (nb - bpip) + 0.7 * x.power * (1 - 0.6 ** nb) + bonus + 0.8, { do: 'use', i, f, at, ...pay, bpip, bind: rest.slice(0, nb - bpip) }]);
         }
       }
     });

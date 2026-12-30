@@ -272,3 +272,8 @@ li>.sy{margin-right:3px}
 @media(max-width:999px){.hand .card{isolation:isolate}.hand .card>b{white-space:normal;letter-spacing:-.2px;font:700 11px/.95 "Barlow Condensed",sans-serif;gap:2px;height:23px}.hand .card>b .sy{width:15px;height:15px;flex:none;margin:0 -1px 0 -1px}.hand .card>b span{max-height:20px;overflow:hidden}}
 @media(max-width:999px) and (orientation:landscape) and (max-height:560px){.box .one .face{width:210px}.hand .card>b{padding-left:3px;font-size:11px}.hand .card>b .sy{display:none}}
 @media(max-width:999px) and (orientation:portrait){.lesson .panel:has(.coach){grid-row:am/pa;align-self:end;min-height:var(--pa);max-height:100%}}
+
+.pip.bd{position:absolute;right:4px;bottom:2px;min-width:22px;box-shadow:0 0 0 2px var(--dark)}
+.small .pip.bd{min-width:19px;height:19px;font-size:14px;right:0;bottom:19px}
+@media(max-width:999px){.pip.bd,.small .pip.bd{min-width:17px;height:17px;font-size:12px;right:2px;bottom:1px}}
+@media(max-width:999px){.hand .card .see:has(.sy:nth-child(4)){gap:0}.hand .card .see:has(.sy:nth-child(4)) .sy{width:13px;height:13px}}

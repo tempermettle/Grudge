@@ -61,7 +61,7 @@ function face(n, f) {                            // the whole card, big
   if (f) {
     const S = st.match.g.S, side = S.clash && sideOf(S, f.own).includes(f) ? sideOf(S, f.own) : [f], p = power(S, f, side, !!S.clash && S.clash.by !== f.own);
     more = `<div class="more">${p.why.length ? `<p>${p.base} printed${p.why.map(([v, w]) => `, ${v > 0 ? '+' : '−'}${Math.abs(v)} ${esc(w)}`).join('')}. That’s <b>${p.n} Power</b>.</p>` : ''}
-      <p>${f.bind.length ? `Bound with ${and(f.bind.map((b) => (b === 'pip' ? 'a coin' : S.name[b])))}.` : 'No bindings. It goes home at dawn.'}</p>${f.charm !== null ? `<p>Wearing the ${f.charmName}. ${textOf(f.charmName)}</p>` : ''}</div>`;
+      <p>${f.bind.length ? `It has ${plural(f.bind.length, 'binding')}, so it stays for ${plural(f.bind.length, 'more night')}.` : 'No bindings. It goes home at dawn.'}</p>${f.charm !== null ? `<p>Wearing the ${f.charmName}. ${textOf(f.charmName)}</p>` : ''}</div>`;
   }
   const school = c.wants === 'generic' ? null : c.wants || c.school, titled = c.t === 'hero' || c.t === 'haunt', kind = [c.t === 'familiar' ? c.kind : c.t === 'rune' ? 'Summoning rune' : kindWord(c.t), ...(c.t === 'hero' || c.wants ? [school || 'Generic'] : []), ...(c.t === 'familiar' ? [...(/\*With backup/.test(c.text) ? ['Backup'] : []), ...(/\*Butt in/.test(c.text) ? ['Butt in'] : [])] : [])].join(' / ');
   const say = [...(/\*?[Bb]utt in/.test(c.text || '') ? ['<b>Butt in:</b> when you’re attacked, it can go from its hideout into the street before you block. It’s free.'] : []), ...(/\*With backup/.test(c.text || '') ? ['<b>With backup:</b> while it’s in a clash beside another of yours.'] : []), ...(/\bgenerics?\b/.test(c.text || '') ? ['<b>Generic:</b> it has no school symbols.'] : []), ...(c.t === 'hero' ? [c.school ? 'Cards from other schools: 1 fewer copy of each in your deck.' : 'Cards from any school: 1 fewer copy of each in your deck. Generic cards aren’t affected.'] : []), ...(c.cost && !f ? [`Costs ${c.cost}. ${costWord(c) === 'Grudge' ? 'Pay with cards from your Grudge. They go under your deck.' : 'Pay with cards from your hand. They go to your Grudge.'}`] : []), ...(c.limit && c.school && !f ? [c.limit === 1 ? `Only a ${c.school} hero can have it in a deck.` : `If your hero isn’t ${c.school}, you can have ${most(c.limit - 1)}.`] : [])];
@@ -107,7 +107,7 @@ function unit(f, small) {
   const S = st.match.g.S, cl = S.clash, inn = cl && [...cl.atk, ...cl.def].includes(f.id), side = inn ? sideOf(S, f.own) : phase() === 'clash' && st.u.fs?.includes(f.id) ? st.u.fs.map((i) => fam(S, i)) : phase() === 'block' && st.u.fs?.includes(f.id) ? st.u.fs.map((i) => fam(S, i)) : [f];
   const n = power(S, f, side, inn ? cl.by !== f.own : phase() === 'block' ? true : side.length > 1 || (phase() === 'clash' && side[0] === f && st.u.fs?.includes(f.id)) ? false : null).n, l = lit(f), on = chosen(f);
   return `<button class="unit ${small ? 'small' : ''} ${f.up ? '' : 'rest'} ${inn ? 'in' : ''} ${l ? 'lit' : ''} ${on ? 'on' : ''} ${cl && !inn ? 'out' : ''}" data-a="fam:${f.id}" data-k="fam${f.id}" data-m="u:${f.id}" data-up="${+f.up}" data-tok="${f.tok}" data-b="${f.bind.length}" data-card="${esc(f.n)}" data-fam="${f.id}" ${l ? `aria-pressed="${!!on}"` : ''} aria-label="${esc(f.n)}, Power ${n}, ${f.up ? 'standing' : 'resting'}, ${plural(f.bind.length, 'binding')}${f.tok ? (f.tok > 0 ? ', boosted' : ', weakened') : ''}${f.charm !== null ? ', wearing ' + f.charmName : ''}">
-    ${ic(f.n)}<b>${esc(f.n)}</b>${small ? '' : `<small>${f.up ? '' : 'Resting. '}${f.bind.length ? plural(f.bind.length, 'binding') : 'No bindings'}</small>`}<span class="pow">${n}</span>
+    ${ic(f.n)}<b>${esc(f.n)}</b>${small ? '' : `<small>${f.up ? '' : 'Resting. '}${f.bind.length ? plural(f.bind.length, 'binding') : 'No bindings'}</small>`}<span class="pow">${n}</span>${f.bind.length ? pips(f.bind.length, 'bd') : ''}
     <span class="tags">${f.tok ? `<em class="${f.tok > 0 ? 'spark' : 'damp'}">${sy(f.tok > 0 ? 'boosted' : 'weakened')}<span>${f.tok > 0 ? 'Boosted' : 'Weakened'}</span></em>` : ''}${f.charm !== null ? `<em class="charm">${esc(f.charmName)}</em>` : ''}</span></button>`;
 }
 function haunt(p, i) {
@@ -230,7 +230,7 @@ function hint(q, S, fight) {
 function payLine(list) {
   const S = st.match.g.S, q = S.p[st.match.seat], u = st.u, n = need(), left = n - paid(), w = list === 'gr' ? 'Grudge' : 'Hand';
   if (!n) return '<p>It’s free.</p>';
-  return `<p><b>${w} cost ${n}.</b> ${left > 0 ? `${list === 'gr' ? 'Pick cards from your Grudge to go under your deck' : 'Tap cards in your hand to put in your Grudge'}${q.pips ? ', or spend coins' : ''}. ${left} to go.` : 'Paid.'}</p>` + pipLine('pip', left > 0)
+  return `<p><b>${w} cost ${n}.</b> ${left > 0 ? `${list === 'gr' ? 'Pick cards from your Grudge to go under your deck' : 'Tap cards in your hand to put in your Grudge'}${q.pips ? ', or spend coins' : ''}. ${left} to go.` : 'Paid.'}</p>` + (left > 0 || u.pip ? pipLine('pip', left > 0) : '')
     + (list === 'gr' ? `<div class="rows">${q.gr.map((i) => row(S.name[i], 'pay:' + i, { on: u.pay.includes(i), sub: typeLine(card(S, i)) })).join('') || '<p class="dim">Your Grudge is empty.</p>'}</div>` : '');
 }
 const pipLine = (k, more) => { const q = st.match.g.S.p[st.match.seat], u = st.u, left = q.pips - (u.pip || 0) - (u.bpip || 0); return q.pips ? `<div class="pl2">${btn(`${pips(left)} Spend a coin`, k + ':1', { off: !more || !left })}${u[k] ? btn(`Take back ${u[k]}`, k + ':0') : ''}</div>` : ''; };
@@ -242,7 +242,7 @@ function usePanel(back) {
   const n = S.name[u.f];
   if (u.at === undefined) return h2(`Where does ${esc(n)} go?`) + `<div class="acts">${freeHaunts(S, p).map((i) => btn(esc(q.haunts[i].replace(/^The /, '')), 'haunt:' + i, { k: 'ph' + i })).join('')}</div>` + back;
   const done = paid() === need(), b = u.bind.length + u.bpip;
-  return h2(`Summon ${esc(n)}`) + payLine('hand') + (done ? `<p><b>Bindings: ${b} of 2.</b> ${b < 2 ? 'Tap up to 2 more cards or coins to slide under it. <span class="wide">Each one keeps it here another night.</span>' : 'That’s the most it can start with.'}</p>${b < 2 || u.bpip ? pipLine('bpip', b < 2) : ''}` : '') + btn('Summon it', 'go', { cls: 'main', off: !done }) + back;
+  return h2(`Summon ${esc(n)}`) + payLine('hand') + (done ? `<p><b>Bindings: ${b}.</b> <span class="wide">Each one keeps it here another night.</span> To add one, tap a card to put in your Grudge${q.pips ? ', or spend a coin' : ''}.</p>${pipLine('bpip', true)}` : '') + btn('Summon it', 'go', { cls: 'main', off: !done }) + back;
 }
 function pickPanel(d) {
   const S = st.match.g.S, u = st.u, one = d.max === 1 && d.min === 1; let l;
@@ -587,7 +587,7 @@ const act = {
     id = Number(id); const S = st.match.g.S, t = card(S, id).t, u = st.u, h = phase();
     if ((h === 'use' && u.at !== undefined) || (h === 'charm' && u.f !== undefined && id !== u.c)) {
       if (u.pay.includes(id)) u.pay = u.pay.filter((x) => x !== id); else if (u.bind.includes(id)) u.bind = u.bind.filter((x) => x !== id);
-      else if (paid() < need()) u.pay = [...u.pay, id]; else if (h === 'use' && u.bind.length + u.bpip < 2) u.bind = [...u.bind, id];
+      else if (paid() < need()) u.pay = [...u.pay, id]; else if (h === 'use') u.bind = [...u.bind, id];
       return draw();
     }
     if (h === 'pick' && (st.match.g.d.type === 'hand' || (st.match.g.d.type === 'ward' && t === 'ward'))) return act.pick(id);

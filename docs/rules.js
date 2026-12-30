@@ -25,16 +25,17 @@ export const LEVELS = [
 <li>More Power wins.</li></ol>
 <p>Everyone who fought is tired after, and <b>rests</b> until dusk. A resting familiar can’t attack or block.</p>
 <h2>Keeping a familiar overnight</h2>
-<p>When you summon somebody, you can slide up to 2 more cards under them. Those are <b>bindings</b>. Each one keeps them here for a night. A familiar with none <b>goes home</b> to your familiar deck when the night ends, and you can summon it again tomorrow night.</p>
+<p>A familiar <b>goes home</b> to your familiar deck when the night ends, unless it has a <b>binding</b>. A binding is a coin sitting on the familiar, and each one keeps it here for one more night.</p>
+<p>You add bindings when you summon somebody, as many as you like. For each one, put a card from your hand into your <b>Grudge</b>, the face-up pile beside your deck, and take a coin from the pile for the familiar. If you have coins of your own, you can use those instead.</p>
 <p>That’s enough to start. The game lights up what you can tap, so leave the rest until it comes up.</p>` },
 { id: 'basic', name: 'Basics', line: 'All the everyday rules.', html: `
 <h2>A night has three parts</h2>
 <ol><li><b>Dusk.</b> Everything stands up and all five motives turn face up. You both draw until you have 6 cards. Then each of your hideouts with a familiar on it pays you, and anything else that says at dusk happens.</li>
 <li><b>The night.</b> You take turns doing one action each, until you’ve both used three.</li>
-<li><b>Dawn.</b> Every motive nobody fought over gets a <b>coin</b>. Each familiar loses a binding, and one with no binding to lose <b>goes home</b>, back to your familiar deck. The other player goes first tomorrow night.</li></ol>
+<li><b>Dawn.</b> Every motive nobody fought over gets a <b>coin</b>. Each familiar loses a binding, and that coin goes back to the pile. A familiar with no binding to lose <b>goes home</b>, back to your familiar deck. The other player goes first tomorrow night.</li></ol>
 <h2>The eight actions</h2>
 <ul><li><b>Play a rune.</b> It’s free, and you can use it straight away.</li>
-<li><b>Summon a familiar</b> with a rune of its kind. It lands at an empty hideout. Each rune works once a night.</li>
+<li><b>Summon a familiar</b> with a rune of its kind. It lands at an empty hideout, and you can bind it as often as you like. Each rune works once a night.</li>
 <li><b>Send into the street.</b> Move any of your familiars there from your hideouts, together.</li>
 <li><b>Start a clash</b> with standing familiars in the street.</li>
 <li><b>Set a ward</b> face down at a hideout. Each hideout holds one.</li>
@@ -75,7 +76,8 @@ export const LEVELS = [
 <h2>With backup</h2>
 <p>A line that starts <b>With backup</b> counts when that familiar is in a clash beside another of yours. <b>It stays standing</b> means it doesn’t rest after, win or lose.</p>
 <h2>Bindings</h2>
-<p><b>Bind it with</b> a card means slide that card under the familiar. Each binding keeps it here one more night.</p>
+<p><b>Bind</b> means put a coin from the pile on that familiar. Each binding keeps it here one more night, and a familiar can have any number. When a binding is discarded, the coin goes back to the pile, not to a player.</p>
+<p>Some cards ask for a card first. Jealousy and Cross My Heart, for example, have you put a card from your Grudge on the bottom of your spell deck before you bind.</p>
 <h2>Boosted and weakened</h2>
 <p>These are the two sides of one token. <b>Boosted</b> is +2 Power. <b>Weakened</b> is −2, but never below 0. The token stays until the familiar goes home.</p>` },
 { id: 'advanced', name: 'Advanced', line: 'Boosts, timing, odd questions and building a deck.', html: `
@@ -83,7 +85,7 @@ export const LEVELS = [
 <p>Every familiar has a <b>When boosted</b> line. It happens once, each time that familiar becomes boosted. Six have their own, and the rest go by kind:</p>
 <ul class="pics"><li>{{Beast Rune}}<span><b>Beast.</b> You may move it into the street.</span></li>
 <li>{{Shade Rune}}<span><b>Shade.</b> Move a rival familiar out of the street to an empty hideout, unless it’s in the clash.</span></li>
-<li>{{Golem Rune}}<span><b>Golem.</b> Bind it with the top card of your spell deck.</span></li>
+<li>{{Golem Rune}}<span><b>Golem.</b> Bind it.</span></li>
 <li>{{Devil Rune}}<span><b>Devil.</b> Rest a rival familiar in the street.</span></li></ul>
 <ul><li><b>The two sides cancel.</b> Boost a weakened familiar and its token comes off. It isn’t boosted yet, so its line doesn’t happen. It works the same the other way around.</li>
 <li><b>A familiar never holds two tokens.</b> Boosting one that’s already boosted does nothing.</li>

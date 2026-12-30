@@ -47,7 +47,7 @@ function zones(S, me) {
     for (const c of q.circ) z.set(c.id, `o:${p}:${c.k}`);
     q.wards.forEach((id, i) => { if (id !== null) z.set(id, `w:${p}:${i}`); });
   });
-  for (const f of S.f) { z.set(f.id, 'u:' + f.id); for (const b of f.bind) if (b !== 'pip') z.set(b, `u:${f.id}:under`); if (f.charm !== null) z.set(f.charm, `u:${f.id}:worn`); }
+  for (const f of S.f) { z.set(f.id, 'u:' + f.id); if (f.charm !== null) z.set(f.charm, `u:${f.id}:worn`); }
   return z;
 }
 const spotOf = (key) => (key.startsWith('u:') ? key.split(':').slice(0, 2).join(':') : key);
