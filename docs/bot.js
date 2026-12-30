@@ -1,11 +1,12 @@
 // The practice rival. It scores what it could do and takes the best one. It only looks at what a player in its seat could see.
 import { CARDS as C, SINS, KINDS } from './cards.js';
-import { card, fam, fams, arena, atHaunt, freeHaunts, cost, power, kinds, company, sideOf, total, spellPower, base, forRival, hasKind, sameKind, buttsIn, generic } from './engine.js';
+import { card, fam, fams, arena, atHaunt, freeHaunts, cost, power, kinds, company, sideOf, total, spellPower, base, forRival, hasKind, sameKind, buttsIn, generic, heroPower, findType } from './engine.js';
 
 const top = (l, f) => l.reduce((b, x) => (b === undefined || f(x) > f(b) ? x : b), undefined);
 const EXTRA = { 'Crossing Guard': 1.5, 'Short Fuse': 0.8, 'Quicksilver': 0.8, 'Mosquito': 1, 'Corner Spider': 1.5, 'Bin Raccoon': 1.2, 'Sleepwalker': 2.5, 'Furnace Hound': 0.5, 'Fire Inspector': 1, 'Monster Under the Bed': 1.5, 'Hitchhiker': 1.5, 'Slot Machine': 1 };
-const ARRIVE = { 'Night Guard': 0.9, 'Soup Kitchen Cook': 0.8, 'Group Photo': 0.8, 'Goldfish': 0.3, 'Vending Machine': 1.5, 'Piggy Bank': 0.8, 'The Previous Owner': 1.2, 'Night Nurse': 1.2, 'The Bus Driver': 0.8, 'The Matchmaker': 1 };      // what a familiar is worth on top of its Power
+const ARRIVE = { 'Night Guard': 0.9, 'Soup Kitchen Cook': 0.8, 'Group Photo': 0.8, 'Goldfish': 0.3, 'Vending Machine': 1.5, 'Piggy Bank': 0.8, 'The Previous Owner': 1.2, 'Night Nurse': 1.2, 'The Bus Driver': 0.8, 'The Matchmaker': 1, 'Escalator': 0.8, 'Fumes': 1, 'The Line Cook': 1, 'Toll Booth': 0.8, 'Music Box': 0.8, 'Billboard': 0.8, 'Junk Drawer': 0.4, 'The Census Taker': 1, 'Ball and Chain': 2, 'The Best Man': 0.8, 'The Debt Collector': 1, 'Rat in the Walls': 0.6, 'Filing Cabinet': 1.5, 'Dust': 1.2, 'Alley Cats': 0.8, 'Ring Bear': 0.8, 'The Night Pharmacist': 0.6, 'Bedbug': 0.6, 'Stray Cat': 0.5, 'Fireflies': 0.5, 'Smoke Break': 0.5, 'Ghost Sign': 0.5, 'The Doorman': 0.8, 'Guinea Pig': 0.4 };      // what a familiar is worth on top of its Power
 const CHARMS = { 'Packed Lunch': 1.2, 'Promise Ring': 1, 'Snake Oil': 1, 'Employee of the Month': 1, 'Matchbook': 2, 'Carpool': 0.6 };
+const rush = (f) => (f.n === 'Toaster' && f.tok < 1 ? 2 : f.n === 'Something Borrowed' && f.bind.length > 1 ? 4 : 0);      // Power it gets by attacking
 const val = (f) => base(f) + 2 * f.tok + (f.charm !== null ? C[f.charmName].power : 0) + 1.5 * f.bind.length;
 
 export function botMove(g, rnd = Math.random) {
@@ -26,7 +27,7 @@ export function botMove(g, rnd = Math.random) {
     if (d.type === 'fam') {
       const score = (id) => {
         const f = F(id), v = val(f);
-        if (['Pride', 'Cross My Heart', 'Last Witness', 'I Can Wait'].includes(d.why)) return base(f) - 4 * f.bind.length + (f.at === 'a' ? 1 : 0);
+        if (['Pride', 'Cross My Heart', 'Last Witness', 'I Can Wait', 'The Best Man'].includes(d.why)) return base(f) - 4 * f.bind.length + (f.at === 'a' ? 1 : 0);
         if (d.why === 'Soup Kitchen Cook') return Math.max(0.1, base(f) + 9 - 3 * f.bind.length);
         if (d.why === 'Wrath') return (mine(id) ? 0.5 : 0) + base(f) * 0.2 + 2 * f.bind.length;
         if (d.why === 'You and Me, Outside') return mine(id) ? v : -v;
@@ -36,6 +37,7 @@ export function botMove(g, rnd = Math.random) {
         if (d.why === 'Sloth') return (mine(id) ? me.rit > 0 : rv.rit > 0) ? v : v * 0.3;
         if (d.why === 'Lead into Gold') return (mine(id) ? -f.tok : f.tok) * 100 + v;
         if (/binding from a rival/.test(d.text)) return base(f) + (f.bind.length === 1 ? 10 : 0);
+        if (d.why === 'Something Borrowed') return f.bind.length > 1 ? 1 : -1;
         if (d.why === 'Corner Spider') return f.bind.length ? v : -1;
         return v;
       };
@@ -43,19 +45,20 @@ export function botMove(g, rnd = Math.random) {
       return d.may ? l.slice(0, n).filter((id) => score(id) > 0) : l.slice(0, n);
     }
     if (d.type === 'ward') return from.filter((id) => C[nm(id)].t === 'ward').slice(0, 1);
-    if (d.type === 'deck') { const l = from.filter((id) => C[nm(id)].t === (/hex/.test(d.text) ? 'hex' : 'rune')); return l.length ? [top(l, keep)] : []; }
+    if (d.type === 'deck') { const l = from.filter((id) => C[nm(id)].t === findType(d)); return l.length ? [top(l, keep)] : []; }
     if (d.type === 'kind') { const l = fams(S, 1 - p).filter((f) => f.at === 'a' && f.up); return [top(from, (k) => l.filter((f) => hasKind(f, k)).reduce((a, f) => a + val(f), 0))]; }
     if (d.type === 'look') { const l = from.filter((id) => C[nm(id)].t === 'hex'); return n && l.length ? [top(l, keep)] : []; }
-    if (['grudge', 'peek', 'discard'].includes(d.type)) { const l = cheap(from).reverse(); return ['Pride', 'Cross My Heart', 'Tote Bag', 'The Auctioneer'].includes(d.why) ? l.slice(-n) : l.slice(0, n); }
+    if (['grudge', 'peek', 'discard'].includes(d.type)) { const l = cheap(from).reverse(); return ['Pride', 'Cross My Heart', 'Tote Bag', 'The Auctioneer', 'The Best Man'].includes(d.why) ? l.slice(-n) : l.slice(0, n); }
     if (d.type === 'hand') return cheap(from).slice(0, n);
     return from.slice(0, n);
   }
 
   function block() {
-    const cl = S.clash, a = total(S, 1 - p), l = d.from.map((id) => fam(S, id)).sort((x, y) => val(x) - val(y));
-    const one = l.find((f) => power(S, f, [f], true).n >= a); if (one) return [one.id];
+    const cl = S.clash, atk = sideOf(S, 1 - p), a0 = total(S, 1 - p) - heroPower(S, 1 - p, atk, []), a = (l) => a0 + heroPower(S, 1 - p, atk, l) - heroPower(S, p, l, atk), l = d.from.map((id) => fam(S, id)).sort((x, y) => val(x) - val(y));
+    if (a([]) <= 0) return [];
+    const one = l.find((f) => power(S, f, [f], true).n >= a([f])); if (one) return [one.id];
     const all = l.reduce((n, f) => n + power(S, f, l, true).n, 0);
-    return l.length && all + 4 >= a ? l.map((f) => f.id) : [];
+    return l.length && all + 4 >= a(l) ? l.map((f) => f.id) : [];
   }
 
   function act() {
@@ -93,6 +96,7 @@ export function botMove(g, rnd = Math.random) {
       if (n === 'Road Closed') v = need;
       if (n === 'Tripwire') v += mx(me.wards.map((w, h) => (w === null || h === a.h ? 0 : spellPower(S, p, nm(w), 0, h))));
       if (n === 'Clothesline' && freeHaunts(S, 1 - p).length) v += Math.max(0, ...theirs.map((f) => power(S, f, theirs, false).n));
+      if (me.hero === 'Aunt Dot') v -= Math.min(3, Math.floor(me.gr.length / 2)) - Math.min(3, Math.floor((me.gr.length - pay.pay.length) / 2));      // spending the Grudge costs Dot Power
       if (v > 0) o.push({ v, c: k * 0.35 + (a.do === 'hex' ? keep(id) : 1), a: { ...a, ...pay } });
     };
     if (!cl.shut[p]) for (const id of me.hand) if (card(S, id).t === 'hex') add(id, { do: 'hex', c: id });
@@ -132,8 +136,8 @@ export function botMove(g, rnd = Math.random) {
         const k = cost(S, p, nm(f)), pay = payWith(me.hand, k); if (!pay) continue;
         const rest = cheap(me.hand.filter((h) => !pay.pay.includes(h)));
         for (let nb = 0; nb <= Math.min(2, rest.length + me.pips - pay.pip); nb++) {
-          const bpip = Math.min(nb, me.pips - pay.pip), bonus = (two ? 2.7 : 0) + (ARRIVE[nm(f)] || 0) + (nm(f) === 'Imaginary Friend' ? 0.15 * (Math.max(1, ...fams(S, p).map(base)) - 1) : 0);
-          o.push([0.62 * x.power - 0.75 * k + nb * (0.28 * x.power - 0.75) + bonus + 0.8 * (!['Short Fuse', 'Furnace Hound'].includes(nm(f)) && !!x.school), { do: 'use', i, f, at, ...pay, bpip, bind: rest.slice(0, nb - bpip) }]);
+          const bpip = Math.min(nb, me.pips - pay.pip), bonus = (two ? 2.7 : 0) + (ARRIVE[nm(f)] || 0) + (nm(f) === 'Imaginary Friend' ? 0.15 * (Math.max(1, ...fams(S, p).map(base)) - 1) : 0) + (me.hu ? 0 : me.hero === 'Gil' && !x.school ? 0.6 : me.hero === 'Vesper' && nb ? 0.8 : me.hero === 'Wick' && two ? 0.8 : 0);
+          o.push([0.62 * x.power - 0.75 * k + nb * (0.28 * x.power - 0.75) + bonus + 0.8, { do: 'use', i, f, at, ...pay, bpip, bind: rest.slice(0, nb - bpip) }]);
         }
       }
     });
@@ -146,7 +150,7 @@ export function botMove(g, rnd = Math.random) {
       const theirs = Math.min(5, 0.35 * rv.hand.length) + Math.min(3, 0.3 * rv.gr.length), sin = top(sins, (s) => worth(s) + 0.9 * S.sins[s].pips + rnd() * 1.2);
       const lead = p === 0 ? S.track : -S.track, pips = 0.9 * S.sins[sin].pips;
       for (let m = 1; m < 1 << up.length; m++) {
-        const t = up.filter((_, i) => (m >> i) & 1), tot = t.reduce((a, f) => a + power(S, f, t, false).n, 0), chance = 1 / (1 + Math.exp(-(tot + hex - dn - 1.8 * Math.sqrt(wards) - theirs + 5) / 3));
+        const t = up.filter((_, i) => (m >> i) & 1), tot = t.reduce((a, f) => a + power(S, f, t, false).n + rush(f), 0) + heroPower(S, p, t, dv) - heroPower(S, 1 - p, dv, t), chance = 1 / (1 + Math.exp(-(tot + hex - dn - 1.8 * Math.sqrt(wards) - theirs + 5) / 3));
         const win = 5 + worth(sin) + pips + (lead >= 2 ? 8 : 0) + (rv.prize.length ? 0 : 8), lose = 3 + pips + (me.prize.length ? 0 : 9);
         const tired = t.slice(1).filter((f) => !company(f)).reduce((a, f) => a + 0.15 * base(f), 0), ex = t.length > 1 ? t.reduce((a, f) => a + (EXTRA[f.n] || 0), 0) : 0;
         o.push([chance * win - (1 - chance) * lose - tired + ex, { do: 'clash', f: t.map((f) => f.id), sin }]);

@@ -30,9 +30,11 @@ test('every line of the story can be shown, whichever school you saw', () => {
   assert.deepEqual(Object.values(CAST).map((c) => c.school).filter(Boolean).sort(), Object.keys(SCHOOLS).sort());
 });
 test('the lessons pass the talking around, and Sorrel only speaks on their own moves', () => LESSONS.forEach((L) => { assert.ok(CAST[L.by]); L.steps.forEach((s) => { if (s.who) assert.ok(CAST[s.who]); if (s.who === 'sorrel') assert.ok(s.rival); }); }));
-import { starter } from '../docs/decks.js'; import { deckProblems, Game } from '../docs/engine.js'; import { botMove } from '../docs/bot.js';
-test('a deck can have two home schools, one or none', () => {
-  const all = [[], ...Object.keys(SCHOOLS).map((s) => [s]), ['Naming', 'Signwork']]; for (const h of all) { const d = starter(h[0], h[1]); assert.deepEqual(d.home, h); assert.deepEqual(deckProblems(d), []); }
-  assert.ok([...starter().spells, ...starter().familiars].every((n) => !CARDS[n].school)); assert.ok(deckProblems({ ...starter(), home: ['Naming', 'Signwork', 'Kindling'] }).length);
-  const g = new Game({ seed: 'none', first: 0, players: [[], ['Hoarding']].map((h, i) => ({ name: 'p' + i, home: h, deck: starter(h[0], h[1]), secret: 's' + i })) }); for (let n = 0; g.S.win === null; n++) { assert.ok(n < 6000); assert.ok(!g.submit(botMove(g))?.error); }
+import { STARTERS } from '../docs/decks.js'; import { deckProblems, Game } from '../docs/engine.js'; import { botMove } from '../docs/bot.js';
+test('the deck rules: a hero, any number of schools, 4 copies, 8 runes', () => {
+  const d = STARTERS[0].deck, bad = (o) => deckProblems({ ...d, ...o }).join(' '), nine = Object.keys(SCHOOLS).map((s) => Object.keys(CARDS).find((n) => CARDS[n].school === s && CARDS[n].t === 'familiar'));
+  assert.equal(bad({}), ''); assert.equal(bad({ familiars: [...nine, ...nine.slice(0, 3)] }), ''); assert.match(bad({ hero: 'Moss' }), /hero/);
+  const runes = d.spells.filter((n) => CARDS[n].t === 'rune'), rest = Object.keys(CARDS).filter((n) => CARDS[n].t === 'hex');
+  assert.match(bad({ spells: [...runes.slice(0, 7), ...rest.slice(0, 33)] }), /at least 8/); assert.equal(bad({ spells: [...runes.slice(0, 8), ...rest.slice(0, 32)] }), '');
+  assert.match(bad({ familiars: Array(12).fill('Pigeon') }), /limit is 4/); assert.match(bad({ spells: [...runes.slice(0, 8), ...Array(5).fill('Spit'), ...rest.filter((n) => n !== 'Spit').slice(0, 27)] }), /5 of Spit/); assert.match(bad({ spells: [...d.spells.slice(1), 'Gil'] }), /belong/);
 });

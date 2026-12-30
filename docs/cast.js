@@ -14,7 +14,8 @@ export const CAST = {
   stencil: { name: 'Stencil', school: 'Signwork', job: 'has a sign shop with no sign', open: 'You read the sign on your way in?', lose: 'I’ll paint over it.', win: 'It was posted.' },
   gil: { name: 'Gil', school: null, job: 'sets out the chairs at the community centre', open: 'I brought extra chairs. People keep showing up.', lose: 'Same time tomorrow?', win: 'We all think so.' },      // nobody’s school
 };
-export const keeperOf = (school) => Object.keys(CAST).find((k) => CAST[k].school === school);
+export const heroIn = (school) => Object.keys(CAST).find((k) => CAST[k].school === school);
+export const castOf = (hero) => Object.keys(CAST).find((k) => CAST[k].name === hero);
 export const colour = (school) => SCHOOLS[school] || ['#5C6475', '#C3CCDD', '#fff'];
 
 // ---------- people
@@ -41,7 +42,7 @@ export function person(id, mood = 'calm', small = false) {
     <g fill="${p.hair}">${p.front}</g>${p.over}</svg>`;
 }
 
-// ---------- a grudge: an angry scribble as big as a house, held up by its excuses
+// ---------- a grudge: an angry scribble as big as a house, held up by a rope for each life
 const rnd = (n) => () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646;
 export function grudge(c, l, { x = 0, y = 0, r = 60, ropes = 6, seed = 7, top = -400 } = {}) {
   const q = rnd(seed), pts = Array.from({ length: 46 }, (_, i) => { const a = i * 2.42, d = r * (0.45 + q() * 0.6); return [x + Math.cos(a) * d * 1.15, y + Math.sin(a) * d * 0.9]; });

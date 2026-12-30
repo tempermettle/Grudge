@@ -2,7 +2,7 @@
 //
 // Each player has a single list of messages that only they add to. Both browsers read both lists through the same
 // engine, so it doesn't matter how the lists travel or how late they are. See pipes.js for the ways they can travel.
-//   hi    name, home schools, five haunts, a locked copy (hash) of a random number and of the deck and its shuffle, and the guest's coin call
+//   hi    name, hero, five haunts, a locked copy (hash) of a random number and of the deck and its shuffle, and the guest's coin call
 //   salt  the random number. The two together decide the coin, the haunts and both shuffles, so neither player can steer them.
 //   m     a move, with the names of any of your cards it turned face up
 //   ask   please may I take back my last move? `to` is how many moves the game had before it
@@ -11,11 +11,11 @@
 //   open  after the game: the deck and its shuffle, so the rival's browser can check every card
 import { Game, audit, deckProblems } from './engine.js';
 import { sha256, secret } from './rand.js';
-import { SCHOOLS, HAUNTS } from './cards.js';
+import { HEROES, HAUNTS } from './cards.js';
 
-export const VERSION = 'v0.18-1';
+export const VERSION = 'v0.19-1';
 const str = (x, n) => typeof x === 'string' && x.length <= n;
-const lockOf = (sec, deck) => sha256('deck|' + sec + '|' + JSON.stringify([deck.home, deck.spells, deck.familiars, deck.haunts]));
+const lockOf = (sec, deck) => sha256('deck|' + sec + '|' + JSON.stringify([deck.hero, deck.spells, deck.familiars, deck.haunts]));
 export const coinOf = (seed) => (parseInt(sha256('coin|' + seed).slice(0, 8), 16) % 2 ? 'tails' : 'heads');
 
 export class Match {
@@ -26,7 +26,7 @@ export class Match {
     if (o.saved) for (const k of ['secret', 'salt', 'mine', 'name', 'deck', 'call', 'seat']) this[k] = o.saved[k];
     this.mi = 0; this.ti = 0; this.g = null; this.rival = null; this.coin = null; this.stuck = null; this.checked = null; this.fresh = !o.saved;
     this.marks = []; this.autos = o.saved?.autos || []; this.at = []; this.undone = []; this.refused = -1; this.news = 0; this.last = null;
-    if (!this.mine.length) this.post({ t: 'hi', v: VERSION, name: this.name, home: this.deck.home, haunts: this.deck.haunts, salt: sha256('salt|' + this.salt), lock: lockOf(this.secret, this.deck), call: this.seat ? this.call : undefined }, true);
+    if (!this.mine.length) this.post({ t: 'hi', v: VERSION, name: this.name, hero: this.deck.hero, haunts: this.deck.haunts, salt: sha256('salt|' + this.salt), lock: lockOf(this.secret, this.deck), call: this.seat ? this.call : undefined }, true);
     this.stop = this.pipe.listen((log) => { if (Array.isArray(log) && log.length > this.theirs.length) { this.theirs = log; this.pump(); } });
     if (o.saved) this.pipe.send(this.mine);
     this.pump();
@@ -50,8 +50,8 @@ export class Match {
     const [hi, salt] = this.theirs;
     if (hi && !this.rival) {
       if (hi.v !== VERSION) return this.fail('Your rival has a different version of the game. Reload the page, both of you.');
-      if (!str(hi.name, 40) || !Array.isArray(hi.home) || hi.home.length > 2 || new Set(hi.home).size !== hi.home.length || !hi.home.every((h) => Object.hasOwn(SCHOOLS, h)) || !Array.isArray(hi.haunts) || hi.haunts.length !== 5 || new Set(hi.haunts).size !== 5 || !hi.haunts.every((h) => HAUNTS.includes(h)) || !str(hi.salt, 64) || !str(hi.lock, 64)) return this.fail('That isn’t a Grudge player.');
-      this.rival = { name: hi.name.trim() || 'Rival', home: hi.home, haunts: hi.haunts, salt: hi.salt, lock: hi.lock };
+      if (!str(hi.name, 40) || !HEROES.includes(hi.hero) || !Array.isArray(hi.haunts) || hi.haunts.length !== 5 || new Set(hi.haunts).size !== 5 || !hi.haunts.every((h) => HAUNTS.includes(h)) || !str(hi.salt, 64) || !str(hi.lock, 64)) return this.fail('That isn’t a Grudge player.');
+      this.rival = { name: hi.name.trim() || 'Rival', hero: hi.hero, haunts: hi.haunts, salt: hi.salt, lock: hi.lock };
       if (this.seat === 0) this.call = hi.call === 'heads' ? 'heads' : 'tails';
     }
     if (this.rival && this.mine.length < 2) this.post({ t: 'salt', salt: this.salt });
@@ -59,7 +59,7 @@ export class Match {
       if (!str(salt.salt, 64) || sha256('salt|' + salt.salt) !== this.rival.salt) return this.fail('Your rival changed their half of the coin flip.');
       const seed = sha256('seed|' + (this.seat ? salt.salt + '|' + this.salt : this.salt + '|' + salt.salt));
       this.coin = coinOf(seed); this.first = this.coin === this.call ? 1 : 0;
-      const me = { name: this.name, home: this.deck.home, haunts: this.deck.haunts, deck: this.deck, secret: this.secret }, them = { name: this.rival.name, home: this.rival.home, haunts: this.rival.haunts, deck: null, secret: null };
+      const me = { name: this.name, hero: this.deck.hero, haunts: this.deck.haunts, deck: this.deck, secret: this.secret }, them = { name: this.rival.name, hero: this.rival.hero, haunts: this.rival.haunts, deck: null, secret: null };
       this.setup = { seed, first: this.first, players: this.seat ? [them, me] : [me, them] };
       this.g = new Game(this.setup); this.mi = 2; this.ti = 2;
     }
@@ -99,7 +99,7 @@ export class Match {
   check(o) {
     if (!str(o.secret, 64) || deckProblems(o.deck).length) return 'Your rival’s deck breaks the deck rules.';
     if (lockOf(o.secret, o.deck) !== this.rival.lock) return 'Your rival’s deck isn’t the one they started with.';
-    if (JSON.stringify([o.deck.home, o.deck.haunts]) !== JSON.stringify([this.rival.home, this.rival.haunts])) return 'Your rival’s deck isn’t the one they said it was.';
+    if (JSON.stringify([o.deck.hero, o.deck.haunts]) !== JSON.stringify([this.rival.hero, this.rival.haunts])) return 'Your rival’s deck isn’t the one they said it was.';
     const players = this.setup.players.map((q, i) => (i === this.seat ? q : { ...q, deck: o.deck, secret: o.secret }));
     for (const h of this.undone) { const bad = audit({ ...this.setup, players }, h, 0); if (bad) return bad; }      // moves taken back still have to be honest
     return audit({ ...this.setup, players }, this.g.history, this.quit) || '';
