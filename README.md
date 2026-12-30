@@ -1,10 +1,10 @@
 # Grudge
 
-A two-player card game you can play in the browser. You both learned from the same teacher, who died without saying which of you was the favourite.
+A two-player card game you can play in the browser. Nine schools of magic share one city. Somebody killed Moss, the one person nobody had a grudge with, and each school saw a different face on the tape. Each of you is a Keeper with a grudge hanging over your head.
 
 **Play it:** https://tempermettle.github.io/Grudge/
 
-**Learn it by playing:** https://tempermettle.github.io/Grudge/#learn starts the first of three short guided games.
+**Learn it by playing:** https://tempermettle.github.io/Grudge/#story opens like a visual novel, and its characters teach you through three short guided games.
 
 **Read the rules:** https://tempermettle.github.io/Grudge/#how-to-play has three levels: fundamentals, basics and advanced.
 
@@ -18,11 +18,11 @@ Your hand, wards and deck stay in your own browser until the game ends. Then bot
 
 ## What's in here
 
-- `docs/` is the whole site, in plain JavaScript with no build step. Change the date in `build.js` with every update, so open copies refresh themselves. `engine.js` has the rules, `rules.js` has the How to play text, `lessons.js` has the guided games, `motion.js` animates whatever changed, and `bot.js` is the practice rival. `cards.js` is made from the print-and-play's card list, so change the card there first.
+- `docs/` is the whole site, in plain JavaScript with no build step. Change the date in `build.js` with every update, so open copies refresh themselves. `engine.js` has the rules, `rules.js` has the How to play text, `story.js` has the scenes, `cast.js` draws the people and places, `lessons.js` has the guided games, `motion.js` animates whatever changed, and `bot.js` is the practice rival. `cards.js` is made from the print-and-play's card list, so change the card there first.
 - `test/` has the tests. Run them with `node --test`.
 - `server.mjs` is optional. It runs the game on a server of your own, for networks that block direct connections: `node server.mjs`.
 
-This plays the v0.10 rules. They're new, so the numbers may still move.
+This plays the v0.12 cards, with decks of two, one or no home schools. They're new, so the numbers may still move.
 
 ## Credits
 
