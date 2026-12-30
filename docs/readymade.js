@@ -6,7 +6,7 @@ export const READY = [
    "Kindling",
    "Tethering"
   ],
-  "idea": "Get everybody into the arena and swing before your rival has blockers.",
+  "idea": "Get everybody into the street and swing before your rival has blockers.",
   "spells": [
    "Right Now",
    "Say That Again",

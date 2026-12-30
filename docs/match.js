@@ -13,7 +13,7 @@ import { Game, audit, deckProblems } from './engine.js';
 import { sha256, secret } from './rand.js';
 import { SCHOOLS, HAUNTS } from './cards.js';
 
-export const VERSION = 'v0.13-1';
+export const VERSION = 'v0.14-1';
 const str = (x, n) => typeof x === 'string' && x.length <= n;
 const lockOf = (sec, deck) => sha256('deck|' + sec + '|' + JSON.stringify([deck.home, deck.spells, deck.familiars, deck.haunts]));
 export const coinOf = (seed) => (parseInt(sha256('coin|' + seed).slice(0, 8), 16) % 2 ? 'tails' : 'heads');
@@ -50,7 +50,7 @@ export class Match {
     const [hi, salt] = this.theirs;
     if (hi && !this.rival) {
       if (hi.v !== VERSION) return this.fail('Your rival has a different version of the game. Reload the page, both of you.');
-      if (!str(hi.name, 40) || !Array.isArray(hi.home) || hi.home.length !== 2 || !hi.home.every((h) => Object.hasOwn(SCHOOLS, h)) || !Array.isArray(hi.haunts) || hi.haunts.length !== 5 || new Set(hi.haunts).size !== 5 || !hi.haunts.every((h) => HAUNTS.includes(h)) || !str(hi.salt, 64) || !str(hi.lock, 64)) return this.fail('That isn’t a Grudge player.');
+      if (!str(hi.name, 40) || !Array.isArray(hi.home) || hi.home.length > 2 || new Set(hi.home).size !== hi.home.length || !hi.home.every((h) => Object.hasOwn(SCHOOLS, h)) || !Array.isArray(hi.haunts) || hi.haunts.length !== 5 || new Set(hi.haunts).size !== 5 || !hi.haunts.every((h) => HAUNTS.includes(h)) || !str(hi.salt, 64) || !str(hi.lock, 64)) return this.fail('That isn’t a Grudge player.');
       this.rival = { name: hi.name.trim() || 'Rival', home: hi.home, haunts: hi.haunts, salt: hi.salt, lock: hi.lock };
       if (this.seat === 0) this.call = hi.call === 'heads' ? 'heads' : 'tails';
     }

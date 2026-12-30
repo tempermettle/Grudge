@@ -2,7 +2,12 @@ import { CARDS, KINDS, SETS, NEW, HAUNTS } from './cards.js';
 import { READY } from './readymade.js';
 const two = (l) => l.flatMap((n) => [n, n]), CIRCLES = KINDS.flatMap((k) => Array(4).fill(k + ' Rune')), OLD = HAUNTS.slice(0, 5);
 // A plain deck for any two schools, from the first hundred cards: two of everything they teach, and four of each circle.
+// With one school, or none, the rest comes from the cards that belong to nobody.
 export function starter(a, b, set = 'A') {
+  if (!a || !b) {
+    const own = (t) => Object.keys(CARDS).filter((n) => CARDS[n].t === t && a && CARDS[n].school === a), any = (t) => Object.keys(CARDS).filter((n) => CARDS[n].t === t && !CARDS[n].school);
+    return { home: a ? [a] : [], spells: [...CIRCLES, ...two([...own('hex'), ...own('charm'), ...own('ward'), ...any('hex'), ...any('charm'), ...any('ward')]).slice(0, 24)], familiars: [...own('familiar'), ...any('familiar')].slice(0, 12), haunts: OLD.slice() };
+  }
   const from = (t) => Object.keys(CARDS).filter((n) => CARDS[n].t === t && [a, b].includes(CARDS[n].school) && !NEW.includes(n));
   return { home: [a, b], spells: [...CIRCLES, 'Spit', 'Clapped Erasers', 'Evil Eye', 'Everything I Never Said', ...two(from('hex')), ...two(from('charm')), ...two(from('ward'))], familiars: [...from('familiar'), ...SETS[set]], haunts: OLD.slice() };
 }

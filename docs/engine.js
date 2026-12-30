@@ -2,7 +2,7 @@
 //
 // A Game asks for one decision at a time (game.d) and game.submit(answer) moves it on.
 // Cards are numbered. game.S.name[id] is null when this browser isn't allowed to know what the card is:
-// a rival's hand, wards, prize cards and deck. When a player's choice turns one of their own cards face up,
+// a rival's hand, wards, excuses and deck. When a player's choice turns one of their own cards face up,
 // submit() returns its name, and the rival's copy of the game needs that name to follow along.
 import { CARDS, SINS, HAUNTS, KINDS, SCHOOLS } from './cards.js';
 import { stream, shuffle } from './rand.js';
@@ -17,7 +17,7 @@ const isInt = (n) => Number.isInteger(n) && n >= 0;
 export function deckProblems(deck) {
   const out = [], n = {};
   if (!deck || !Array.isArray(deck.home) || !Array.isArray(deck.spells) || !Array.isArray(deck.familiars)) return ['That isn’t a deck.'];
-  if (deck.home.length !== 2 || !uniq(deck.home) || !deck.home.every((h) => Object.hasOwn(SCHOOLS, h))) out.push('Pick two home schools.');
+  if (deck.home.length > 2 || !uniq(deck.home) || !deck.home.every((h) => Object.hasOwn(SCHOOLS, h))) out.push('You can have up to two home schools.');
   if (deck.spells.length !== 40) out.push(`Your spell deck has ${deck.spells.length} cards. It needs 40.`);
   if (deck.familiars.length !== 12) out.push(`You have ${deck.familiars.length} familiars. You need 12.`);
   for (const s of deck.spells) {
@@ -224,8 +224,8 @@ export class Game {
     else if (n === 'Junkyard Dog') yield* this.askWard(p, n);
     else if (n === 'Counted Sheep' || C[n].kind === 'Devil') yield* this.restOne(p, arena(S, r), n);
     else if (C[n].kind === 'Golem') yield* this.topBind(f);
-    else if (C[n].kind === 'Shade') yield* this.rivalHome(p, n, 'Move a rival familiar out of the arena to a haunt.', calm(arena(S, r)));
-    else if (f.at !== 'a') { const [x] = yield* this.pickFam(p, [f], n, `Move ${n} into the arena?`, { may: true }); if (x) yield* this.enter(x); }
+    else if (C[n].kind === 'Shade') yield* this.rivalHome(p, n, 'Move a rival familiar out of the street to a haunt.', calm(arena(S, r)));
+    else if (f.at !== 'a') { const [x] = yield* this.pickFam(p, [f], n, `Move ${n} into the street?`, { may: true }); if (x) yield* this.enter(x); }
   }
   // Only the owner's browser knows their top card, so if somebody else's move set this off, the owner's browser answers for it.
   *ready(p, why, text) { if (this.actor !== p) yield* this.pick(p, 'top', [0], why, text); }
@@ -236,15 +236,15 @@ export class Game {
     if (S.clash) for (const k of ['atk', 'def']) S.clash[k] = S.clash[k].filter((x) => x !== f.id);
     this.say(f.own, `${f.n} moved to ${S.p[f.own].haunts[i]}.`);
   }
-  // Every way into the arena comes through here. `join` puts it into the clash as well.
-  *enter(f, join) { f.at = 'a'; if (join) this.S.clash[this.S.clash.by === f.own ? 'atk' : 'def'].push(f.id); this.say(f.own, `${f.n} ${join ? 'joined the clash' : 'moved into the arena'}.`); yield* this.entered(f); }
+  // Every way into the street comes through here. `join` puts it into the clash as well.
+  *enter(f, join) { f.at = 'a'; if (join) this.S.clash[this.S.clash.by === f.own ? 'atk' : 'def'].push(f.id); this.say(f.own, `${f.n} ${join ? 'joined the clash' : 'moved into the street'}.`); yield* this.entered(f); }
   *entered(f) {
     f.moved = this.S.day;
     if (f.n === 'Homing Pigeon') { this.draw(f.own); this.say(f.own, 'Homing Pigeon: {P} drew a card.'); }
     if (f.charmName === 'Carpool') { const [x] = yield* this.pickFam(f.own, fams(this.S, f.own).filter((x) => x.at !== 'a'), 'Carpool', `Bring somebody in with ${f.n}?`, { may: true }); if (x) yield* this.enter(x); }
   }
   *join(p, list, why) { const [f] = yield* this.pickFam(p, list.filter((f) => f.at !== 'a' && f.up), why, 'Who joins the clash?'); if (f) yield* this.enter(f, true); }
-  *bring(p, why, { n = 1, not = null, up = false, may = true, text = 'Who moves into the arena?' } = {}) {
+  *bring(p, why, { n = 1, not = null, up = false, may = true, text = 'Who moves into the street?' } = {}) {
     const v = yield* this.pickFam(p, fams(this.S, p).filter((f) => f.at !== 'a' && f !== not), why, text, { min: 1, max: n, may });
     for (const f of v) { if (f.at !== 'a') yield* this.enter(f); if (up) { f.up = true; this.say(p, `${f.n} stood up.`); } }
   }
@@ -261,7 +261,7 @@ export class Game {
     if (f.n === 'Last Witness') { const [x] = yield* this.pickFam(p, fams(S, p), f.n, 'Who do you bind with the top 2 cards of your deck?'); if (x) { yield* this.topBind(x); yield* this.topBind(x); } }
   }
   stand(f) { if (!f.up) { f.up = true; this.say(f.own, `${f.n} stood up.`); } }
-  pip(p, why) { this.S.p[p].pips++; this.say(p, `${why}: {P} took a pip.`); }
+  pip(p, why) { this.S.p[p].pips++; this.say(p, `${why}: {P} took a favour.`); }
   setWard(p, id, i) { const q = this.S.p[p]; q.wards[i] = this.take(q.hand, id); q.wset[i] = this.S.day; this.say(p, `{P} set a ward on ${q.haunts[i]}.`); }
   pay(p, ids, pip, from, to) { const q = this.S.p[p]; q.pips -= pip; for (const id of ids) { this.take(q[from], id); this.show(id); q[to].push(id); } }
 
@@ -371,7 +371,7 @@ export class Game {
     else if (n === 'The Last Bus Stop') { q.stop = 1; this.say(p, 'The Last Bus Stop: {P’s} next familiar costs 1 less.'); }
     else if (n === 'The Pet Cemetery') yield* this.eatGrudge(p, 2, n);
     else if (n === 'The All-Night Diner') this.pip(p, n);
-    else if (n === 'The Rooftop') { const [x] = yield* this.pickFam(p, [f], n, `Move ${f.n} into the arena?`, { may: true }); if (x) yield* this.enter(x); }
+    else if (n === 'The Rooftop') { const [x] = yield* this.pickFam(p, [f], n, `Move ${f.n} into the street?`, { may: true }); if (x) yield* this.enter(x); }
     else if (n === 'The Lost and Found') yield* this.discToGrudge(p, 2, n);
     else if (n === 'The Drained Pool') yield* this.unfocusOne(p, fams(this.S, 1 - p), n);
     else if (n === 'The Tattoo Parlour') yield* this.topBind(f);
@@ -422,7 +422,7 @@ export class Game {
     }
     if (a.do === 'clash') {
       if (!Object.hasOwn(S.sins, a.sin) || !S.sins[a.sin].up) return 'Pick a sin that’s face up.';
-      return Array.isArray(a.f) && a.f.length && uniq(a.f) && a.f.every((id) => { const f = fam(S, id); return f && f.own === p && f.at === 'a' && f.up; }) ? null : 'Pick standing familiars in your arena.';
+      return Array.isArray(a.f) && a.f.length && uniq(a.f) && a.f.every((id) => { const f = fam(S, id); return f && f.own === p && f.at === 'a' && f.up; }) ? null : 'Pick standing familiars in the street.';
     }
     return 'That isn’t a ritual.';
   }
@@ -435,7 +435,7 @@ export class Game {
       const n = this.show(a.c); this.take(q.hand, a.c); q.circ.push({ id: a.c, k: C[n].kind, up: true });
       this.say(p, `{P} chalked a ${n}.${circles(S, p, C[n].kind) === 2 ? ` That’s two, so {their} ${C[n].kind}s arrive focused.` : ''}`);
     } else if (a.do === 'ward') this.setWard(p, a.c, a.at);
-    else if (a.do === 'send') { const l = a.f.map((id) => fam(S, id)); l.forEach((f) => { f.at = 'a'; }); this.say(p, `{P} sent ${l.map((f) => f.n).join(' and ')} into the arena.`); for (const f of l) yield* this.entered(f); }
+    else if (a.do === 'send') { const l = a.f.map((id) => fam(S, id)); l.forEach((f) => { f.at = 'a'; }); this.say(p, `{P} sent ${l.map((f) => f.n).join(' and ')} into the street.`); for (const f of l) yield* this.entered(f); }
     else if (a.do === 'brood') {
       q.hand.push(this.take(q.gr, a.take)); if (a.bury !== null) q.deck.push(this.take(q.gr, a.bury));
       this.say(p, `{P} brooded and took ${S.name[a.take]} back.`);
@@ -450,7 +450,7 @@ export class Game {
       if (n === 'Tote Bag') yield* this.bindFrom(p, f, 2, n);
       if (n === 'Weighted Blanket') f.stun = true;
       if (n === 'Tool Belt') yield* this.askWard(p, n);
-      if ((n === 'Short Leash' || n === 'Energy Drink') && f.at !== 'a') { const [y] = yield* this.pickFam(p, [f], n, `Move ${f.n} into the arena?`, { may: true }); if (y) yield* this.enter(y); }
+      if ((n === 'Short Leash' || n === 'Energy Drink') && f.at !== 'a') { const [y] = yield* this.pickFam(p, [f], n, `Move ${f.n} into the street?`, { may: true }); if (y) yield* this.enter(y); }
     } else if (a.do === 'use') yield* this.summon(p, a);
     else yield* this.clash(p, a);
   }
@@ -472,9 +472,9 @@ export class Game {
       case 'Parking Meter': yield* this.loosen(p, n); break;
       case 'The Landlord': yield* this.eatGrudge(p, 2, n); break;
       case 'Basement Vampire': { const [x] = yield* this.pickFam(p, fams(S, r).filter((x) => x.tok === 1 && !safe(x)), n, 'Whose focus are you taking?'); if (x) { this.unfocus(x); yield* this.focus(f); } break; }
-      case 'The Dog Walker': { const [x] = yield* this.pickFam(p, mine().filter((x) => x.at !== 'a'), n, 'Pick a familiar to drive to the arena.'); if (x) yield* this.enter(x); break; }
-      case 'Undertow': yield* this.rivalHome(p, n, 'Move a rival familiar out of the arena to a haunt.'); break;
-      case 'Tow Truck': { const [x] = yield* this.pickFam(p, fams(S, r).filter((x) => x.at !== 'a' && !safe(x)), n, 'Drag a rival familiar from its haunt into the arena.'); if (x) { x.at = 'a'; x.up = false; this.say(p, `Tow Truck dragged ${x.n} into the arena, resting.`); yield* this.entered(x); } break; }
+      case 'The Dog Walker': { const [x] = yield* this.pickFam(p, mine().filter((x) => x.at !== 'a'), n, 'Pick a familiar to drive into the street.'); if (x) yield* this.enter(x); break; }
+      case 'Undertow': yield* this.rivalHome(p, n, 'Move a rival familiar out of the street to a haunt.'); break;
+      case 'Tow Truck': { const [x] = yield* this.pickFam(p, fams(S, r).filter((x) => x.at !== 'a' && !safe(x)), n, 'Drag a rival familiar from its haunt into the street.'); if (x) { x.at = 'a'; x.up = false; this.say(p, `Tow Truck dragged ${x.n} into the street, resting.`); yield* this.entered(x); } break; }
       case 'Storage Unit': yield* this.fromGrudge(p, 2, n); break;
       case 'Snooze Button': yield* this.restOne(p, arena(S, r).filter((x) => base(x) <= 3), n); break;
       case 'Counted Sheep': yield* this.restOne(p, arena(S, r), n); break;
@@ -489,19 +489,19 @@ export class Game {
         const [id] = yield* this.pick(p, 'discard', q.disc.filter((i) => card(S, i).t === 'ward'), n, 'Take a ward from your discard pile.');
         if (id !== undefined) q.hand.push(this.take(q.disc, id)); break;
       }
-      case 'Getaway Car': { const [x] = yield* this.pickFam(p, [f], n, 'Move the Getaway Car into the arena?', { may: true }); if (x) { yield* this.enter(x); yield* this.bring(p, n, { text: 'Who rides along?' }); } break; }
+      case 'Getaway Car': { const [x] = yield* this.pickFam(p, [f], n, 'Move the Getaway Car into the street?', { may: true }); if (x) { yield* this.enter(x); yield* this.bring(p, n, { text: 'Who rides along?' }); } break; }
       case 'The Matchmaker': for (const x of mine()) yield* this.topBind(x); break;
       case 'The Bartender': yield* this.unfocusOne(p, fams(S, r), n, 2); break;
       case 'House Guest': yield* this.lose(r, n); break;
       case 'The Dentist': for (const x of fams(S, r)) if (x.bind.length) this.unbind(x); break;
-      case 'The Bus Driver': yield* this.bring(p, n, { n: 3, not: f, text: 'Who gets a ride into the arena?' }); break;
+      case 'The Bus Driver': yield* this.bring(p, n, { n: 3, not: f, text: 'Who gets a ride into the street?' }); break;
       case 'Magpie': yield* this.deckToGrudge(p, 2, n); break;
       case 'The Auctioneer': yield* this.bindFrom(p, f, 2, n, true); break;
       case 'White Noise Machine': { const [x] = yield* this.pickFam(p, fams(S, r), n, 'Who sleeps in tomorrow?'); if (x) { x.stun = true; this.say(p, `${x.n} won’t stand up at dawn.`); } break; }
       case 'Night Nurse': { const [x] = yield* this.pickFam(p, mine().filter((x) => !x.up), n, 'Stand up one of your other familiars.'); if (x) this.stand(x); break; }
       case 'Imaginary Friend': { const [x] = yield* this.pickFam(p, mine(), n, 'Whose printed Power does it copy?'); if (x) { f.base = base(x); this.say(p, `Imaginary Friend copied ${x.n}. It’s ${f.base} Power now.`); } break; }
       case 'Phone Book': { const x = yield* this.find(p, n, 'hex', 'Find a hex in your deck and put it in your hand.'); if (x) { q.hand.push(x.id); this.say(p, `{P} found ${x.n}.`); } break; }
-      case 'The Principal': { const l = () => arena(S, r).filter((x) => x.up && !safe(x)), k = yield* this.kind(p, n, 'Say a kind. All of theirs in the arena get rested.', l()); if (k) for (const x of l().filter((x) => hasKind(x, k))) { x.up = false; this.say(p, `{P} rested ${x.n}.`); } break; }
+      case 'The Principal': { const l = () => arena(S, r).filter((x) => x.up && !safe(x)), k = yield* this.kind(p, n, 'Say a kind. All of theirs in the street get rested.', l()); if (k) for (const x of l().filter((x) => hasKind(x, k))) { x.up = false; this.say(p, `{P} rested ${x.n}.`); } break; }
       case 'The Locksmith': yield* this.spoil(p, n); break;
     }
     if (pair) yield* this.whenFocused(f);      // after When summoned, which is never the worse order
@@ -520,14 +520,14 @@ export class Game {
     const S = this.S, r = 1 - p, sin = S.sins[a.sin]; sin.up = false;
     const cl = S.clash = { by: p, sin: a.sin, atk: a.f.slice(), def: [], cards: [[], []], stay: [], wash: [], turn: r, step: 'declare', passes: 0,
       hexes: [], next: [0, 0], tax: [0, 0], shut: [false, false], nul: [], plus: {}, flips: 0, cons: [], ends: [], dare: false, tie: false, casting: false };
-    this.say(p, `{P} started ${a.sin === 'Envy' ? 'an' : 'a'} ${a.sin} clash with ${a.f.map((id) => fam(S, id).n).join(' and ')}${sin.pips ? `, with ${sin.pips} pip${sin.pips > 1 ? 's' : ''} on it` : ''}.`);
+    this.say(p, `{P} started ${a.sin === 'Envy' ? 'an' : 'a'} ${a.sin} clash with ${a.f.map((id) => fam(S, id).n).join(' and ')}${sin.pips ? `, with ${sin.pips} favour${sin.pips > 1 ? 's' : ''} on it` : ''}.`);
     for (let i = 0; i < cl.atk.length; i++) yield* this.attacks(p, fam(S, cl.atk[i]));      // the list can grow
     const eager = fams(S, r).filter((f) => f.at !== 'a' && f.up && buttsIn(f));
-    if (eager.length) { const v = yield* this.pickFam(r, eager, 'Butt in', 'Move any of these into the arena before you block.', { max: 3, may: true }); for (const f of v) if (f.at !== 'a') yield* this.enter(f); }
+    if (eager.length) { const v = yield* this.pickFam(r, eager, 'Butt in', 'Move any of these into the street before you block.', { max: 3, may: true }); for (const f of v) if (f.at !== 'a') yield* this.enter(f); }
     cl.step = 'block';
     const can = arena(S, r).filter((f) => f.up || f.n === 'Night Owl').map((f) => f.id);
     if (can.length) {
-      const b = yield { k: 'block', who: r, from: can, check: (b) => (Array.isArray(b.f) && uniq(b.f) && b.f.every((x) => can.includes(x)) ? null : 'Pick standing familiars in your arena.') };
+      const b = yield { k: 'block', who: r, from: can, check: (b) => (Array.isArray(b.f) && uniq(b.f) && b.f.every((x) => can.includes(x)) ? null : 'Pick standing familiars in the street.') };
       cl.def = b.f.slice();
     }
     this.say(r, cl.def.length ? `{P} blocked with ${cl.def.map((id) => fam(S, id).n).join(' and ')}.` : '{P} didn’t block.');
@@ -657,14 +657,14 @@ export class Game {
     const wash = cl.wash.slice(); S.clash = null;
     S.result = { by: p, sin, A, D, won, tie };
     for (const c of cl.cons) if (!tie && (c.p === p) !== won) { if (c.n === 'Sleep on It') for (const f of sides[c.p === p ? 0 : 1][1]) f.up = true; else this.draw(c.p, 2); this.say(c.p, `${c.n}: ${c.n === 'Sleep on It' ? '{P’s} familiars are standing' : '{P} drew 2 cards'}.`); }
-    this.say(p, tie ? `The ${sin} clash was a tie${A === D ? ` at ${A}` : ''}. Nobody loses, and ${sin} is back with a pip on it.` : won ? `{P} won the ${sin} clash, ${A} to ${D}.` : `{P} lost the ${sin} clash, ${A} to ${D}.`);
+    this.say(p, tie ? `The ${sin} clash was a tie${A === D ? ` at ${A}` : ''}. Nobody loses, and ${sin} is back with a favour on it.` : won ? `{P} won the ${sin} clash, ${A} to ${D}.` : `{P} lost the ${sin} clash, ${A} to ${D}.`);
     if (tie) { S.sins[sin].up = true; S.sins[sin].pips++; }
     else {
       const l = won ? r : p, q = S.p[l];
       const w = 1 - l, got = S.sins[sin].pips; q.lost = true;
       for (let i = cl.dare ? 2 : 1; i > 0; i--) {
-        if (!q.prize.length) { S.win = w; S.how = 'prize'; this.say(l, '{P} had to take a prize card and had none left.'); return; }
-        q.hand.push(q.prize.shift()); this.say(l, `{P} took a prize card. ${q.prize.length} left.`);
+        if (!q.prize.length) { S.win = w; S.how = 'prize'; this.say(l, '{P} ran out of excuses.'); return; }
+        q.hand.push(q.prize.shift()); this.say(l, `{P} used up an excuse. ${q.prize.length ? `${q.prize.length} left` : 'That was the last one'}.`);
       }
       if (got) { S.p[w].pips += got; S.sins[sin].pips = 0; this.say(w, `{P} took the ${got === 1 ? 'pip' : got + ' pips'} on ${sin}.`); }
       if (won) {
@@ -690,7 +690,7 @@ export class Game {
       }
       for (const f of s) if (wash.includes(f.id) && f.at === 'a') yield* this.sendHome(w, f, 'Snap Back', true);
       for (const f of s) if ((f.n === 'Shopping Cart' || f.charmName === 'Bus Pass') && f.at === 'a' && S.f.includes(f) && freeHaunts(S, w).length) { const [x] = yield* this.pickFam(w, [f], f.n === 'Shopping Cart' ? f.n : f.charmName, `Move ${f.n} to a haunt, standing up?`, { may: true }); if (x) yield* this.sendHome(w, x, x.n, true); }
-      for (const e of cl.ends) if (e.p === w) yield* this.bring(w, e.n, e.n === 'Rude Awakening' ? { may: false, up: true, text: 'Who moves into the arena and stands up?' } : { n: 3 });
+      for (const e of cl.ends) if (e.p === w) yield* this.bring(w, e.n, e.n === 'Rude Awakening' ? { may: false, up: true, text: 'Who moves into the street and stands up?' } : { n: 3 });
     }
   }
   *reward(p, sin) {
@@ -704,10 +704,10 @@ export class Game {
     else if (sin === 'Gluttony') yield* this.fromGrudge(p, 4, why);
     else if (sin === 'Lust') {
       const free = freeHaunts(S, r).length;
-      const [f] = yield* this.pickFam(p, S.f.filter((f) => (f.own === p ? f.at !== 'a' : f.at === 'a' && free && !safe(f))), why, 'Move one of yours into the arena, or a rival one out of it.');
+      const [f] = yield* this.pickFam(p, S.f.filter((f) => (f.own === p ? f.at !== 'a' : f.at === 'a' && free && !safe(f))), why, 'Move one of yours into the street, or a rival one out of it.');
       if (f) { if (f.own === p) yield* this.enter(f); else yield* this.sendHome(p, f, why); }
     } else {
-      const [f] = yield* this.pickFam(p, S.f.filter((f) => f.at === 'a' && f.up !== (f.own === p) && (f.own === p || !safe(f))), why, 'Stand up one of yours in the arena, or rest a rival one there.');
+      const [f] = yield* this.pickFam(p, S.f.filter((f) => f.at === 'a' && f.up !== (f.own === p) && (f.own === p || !safe(f))), why, 'Stand up one of yours in the street, or rest a rival one there.');
       if (f) { f.up = f.own === p; this.say(p, `{P} ${f.up ? 'stood up' : 'rested'} ${f.n}.`); }
     }
   }

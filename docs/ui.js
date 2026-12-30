@@ -7,6 +7,8 @@ import { pair, practice, findTable, newCode, cleanCode } from './pipes.js';
 import { secret } from './rand.js';
 import { LEVELS } from './rules.js';
 import { LESSONS, Lesson } from './lessons.js';
+import { CAST, person, PLACES, keeperOf } from './cast.js';
+import { SCENES, frame } from './story.js';
 import { BUILD } from './build.js';
 import { motion, before, after, shake, banner } from './motion.js';
 
@@ -47,10 +49,10 @@ function face(n, f) {                            // the whole card, big
   if (f) {
     const S = st.match.g.S, side = S.clash && sideOf(S, f.own).includes(f) ? sideOf(S, f.own) : [f], p = power(S, f, side, !!S.clash && S.clash.by !== f.own);
     more = `<div class="more">${p.why.length ? `<p>${p.base} printed${p.why.map(([v, w]) => `, ${v > 0 ? '+' : '−'}${Math.abs(v)} ${esc(w)}`).join('')}. That’s <b>${p.n} Power</b>.</p>` : ''}
-      <p>${f.bind.length ? `Bound with ${and(f.bind.map((b) => (b === 'pip' ? 'a pip' : S.name[b])))}.` : 'No bindings. It goes home at dusk.'}</p>${f.charm !== null ? `<p>Wearing the ${f.charmName}. ${textOf(f.charmName)}</p>` : ''}</div>`;
+      <p>${f.bind.length ? `Bound with ${and(f.bind.map((b) => (b === 'pip' ? 'a favour' : S.name[b])))}.` : 'No bindings. It goes home at dusk.'}</p>${f.charm !== null ? `<p>Wearing the ${f.charmName}. ${textOf(f.charmName)}</p>` : ''}</div>`;
   }
   const free = c.t === 'haunt' || c.t === 'rune', kind = [c.kind && c.t === 'familiar' ? c.kind : c.t === 'rune' ? 'Summoning rune' : c.t[0].toUpperCase() + c.t.slice(1), ...(c.t === 'haunt' || c.t === 'rune' ? [] : [c.school || 'Generic'])].join(' / ');
-  const say = [...(/\*?[Bb]utt in/.test(c.text || '') ? ['<b>Butt in:</b> when you’re attacked, it can go from its haunt to the arena before you block. It’s free.'] : []), ...(/\*With company/.test(c.text || '') ? ['<b>With company:</b> while it’s in a clash beside another of yours.'] : []), ...(c.cost && !f ? [costWord(c) === 'Bury' ? '<b>Bury:</b> pay from your Grudge. Those cards go under your deck.' : '<b>Seethe:</b> pay from your hand. Those cards go to your Grudge.'] : [])];
+  const say = [...(/\*?[Bb]utt in/.test(c.text || '') ? ['<b>Butt in:</b> when you’re attacked, it can go from its haunt into the street before you block. It’s free.'] : []), ...(/\*With company/.test(c.text || '') ? ['<b>With company:</b> while it’s in a clash beside another of yours.'] : []), ...(c.cost && !f ? [costWord(c) === 'Bury' ? '<b>Bury:</b> pay from your Grudge. Those cards go under your deck.' : '<b>Seethe:</b> pay from your hand. Those cards go to your Grudge.'] : [])];
   if (say.length) more += `<div class="more help">${say.map((x) => `<p>${x}</p>`).join('')}</div>`;
   return `<div class="face" style="${skin(n)}"><h3><span>${esc(n)}</span>${c.t === 'haunt' ? '' : orb(c.school)}</h3><p class="pr">${free ? '' : `${costWord(c)} ${price(n)}`}</p>
     <div class="art">${ic(n)}</div><div class="bx"><p class="ty">[${kind}]</p><p class="tx">${c.t === 'haunt' ? '<b>At dawn, if you have a familiar here:</b> ' : ''}${textOf(n)}</p>${FLAVOUR[n] ? `<p class="fv">${esc(FLAVOUR[n])}</p>` : ''}${c.power !== undefined ? `<p class="pw">Power <b>${powText(c)}</b></p>` : ''}</div></div>${more}`;
@@ -114,9 +116,9 @@ function circleRow(p) {
 function stats(p) {
   const S = st.match.g.S, q = S.p[p], mine = p === st.match.seat;
   return `<div class="who ${mine ? 'me' : 'rv'}"><h2>${mine ? 'You' : esc(q.name)}</h2><p class="homes">${q.home.map((h) => `<span>${ic(h)}${h}</span>`).join('')}</p>
-    <p class="st"><span><i class="num" data-m="z:${p}:pips" data-n="${q.pips}" data-loud>${pips(q.pips)}</i> ${q.pips === 1 ? 'pip' : 'pips'}</span>${mine ? '' : `<button class="link" data-a="pile:${p}:gr" data-k="rgr" data-m="z:${p}:gr" data-n="${q.gr.length}">Grudge ${q.gr.length}</button><button class="link" data-a="pile:${p}:disc" data-k="rdi" data-m="z:${p}:disc" data-n="${q.disc.length}">Discard ${q.disc.length}</button><span data-m="z:${p}:deck">Deck ${q.deck.length}</span><span data-m="z:${p}:fdeck">Familiars ${q.fdeck.length}</span>`}</p>
+    <p class="st"><span><i class="num" data-m="z:${p}:pips" data-n="${q.pips}" data-loud>${pips(q.pips)}</i> ${q.pips === 1 ? 'favour' : 'favours'}</span>${mine ? '' : `<button class="link" data-a="pile:${p}:gr" data-k="rgr" data-m="z:${p}:gr" data-n="${q.gr.length}">Grudge ${q.gr.length}</button><button class="link" data-a="pile:${p}:disc" data-k="rdi" data-m="z:${p}:disc" data-n="${q.disc.length}">Discard ${q.disc.length}</button><span data-m="z:${p}:deck">Deck ${q.deck.length}</span><span data-m="z:${p}:fdeck">Familiars ${q.fdeck.length}</span>`}</p>
     ${mine ? '' : `<div class="fan" data-m="z:${p}:hand" data-n="${q.hand.length}" role="img" aria-label="${plural(q.hand.length, 'card')} in hand">${Array.from({ length: Math.min(12, q.hand.length) }, () => '<i></i>').join('')}<b>${q.hand.length}</b></div>`}
-    <div class="prizes" data-m="z:${p}:prize" data-n="${q.prize.length}" role="img" aria-label="${plural(q.prize.length, 'prize card')} left">${Array.from({ length: PRIZES }, (_, i) => `<i class="${i < q.prize.length ? 'has' : ''}"></i>`).join('')}</div><p class="pl">${plural(q.prize.length, 'prize card')} left</p></div>`;
+    <div class="prizes" data-m="z:${p}:prize" data-n="${q.prize.length}" role="img" aria-label="${plural(q.prize.length, 'excuse')} left">${Array.from({ length: PRIZES }, (_, i) => `<i class="${i < q.prize.length ? 'has' : ''}"></i>`).join('')}</div><p class="pl">${plural(q.prize.length, 'excuse')} left</p></div>`;
 }
 function track() {
   const m = st.match, t = m.seat ? -m.g.S.track : m.g.S.track;
@@ -126,7 +128,7 @@ function sins() {
   const S = st.match.g.S, h = phase();
   return `<div class="sins">${Object.keys(SINS).map((s) => {
     const x = S.sins[s], can = x.up && (h === 'clash' || (h === 'ritual' && arena(S, st.match.seat).some((f) => f.up))), hot = S.clash?.sin === s;
-    return `<button class="sin ${x.up ? '' : 'down'} ${can ? 'lit' : ''} ${(h === 'clash' && st.u.sin === s) || hot ? 'on' : ''}" data-m="s:${s}" data-n="${x.pips}" data-a="sin:${s}" data-k="s${s}" ${can ? '' : 'aria-disabled="true"'} aria-pressed="${st.u.sin === s || hot}" aria-label="${s}, ${x.up ? 'face up' : 'used today'}, ${plural(x.pips, 'pip')}. ${esc(SINS[s])}"><span>${ic(s)}<b>${s}</b></span><small>${hot ? 'Fighting for this' : x.up ? esc(shortSin[s]) : 'Used today'}</small>${x.pips ? pips(x.pips) : ''}</button>`;
+    return `<button class="sin ${x.up ? '' : 'down'} ${can ? 'lit' : ''} ${(h === 'clash' && st.u.sin === s) || hot ? 'on' : ''}" data-m="s:${s}" data-n="${x.pips}" data-a="sin:${s}" data-k="s${s}" ${can ? '' : 'aria-disabled="true"'} aria-pressed="${st.u.sin === s || hot}" aria-label="${s}, ${x.up ? 'face up' : 'used today'}, ${plural(x.pips, 'favour')}. ${esc(SINS[s])}"><span>${ic(s)}<b>${s}</b></span><small>${hot ? 'Fighting for this' : x.up ? esc(shortSin[s]) : 'Used today'}</small>${x.pips ? pips(x.pips) : ''}</button>`;
   }).join('')}</div>`;
 }
 const shortSin = { Wrath: 'Focus yours or unfocus theirs', Pride: 'Bind with a Grudge card', Greed: 'Draw 3 cards', Lust: 'Move yours in, or theirs out', Envy: 'Discard a rival’s binding', Gluttony: 'Take 4 from your Grudge', Sloth: 'Stand yours up or rest theirs' };
@@ -159,7 +161,7 @@ const named = (t) => esc(t).replace(CARD_NAMES, (n) => `<span class="cn" data-ca
 // ---------- the panel: what you can do, in words
 const h2 = (t) => `<h2>${t}</h2>`;
 const taught = () => store.get('lessons', []);
-const coach = (m) => `<div class="coach"><p class="lt">${esc(m.L.name)}<progress max="${m.L.steps.length}" value="${m.i}" aria-label="How far through"></progress></p><p class="cs">${rich(m.say.replaceAll('**', '*'))}</p>${m.talking ? btn(m.step.next || 'Next', 'next', { cls: 'main' }) : ''}</div>`;
+const coach = (m) => `<div class="coach" style="--s:${SCHOOLS[CAST[m.who].school][0]};--l:${SCHOOLS[CAST[m.who].school][1]}"><span class="mug">${person(m.who, m.mood, true)}</span><p class="lt"><b>${CAST[m.who].name}</b><progress max="${m.L.steps.length}" value="${m.i}" aria-label="How far through"></progress></p><p class="cs">${rich(m.say.replaceAll('**', '*'))}</p>${m.talking ? btn(m.step.next || 'Next', 'next', { cls: 'main' }) : ''}</div>`;
 function panel() {
   const m = st.match; if (st.kind !== 'lesson' || m.stuck) return moves();
   if (m.done) return btn('See what’s next', 'showover', { cls: 'main' });
@@ -175,15 +177,15 @@ function moves() {
   if (h === 'wait') return (S.clash ? clashScore() : res) + h2(S.clash ? { block: `${rv} is choosing blockers`, act: `${rv}’s go` }[d.k] || `${rv} is choosing` : d.k === 'pick' ? `${rv} is choosing` : `${rv}’s turn`) + `<p class="dim">${S.clash && d.k === 'act' ? 'They can cast a hex, flip a ward or pass.' : ''}</p><p class="dots" aria-hidden="true"><i></i><i></i><i></i></p>`;
   if (h === 'ritual') {
     const has = (t) => q.hand.some((i) => card(S, i).t === t), fight = arena(S, p).some((f) => f.up) && Object.values(S.sins).some((s) => s.up);
-    const acts = [['clash', 'Start a clash', fight], ['send', 'Send to the arena', fams(S, p).some((f) => f.at !== 'a')], ['use', 'Summon a familiar', q.circ.some((c) => c.up)], ['chalk', 'Chalk a rune', has('rune')], ['ward', 'Set a ward', has('ward') && q.wards.includes(null)], ['charm', 'Play a charm', q.hand.some((i) => card(S, i).t === 'charm' && S.f.some((f) => f.charm === null && (f.own === p) !== forRival(S.name[i])))], ['draw', 'Draw a card', q.deck.length + q.disc.length > 0], ['brood', 'Brood', q.gr.length > 0]];
+    const acts = [['clash', 'Start a clash', fight], ['send', 'Send into the street', fams(S, p).some((f) => f.at !== 'a')], ['use', 'Summon a familiar', q.circ.some((c) => c.up)], ['chalk', 'Chalk a rune', has('rune')], ['ward', 'Set a ward', has('ward') && q.wards.includes(null)], ['charm', 'Play a charm', q.hand.some((i) => card(S, i).t === 'charm' && S.f.some((f) => f.charm === null && (f.own === p) !== forRival(S.name[i])))], ['draw', 'Draw a card', q.deck.length + q.disc.length > 0], ['brood', 'Brood', q.gr.length > 0]];
     return res + h2(`Your turn. ${q.rit === 1 ? 'Last ritual' : `${q.rit} rituals left`}.`) + `<div class="acts eight">${acts.map(([k, n, ok]) => btn(`<span class="wide">${n}</span><span class="phone">${{ clash: 'Clash', send: 'Send', use: 'Summon', chalk: 'Chalk', ward: 'Ward', charm: 'Charm', draw: 'Draw', brood: 'Brood' }[k]}</span>`, 'act:' + k, { off: !ok, cls: k === 'clash' && ok ? 'main' : '' })).join('')}</div><p class="dim">${hint(q, S, fight)}</p>`;
   }
   if (h === 'chalk') return h2('Chalk a rune') + (u.c === undefined ? '<p>Pick a rune from your hand.</p>' : `<p>${esc(S.name[u.c])}. It’s free, and you can use it straight away.</p>${q.circ.some((c) => c.k === card(S, u.c).kind) ? `<p>You’ve one out already, so your ${card(S, u.c).kind}s will arrive focused.</p>` : ''}` + btn('Chalk it', 'go', { cls: 'main' })) + back;
   if (h === 'ward') return h2('Set a ward') + (u.c === undefined ? '<p>Pick a ward from your hand.</p>' : `<p>Which haunt holds ${esc(S.name[u.c])}? ${rv} sees a ward, not which one.</p><p class="phone say">${textOf(S.name[u.c])}</p><div class="acts">${[0, 1, 2].filter((i) => q.wards[i] === null).map((i) => btn(esc(q.haunts[i].replace(/^The /, '')), 'haunt:' + i, { k: 'ph' + i })).join('')}</div>`) + back;
-  if (h === 'send') return h2('Send to the arena') + `<p>Tap who’s going, as many as you like. Nothing fights yet.</p>` + btn(u.fs.length ? `Send ${esc(and(u.fs.map((i) => fam(S, i).n)))}` : 'Pick somebody', 'go', { cls: 'main', off: !u.fs.length }) + back;
+  if (h === 'send') return h2('Send into the street') + `<p>Tap who’s going, as many as you like. Nothing fights yet.</p>` + btn(u.fs.length ? `Send ${esc(and(u.fs.map((i) => fam(S, i).n)))}` : 'Pick somebody', 'go', { cls: 'main', off: !u.fs.length }) + back;
   if (h === 'clash') {
     const s = u.fs.map((i) => fam(S, i)), sum = s.reduce((a, f) => a + power(S, f, s, false).n, 0), def = arena(S, 1 - p).filter((f) => f.up), dn = def.reduce((a, f) => a + power(S, f, def, true).n, 0);
-    return h2('Start a clash') + `<p><b>1.</b> Tap who’s fighting. ${s.length ? `<span class="p1">${esc(and(s.map((f) => f.n)))}, ${sum} Power</span>` : ''}</p><p><b>2.</b> Tap a sin to fight for. ${u.sin ? `<span class="p1">${u.sin}${S.sins[u.sin].pips ? `, and its ${plural(S.sins[u.sin].pips, 'pip')}` : ''}</span>` : ''}</p>
+    return h2('Start a clash') + `<p><b>1.</b> Tap who’s fighting. ${s.length ? `<span class="p1">${esc(and(s.map((f) => f.n)))}, ${sum} Power</span>` : ''}</p><p><b>2.</b> Tap a sin to fight for. ${u.sin ? `<span class="p1">${u.sin}${S.sins[u.sin].pips ? `, and its ${plural(S.sins[u.sin].pips, 'favour')}` : ''}</span>` : ''}</p>
       ${u.sin ? `<p class="dim prize">If you win: ${esc(SINS[u.sin])}</p>` : ''}<p class="dim foe">${def.length ? `${rv} can block with up to ${dn}, plus hexes and wards.` : `${rv} has nobody standing to block, but can still cast hexes and flip wards.`}</p>` + btn(!s.length ? 'Pick who’s fighting' : !u.sin ? 'Pick a sin' : `Fight for ${u.sin}`, 'go', { cls: 'main', off: !s.length || !u.sin }) + back;
   }
   if (h === 'brood') return h2('Brood') + (u.take === undefined ? '<p>Take which card back into your hand?</p>' : `<p>You’re taking ${esc(S.name[u.take])}. Now pick one to put on the bottom of your deck.</p>`) + `<div class="rows">${q.gr.filter((i) => i !== u.take).map((i) => row(S.name[i], 'brood:' + i)).join('')}</div>` + back;
@@ -206,16 +208,16 @@ function moves() {
 function hint(q, S, fight) {
   const p = st.match.seat; if (!q.circ.length) return 'Start by chalking a rune. It’s how you summon familiars.';
   if (q.circ.some((c) => c.up) && !S.f.some((f) => f.own === p)) return 'You’ve a rune ready. Use it to summon a familiar.';
-  if (!fight && fams(S, p).some((f) => f.at !== 'a')) return 'Your familiars are on haunts. Send them to the arena before they can fight or block.';
+  if (!fight && fams(S, p).some((f) => f.at !== 'a')) return 'Your familiars are on haunts. Send them into the street before they can fight or block.';
   return 'You can tap cards, runes and familiars too.';
 }
 function payLine(list) {
   const S = st.match.g.S, q = S.p[st.match.seat], u = st.u, n = need(), left = n - paid(), w = list === 'gr' ? 'Bury' : 'Seethe';
   if (!n) return '<p>It’s free.</p>';
-  return `<p><b>${w} ${n}.</b> ${left > 0 ? `${list === 'gr' ? 'Pick cards from your Grudge to go under your deck' : 'Tap cards in your hand to put in your Grudge'}${q.pips ? ', or spend pips' : ''}. ${left} to go.` : 'Paid.'}</p>` + pipLine('pip', left > 0)
+  return `<p><b>${w} ${n}.</b> ${left > 0 ? `${list === 'gr' ? 'Pick cards from your Grudge to go under your deck' : 'Tap cards in your hand to put in your Grudge'}${q.pips ? ', or spend favours' : ''}. ${left} to go.` : 'Paid.'}</p>` + pipLine('pip', left > 0)
     + (list === 'gr' ? `<div class="rows">${q.gr.map((i) => row(S.name[i], 'pay:' + i, { on: u.pay.includes(i), sub: typeLine(card(S, i)) })).join('') || '<p class="dim">Your Grudge is empty.</p>'}</div>` : '');
 }
-const pipLine = (k, more) => { const q = st.match.g.S.p[st.match.seat], u = st.u, left = q.pips - (u.pip || 0) - (u.bpip || 0); return q.pips ? `<div class="pl2">${btn(`${pips(left)} Spend a pip`, k + ':1', { off: !more || !left })}${u[k] ? btn(`Take back ${u[k]}`, k + ':0') : ''}</div>` : ''; };
+const pipLine = (k, more) => { const q = st.match.g.S.p[st.match.seat], u = st.u, left = q.pips - (u.pip || 0) - (u.bpip || 0); return q.pips ? `<div class="pl2">${btn(`${pips(left)} Spend a favour`, k + ':1', { off: !more || !left })}${u[k] ? btn(`Take back ${u[k]}`, k + ':0') : ''}</div>` : ''; };
 function usePanel(back) {
   const m = st.match, S = m.g.S, p = m.seat, q = S.p[p], u = st.u;
   if (u.i === undefined) return h2('Summon which kind?') + `<div class="acts">${KINDS.filter((k) => q.circ.some((c) => c.k === k && c.up)).map((k) => btn(k, 'circle:' + k, { k: 'pc' + k })).join('')}</div>` + back;
@@ -224,7 +226,7 @@ function usePanel(back) {
   const n = S.name[u.f];
   if (u.at === undefined) return h2(`Where does ${esc(n)} go?`) + `<div class="acts">${freeHaunts(S, p).map((i) => btn(esc(q.haunts[i].replace(/^The /, '')), 'haunt:' + i, { k: 'ph' + i })).join('')}</div>` + back;
   const done = paid() === need(), b = u.bind.length + u.bpip;
-  return h2(`Summon ${esc(n)}`) + payLine('hand') + (done ? `<p><b>Bindings: ${b} of 2.</b> ${b < 2 ? 'Tap up to 2 more cards or pips to slide under it. <span class="wide">Each one keeps it here another night.</span>' : 'That’s the most it can start with.'}</p>${b < 2 || u.bpip ? pipLine('bpip', b < 2) : ''}` : '') + btn('Summon it', 'go', { cls: 'main', off: !done }) + back;
+  return h2(`Summon ${esc(n)}`) + payLine('hand') + (done ? `<p><b>Bindings: ${b} of 2.</b> ${b < 2 ? 'Tap up to 2 more cards or favours to slide under it. <span class="wide">Each one keeps it here another night.</span>' : 'That’s the most it can start with.'}</p>${b < 2 || u.bpip ? pipLine('bpip', b < 2) : ''}` : '') + btn('Summon it', 'go', { cls: 'main', off: !done }) + back;
 }
 const deckOf = (d) => (/hex/.test(d.text) ? 'hex' : 'rune');
 function pickPanel(d) {
@@ -255,9 +257,9 @@ function tableView() {
   <aside class="rail">${stats(r)}${track()}${stats(p)}</aside>
   <section class="board">
     <div class="line rv">${circleRow(r)}<div class="haunts">${[0, 1, 2].map((i) => haunt(r, i)).join('')}</div></div>
-    <div class="arena rv"><h3>${esc(S.p[r].name)}’s arena</h3>${arena(S, r).map((f) => unit(f)).join('')}</div>
+    <div class="arena rv"><h3>${esc(S.p[r].name)}’s side of the street</h3>${arena(S, r).map((f) => unit(f)).join('')}</div>
     ${S.clash ? strip() : sins()}
-    <div class="arena me"><h3>Your arena</h3>${arena(S, p).map((f) => unit(f)).join('')}</div>
+    <div class="arena me"><h3>Your side of the street</h3>${arena(S, p).map((f) => unit(f)).join('')}</div>
     <div class="line me">${circleRow(p)}<div class="haunts">${[0, 1, 2].map((i) => haunt(p, i)).join('')}</div></div>
     <div class="low"><div class="hand" style="--n:${q.hand.length}" data-scroll="hand" data-m="z:${p}:hand">${hand() || '<p class="dim">Your hand is empty.</p>'}</div>
       <div class="piles">${pile(p, 'gr', 'Grudge', q.gr.length, q.gr.length ? S.name[q.gr.at(-1)] + ' on top' : 'Empty')}<div class="pile deck" data-m="z:${p}:deck" data-n="${q.deck.length}"><b><span class="wide">Spell deck</span><span class="phone">Deck</span></b><small>${plural(q.deck.length, 'card')}</small></div>${pile(p, 'fdeck', 'Familiars', q.fdeck.length, `${q.fdeck.length} at home`)}${pile(p, 'disc', 'Discard', q.disc.length, plural(q.disc.length, 'card'))}</div></div>
@@ -274,7 +276,7 @@ const pile = (p, z, n, len, sub) => `<button data-m="z:${p}:${z}" data-n="${len}
 const credit = '<p class="credit">Card drawings are built from icons at <a href="https://game-icons.net">game-icons.net</a>, used under CC BY 3.0.</p>';
 const nameField = () => `<label class="fl">Your name<input id="name" maxlength="24" autocomplete="nickname" value="${esc(st.name)}" placeholder="What should they call you?"></label>`;
 function deckPick() {
-  return `<fieldset class="dp"><legend>Your deck</legend>${decks().map((d) => { const bad = deckProblems(d.deck).length; return btn(`<span class="hs">${d.deck.home.map((h) => ic(h)).join('')}</span><span><b>${esc(d.name)}</b><small>${bad ? 'Not finished yet' : and(d.deck.home)}${d.idea ? `<i class="idea">${esc(d.idea)}</i>` : ''}</small></span>`, 'deck:' + d.id, { on: d.id === deckNow().id, cls: 'dk', off: bad }); }).join('')}</fieldset>`;
+  return `<fieldset class="dp"><legend>Your deck</legend>${decks().map((d) => { const bad = deckProblems(d.deck).length; return btn(`<span class="hs">${d.deck.home.map((h) => ic(h)).join('')}</span><span><b>${esc(d.name)}</b><small>${bad ? 'Not finished yet' : and(d.deck.home) || 'No home school'}${d.idea ? `<i class="idea">${esc(d.idea)}</i>` : ''}</small></span>`, 'deck:' + d.id, { on: d.id === deckNow().id, cls: 'dk', off: bad }); }).join('')}</fieldset>`;
 }
 // How to play: three levels, as a page of its own or on top of a game.
 const fillRules = (h) => h.replace(/\{\{(.+?)\}\}/g, (_, n) => ic(n)).replace('<!--sins-->', `<ul class="pics">${Object.keys(SINS).map((s) => `<li>${ic(s)}<span><b>${s}.</b> ${esc(SINS[s])}</span></li>`).join('')}</ul>`).replace('<!--haunts-->', `<ul class="pics">${Object.keys(C).filter((n) => C[n].t === 'haunt').map((n) => `<li>${ic(n)}<span><b>${esc(n)}.</b> ${esc(C[n].text)}</span></li>`).join('')}</ul>`);
@@ -282,18 +284,29 @@ function learn(inGame) {
   const i = Math.max(0, LEVELS.findIndex((l) => l.id === st.level)), l = LEVELS[i], next = LEVELS[i + 1];
   return `<div class="learn"><h1>How to play</h1><nav class="lv" aria-label="Levels">${LEVELS.map((x, n) => btn(`<span><b>${n + 1}. ${x.name}</b><small>${x.line}</small></span>`, 'level:' + x.id, { on: x === l })).join('')}</nav>
     ${inGame ? '' : `<div class="tryit"><p><b>${taught().includes(l.id) ? 'Play it again' : 'Learn it by playing'}: ${LESSONS[i].name}</b><small>${LESSONS[i].line}</small></p>${btn('Start the lesson', 'lesson:' + i, { cls: 'main' })}</div>`}
-    <div class="rules">${fillRules(l.html)}</div><div class="bb">${next ? btn(`Next: ${next.name}`, 'level:' + next.id, { k: 'nextlv' }) : ''}${inGame ? btn('Back to the game', 'close', { cls: 'main' }) : btn('Play the practice rival', 'practice') + btn('Back to the start', 'home')}</div></div>`;
+    <div class="rules">${fillRules(l.html)}</div><div class="bb">${next ? btn(`Next: ${next.name}`, 'level:' + next.id, { k: 'nextlv' }) : ''}${inGame ? btn('Back to the game', 'close', { cls: 'main' }) : btn('Pick a fight', 'practice') + btn('Back to the start', 'home')}</div></div>`;
+}
+// ---------- the story, one line at a time
+const saw = () => store.get('saw', 'Oathbinding');
+function storyView() {
+  const { id, i } = st.story, f = frame(id, i, saw()), was = i ? frame(id, i - 1, saw()) : { on: [] }, w = f.who && CAST[f.who];
+  const side = (k, n) => `<div class="${n ? 'r' : 'l'} ${f.on.length === 1 ? 'solo' : ''} ${k === f.who ? 'talk' : 'hush'} ${was.at === f.at && was.on[n] === k ? '' : 'new'}">${person(k, k === f.who ? f.mood : 'calm')}</div>`;
+  return `<div class="vn ${was.at === f.at ? '' : 'cut'}" ${f.ask ? '' : 'data-a="say"'}>${PLACES[f.at](saw(), f.ropes)}<div class="folk" aria-hidden="true">${f.on.map(side).join('')}${f.sprite ? `<div class="thing ${was.sprite === f.sprite ? '' : 'new'}">${ic(f.sprite)}</div>` : ''}</div>
+    <div class="vtop">${i ? btn('Back', 'unsay') : '<span></span>'}${btn(SCENES[id].then === 'home' ? 'Skip' : 'Skip to the game', 'skip')}</div>
+    <div class="talkbox ${w ? '' : 'told'}" ${w ? `style="--s:${SCHOOLS[w.school][0]};--l:${SCHOOLS[w.school][1]}"` : ''}>${w ? `<p class="nm"><b>${w.name}</b> <span>${w.school}</span></p>` : ''}<p class="ln">${f.t.split(' ').map((x, n) => `<span style="animation-delay:${n * 28}ms">${esc(x)}</span>`).join(' ')}</p>
+      ${f.ask ? `<div class="faces">${Object.keys(SCHOOLS).map((s) => btn(`${ic(s)}<span>${s}</span>`, 'saw:' + s)).join('')}</div>` : btn(f.end ? SCENES[id].last : 'Next', 'say', { k: 'say', cls: f.end ? 'main' : 'more2' })}</div></div>`;
 }
 const views = {
+  story: storyView,
   learn: () => learn(false),
-  home: () => { const s = store.get('match', null), nl = LESSONS.find((l) => !taught().includes(l.id)); return `<div class="home"><div class="hero"><h1>Grudge</h1><p class="lead">Your teacher died without saying which of you was the favourite.</p><p>They taught you both nine schools of chalk magic and warned you about seven sins. Now you each have a piece of sidewalk chalk, a city to settle, and nobody left to tell you to stop.</p><p class="dim">${s ? 'Your game is right where you left it.' : !taught().length ? 'It’s a card game for two. New here? The first lesson is one fight long.' : 'It’s a card game for two. Chalk a rune and see who answers.'}</p>
-    <div class="bb">${s ? btn('Back to your game', 'resume', { cls: 'main big' }) : ''}${nl ? btn(taught().length ? `Lesson ${LESSONS.indexOf(nl) + 1}: ${nl.name}` : 'Learn by playing', 'lesson:' + LESSONS.indexOf(nl), { k: 'learnplay', cls: s ? 'big' : 'main big' }) : ''}${btn('Play the practice rival', 'practice', { cls: s || nl ? 'big' : 'main big' })}${btn('Play a person', 'online', { cls: 'big' })}${btn('Build a deck', 'build', { cls: 'big' })}${btn('How to play', 'help', { cls: 'big' })}</div></div>
-    <div class="gang" aria-hidden="true">${['Furnace Hound', 'The Dog Walker', 'Counted Sheep', 'Bin Raccoon', 'Substitute Teacher', 'Lab Rat', 'The Sandman', 'Junkyard Dog', 'Undertow'].map((n) => ic(n)).join('')}</div>${credit}</div>`; },
-  practice: () => `<div class="set"><h1>Practice</h1><p>The rival is quick and not very sly. It plays by the same rules, and it can’t see your hand.</p>${deckPick()}
-    <fieldset class="dp"><legend>Their deck</legend>${STARTERS.map((d) => btn(`<span class="hs">${d.deck.home.map((h) => ic(h)).join('')}</span><span><b>${esc(d.name)}</b><small>${and(d.deck.home)}<i class="idea">${esc(d.idea)}</i></small></span>`, 'rdeck:' + d.id, { on: st.rdeck === d.id, cls: 'dk' })).join('')}${btn('<span><b>Surprise me</b><small>Any two schools, any cards</small></span>', 'rdeck:any', { on: st.rdeck === 'any', cls: 'dk' })}</fieldset>
+  home: () => { const s = store.get('match', null), nl = LESSONS.find((l) => !taught().includes(l.id)), i = LESSONS.indexOf(nl); return `<div class="home"><div class="sky" aria-hidden="true">${PLACES.city()}</div><div class="hero"><h1>Grudge</h1><p class="lead">Nine schools watched the same tape. Each one saw a different killer.</p><p>Moss was the one person nobody had a grudge with. Now Moss is dead, and your grudge is hanging over your head for the whole city to see. Don’t let it fall.</p><p class="dim">${s ? 'Your game is right where you left it.' : !taught().length ? 'It’s a card game for two. New here? Start the story and it’ll teach you as you go.' : 'It’s a card game for two. Chalk a rune and see who answers.'}</p>
+    <div class="bb">${s ? btn('Back to your game', 'resume', { cls: 'main big' }) : ''}${nl ? btn(i ? `Night ${['one', 'two', 'three'][i]}: ${nl.name}` : 'Start the story', 'story:' + ['intro', 'two', 'three'][i], { k: 'learnplay', cls: s ? 'big' : 'main big' }) : ''}${btn('Pick a fight', 'practice', { cls: s || nl ? 'big' : 'main big' })}${btn('Play a person', 'online', { cls: 'big' })}${btn('Build a deck', 'build', { cls: 'big' })}${btn('How to play', 'help', { cls: 'big' })}${nl && !i ? '' : btn('Watch the story again', 'story:intro', { cls: 'big' })}</div></div>
+    <div class="gang" aria-hidden="true">${['vesper', 'wick', 'sorrel'].map((k) => `<span>${person(k, k === 'sorrel' ? 'glad' : 'calm')}</span>`).join('')}</div>${credit}</div>`; },
+  practice: () => `<div class="set"><h1>Pick a fight</h1><p>There’s a Keeper on every corner tonight. They play fast, they aren’t very sly, and they can’t see your hand.</p>${deckPick()}
+    <fieldset class="dp"><legend>Who’s it going to be?</legend>${STARTERS.map((d) => btn(`<span class="mug">${person(WHO[d.id], 'calm', true)}</span><span><b>${CAST[WHO[d.id]].name}</b><small>${esc(CAST[WHO[d.id]].job[0].toUpperCase() + CAST[WHO[d.id]].job.slice(1))}. ${and(d.deck.home)}.</small></span>`, 'rdeck:' + d.id, { on: st.rdeck === d.id, cls: 'dk' })).join('')}${btn('<span><b>Whoever’s out there</b><small>Any two schools, any cards</small></span>', 'rdeck:any', { on: st.rdeck === 'any', cls: 'dk' })}</fieldset>
     <div class="bb">${btn('Flip for who goes first', 'startbot', { cls: 'main big' })}${btn('Back', 'home', { cls: 'big' })}</div></div>`,
-  online: () => { const t = st.table; return `<div class="set"><h1>Play a person</h1>${t === undefined ? '<p>Checking the line…</p>' : t === null ? `<p>This page can’t carry a game between two people from where you’ve opened it. You can still play the practice rival.</p>${btn('Play the practice rival', 'practice', { cls: 'main' })}` : `
-    <p>You both need to be here at the same time. A game runs about six days, with three rituals each a day.${t.kind === 'claude' ? ' They need this page shared with them, and permission to change it.' : t.kind === 'peer' ? ' Your two browsers connect straight to each other, which can show each of you the other’s internet address, so play with people you know.' : ''}</p>${nameField()}${deckPick()}
+  online: () => { const t = st.table; return `<div class="set"><h1>Play a person</h1>${t === undefined ? '<p>Checking the line…</p>' : t === null ? `<p>This page can’t carry a game between two people from where you’ve opened it. You can still pick a fight with a Keeper the game runs.</p>${btn('Pick a fight', 'practice', { cls: 'main' })}` : `
+    <p>Two Keepers, one city. You both need to be here at the same time, and a game runs about six days, with three rituals each a day.${t.kind === 'claude' ? ' They need this page shared with them, and permission to change it.' : t.kind === 'peer' ? ' Your two browsers connect straight to each other, which can show each of you the other’s internet address, so play with people you know.' : ''}</p>${nameField()}${deckPick()}
     <div class="two"><section><h2>Start a game</h2><p>You get a code to send them. They call the coin.</p>${btn('Get a code', 'host', { cls: 'main', off: !!st.busy })}</section>
     <section><h2>Join one</h2><label class="fl">The code they sent<input id="code" maxlength="60" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(st.code)}"></label><p>Call the coin:</p><div class="bb">${btn('Heads', 'call:heads', { on: st.call === 'heads' })}${btn('Tails', 'call:tails', { on: st.call === 'tails' })}</div>${btn('Sit down', 'join', { cls: 'main', off: !!st.busy })}</section></div>`}
     ${st.busy ? `<p>${esc(st.busy)}</p>` : ''}${st.note ? `<p class="warn">${esc(st.note)}</p>` : ''}${btn('Back', 'home')}</div>`; },
@@ -308,18 +321,24 @@ function buildView() {
   const tabs = ['All', 'In your deck', ...Object.keys(SCHOOLS), 'Generic', 'Haunts'];
   const list = Object.keys(C).filter((n) => (C[n].t === 'haunt' ? ['All', 'In your deck', 'Haunts'].includes(st.filter) && (st.filter !== 'In your deck' || count(n)) : st.filter === 'All' || (st.filter === 'In your deck' ? count(n) : (C[n].school || 'Generic') === st.filter)));
   const groups = [['familiar', 'Familiars'], ['rune', 'Summoning runes'], ['hex', 'Hexes'], ['charm', 'Charms'], ['ward', 'Wards'], ['haunt', 'Haunts. Pick 5, and each game deals you 3']];
-  return `<div class="build"><header><h1 class="vh">Build a deck</h1><label class="fl">Deck name<input id="dname" maxlength="30" value="${esc(e.name)}"></label><p class="cnt"><b class="${d.familiars.length === 12 ? 'ok' : ''}">${d.familiars.length} of 12 familiars</b><b class="${d.spells.length === 40 ? 'ok' : ''}">${d.spells.length} of 40 spells</b><b class="${d.haunts.length === 5 ? 'ok' : ''}">${d.haunts.length} of 5 haunts</b></p><div class="bb">${btn('Save', 'savedeck', { cls: 'main' })}${st.mine.some((x) => x.id === e.id) ? btn('Delete', 'deldeck') : ''}${btn('Back', 'home')}</div></header>
+  return `<div class="build"><header><h1 class="vh">Build a deck</h1><label class="fl">Deck name<input id="dname" maxlength="30" value="${esc(e.name)}"></label><p class="cnt"><b class="${d.familiars.length === 12 ? 'ok' : ''}">${d.familiars.length} of 12 familiars</b><b class="${d.spells.length === 40 ? 'ok' : ''}">${d.spells.length} of 40 spells</b><b class="${d.haunts.length === 5 ? 'ok' : ''}">${d.haunts.length} of 5 haunts</b></p><div class="bb">${btn('Save', 'savedeck', { cls: 'main' })}${st.mine.some((x) => x.id === e.id) ? btn('Delete', 'deldeck') : ''}${btn('Back', 'leavedeck')}</div></header>
     <p class="msg">${bad.length ? esc(bad[0]) : 'It’s ready to play.'}${st.note ? ' ' + esc(st.note) : ''}</p>
-    <fieldset class="homes2"><legend>Pick two home schools. Cards from any other school cost 1 more for each of its symbols.</legend>${Object.keys(SCHOOLS).map((s) => btn(`${ic(s)}<span><b>${s}</b><small>${ABOUT[s]}</small></span>`, 'homes:' + s, { on: d.home.includes(s), cls: 'sc' })).join('')}</fieldset>
-    <div class="bb start">${btn('Fill it from your home schools', 'fill', { off: d.home.length !== 2 })}${btn('Empty it', 'empty')}</div>
-    <nav class="tabs" aria-label="Which cards to show" data-scroll="tabs">${tabs.map((t) => btn(t, 'filter:' + t, { on: st.filter === t })).join('')}</nav>
+    <fieldset class="homes2"><legend>Home schools: pick two, one or none. You can use cards from any school, but the ones away from home cost 1 more for each of their symbols.</legend>${Object.keys(SCHOOLS).map((s) => btn(`${ic(s)}<span><b>${s}</b><small>${ABOUT[s]}</small></span>`, 'homes:' + s, { on: d.home.includes(s), cls: 'sc' })).join('')}</fieldset>
+    <div class="bb start">${btn(d.home.length ? `Fill it from ${and(d.home)}` : 'Fill it with generic cards', 'fill')}${btn('Empty it', 'empty')}</div>
+    <div class="stick"><p class="cnt phone" aria-hidden="true"><b class="${d.familiars.length === 12 ? 'ok' : ''}">Familiars ${d.familiars.length}/12</b><b class="${d.spells.length === 40 ? 'ok' : ''}">Spells ${d.spells.length}/40</b><b class="${d.haunts.length === 5 ? 'ok' : ''}">Haunts ${d.haunts.length}/5</b></p>
+    <nav class="tabs" aria-label="Which cards to show" data-scroll="tabs">${tabs.map((t) => btn(t, 'filter:' + t, { on: st.filter === t })).join('')}</nav></div>
     ${groups.map(([t, title]) => { const l = list.filter((n) => C[n].t === t); return l.length ? `<h2>${title}</h2><div class="lib">${l.map((n) => { const k = count(n), c = C[n], off = c.school && !d.home.includes(c.school); return `<div class="lc ${k ? 'has' : ''}" style="--f:${tone(n)}" data-card="${esc(n)}">${ic(n)}<div><b>${esc(n)}</b><small>${typeLine(c)}${t === 'rune' || t === 'haunt' ? '' : `. ${costWord(c)} ${c.cost + (off ? c.marks : 0)}`}${c.power !== undefined ? `. Power ${powText(c)}` : ''}</small><p>${textOf(n)}</p></div><span class="ct">${btn('−', 'less:' + n, { off: !k })}<b data-m="n:${esc(n)}" data-n="${k}" aria-label="${k} in the deck">${k}</b>${btn('+', 'more:' + n, { off: k >= max(n) })}</span></div>`; }).join('')}</div>` : ''; }).join('')}</div>`;
 }
+// Who you're up against in practice goes by the deck they bring.
+const WHO = { s1: 'wick', s2: 'sorrel', s3: 'marlo', s4: 'lull', s5: 'stencil', s6: 'dot', s7: 'abbot', s8: 'pell' };
+const keeper = (deck) => WHO[STARTERS.find((d) => d.deck.familiars.join() === deck.familiars.join())?.id] || keeperOf(deck.home[0]) || 'wick';
+const foe = () => keeper(st.bot.m.deck);
+const quote = (k, t, mood = 'calm') => `<div class="quote" style="--s:${SCHOOLS[CAST[k].school][0]};--l:${SCHOOLS[CAST[k].school][1]}"><span class="mug">${person(k, mood, true)}</span><p><b>${CAST[k].name}</b><span>${t}</span></p></div>`;
 function overSheet() {
-  if (st.kind === 'lesson') { const m = st.match, k = m.n + 1, nx = LESSONS[k]; return `<div class="over"><h1>${nx ? 'Nicely done' : 'You win'}</h1><p>${esc(m.L.done)}</p><div class="bb">${nx ? btn(`Lesson ${k + 1}: ${nx.name}`, 'lesson:' + k, { cls: 'main big' }) + btn('Play the practice rival', 'practice', { cls: 'big' }) : btn('Play the practice rival', 'practice', { cls: 'main big' })}${btn('Take back your last move', 'undo', { cls: 'big' })}${btn(`Read the ${{ fundamental: 'fundamentals', basic: 'basics', advanced: 'advanced rules' }[m.L.id]}`, 'read:' + m.L.id, { cls: 'big' })}${btn('Back to the start', 'home', { cls: 'big' })}</div></div>`; }
+  if (st.kind === 'lesson') { const m = st.match, k = m.n + 1, nx = LESSONS[k]; return `<div class="over"><h1>${nx ? 'Nicely done' : 'You win'}</h1>${quote(m.L.by, esc(m.L.done), 'glad')}<div class="bb">${btn(nx ? `Night ${k === 1 ? 'two' : 'three'}: ${nx.name}` : 'See how it ends', 'story:' + (nx ? ['', 'two', 'three'][k] : 'end'), { k: 'nextnight', cls: 'main big' })}${btn('Pick a fight', 'practice', { cls: 'big' })}${btn('Take back your last move', 'undo', { cls: 'big' })}${btn(`Read the ${{ fundamental: 'fundamentals', basic: 'basics', advanced: 'advanced rules' }[m.L.id]}`, 'read:' + m.L.id, { cls: 'big' })}${btn('Back to the start', 'home', { cls: 'big' })}</div></div>`; }
   const m = st.match, S = m.g.S, won = S.win === m.seat, rv = S.p[1 - m.seat].name;
-  const how = { track: won ? 'You pulled the tracker all the way to your end.' : `${rv} pulled the tracker all the way to their end.`, prize: won ? `${rv} had to take a prize card and had none left.` : 'You had to take a prize card and had none left.', concede: won ? `${rv} left the table.` : 'You left the table.' }[S.how];
-  return `<div class="over"><h1>${won ? 'You win' : `${esc(rv)} wins`}</h1><p>${esc(how)}</p><p class="dim">Day ${S.day}. ${st.kind === 'bot' ? '' : m.checked === null ? 'Waiting for their deck so we can check it.' : m.checked === '' ? 'Both decks opened and checked. Every card was real.' : `Their deck didn’t check out. ${esc(m.checked)}`}</p><div class="bb">${st.kind === 'bot' ? btn('Play again', 'again', { cls: 'main big' }) + (st.undo.length ? btn('Take back your last move', 'undo', { cls: 'big' }) : '') : btn('Another game', 'online', { cls: 'main big' })}${btn('Look at the table', 'close', { cls: 'big' })}${btn('Back to the start', 'home', { cls: 'big' })}</div></div>`;
+  const how = { track: won ? 'You pulled the tracker all the way to your end. The city’s yours.' : `${rv} pulled the tracker all the way to their end. The city’s theirs.`, prize: won ? `${rv} ran out of excuses, and their grudge came down.` : 'You ran out of excuses, and your grudge came down.', concede: won ? `${rv} left the table.` : 'You left the table.' }[S.how];
+  return `<div class="over"><h1>${won ? 'You win' : `${esc(rv)} wins`}</h1><p>${esc(how)}</p>${st.kind === 'bot' ? quote(foe(), esc(CAST[foe()][won ? 'lose' : 'win']), won ? 'cross' : 'glad') : ''}<p class="dim">Day ${S.day}. ${st.kind === 'bot' ? '' : m.checked === null ? 'Waiting for their deck so we can check it.' : m.checked === '' ? 'Both decks opened and checked. Every card was real.' : `Their deck didn’t check out. ${esc(m.checked)}`}</p><div class="bb">${st.kind === 'bot' ? btn('Play again', 'again', { cls: 'main big' }) + (st.undo.length ? btn('Take back your last move', 'undo', { cls: 'big' }) : '') : btn('Another game', 'online', { cls: 'main big' })}${btn('Look at the table', 'close', { cls: 'big' })}${btn('Back to the start', 'home', { cls: 'big' })}</div></div>`;
 }
 
 // ---------- drawing
@@ -337,7 +356,7 @@ function draw() {
   if ((st.kind === 'lesson' ? m?.done : m?.over) && st.view === 'table' && !st.over) { st.over = true; setTimeout(() => st.over && open(overSheet, 'over'), motion.off || st.kind === 'lesson' ? 700 : 2600); }
   else if (sheet.dataset.kind === 'over' && !sheet.hidden) sheet.firstElementChild.innerHTML = overSheet();
   paintPeek(); after(app, was, { S: st.view === 'table' ? m?.g?.S : null, me: m?.seat, d: m?.g?.d, quiet: st.kind === 'lesson' });
-  document.documentElement.classList.toggle('fixed', st.view === 'table'); if (st.kind === 'lesson') point();
+  document.documentElement.classList.toggle('fixed', ['table', 'story'].includes(st.view)); if (st.kind === 'lesson') point();
 }
 // In a lesson, light up what to tap.
 function point() {
@@ -407,6 +426,7 @@ addEventListener('keydown', (e) => {
   e.preventDefault(); if (performance.now() - (st.at || 0) < 350) return; ($('.do [data-k=pass]') || $('.do .b.main:not([aria-disabled=true])'))?.click();
 });
 addEventListener('keydown', (e) => { if (/^[uz]$/i.test(e.key) && !e.repeat && !e.altKey && (/u/i.test(e.key) ? !e.ctrlKey && !e.metaKey : e.ctrlKey || e.metaKey) && st.view === 'table' && sheet.hidden) { e.preventDefault(); undo(); } });
+addEventListener('keydown', (e) => { if (st.view !== 'story' || e.repeat || e.target.closest?.('button')) return; if ([' ', 'Enter', 'ArrowRight'].includes(e.key) && $('.vn [data-k=say]')) { e.preventDefault(); act.say(); } if (e.key === 'ArrowLeft') act.unsay(); });
 addEventListener('keydown', (e) => { if (e.key === 'Tab') st.keyed = true; }); addEventListener('pointerdown', () => { st.keyed = false; });
 addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (!sheet.hidden) shut(); else if (st.view === 'table' && st.u.mode) act.back(); });
 
@@ -425,6 +445,7 @@ async function flip() {
   if (st.match !== m || !$('.coin')) { holding = false; return; }
   const who = m.seat === 1 ? 'You' : m.rival.name;
   $('#ct').textContent = m.coin === 'heads' ? 'Heads' : 'Tails';
+  if (st.kind === 'bot') $('.stage').insertAdjacentHTML('beforebegin', quote(foe(), ...(CAST[foe()].school === store.get('saw', '') ? ['So you’re the one who saw me on that tape.', 'cross'] : [CAST[foe()].open, 'calm'])));
   $('#cs').textContent = `${who} called ${m.call}. ${mine ? 'You go first.' : `${m.rival.name} goes first.`}`;
   $('.stage').classList.add('done'); $('#cb').innerHTML = btn('Take your seat', 'sit', { cls: 'main big' }); $('#cb button').focus();
 }
@@ -450,7 +471,7 @@ const pace = (m) => { const d = m.g.d; return d.k === 'pick' ? 700 : d.k === 'ac
 function startBot(call, s) {
   clear(); st.kind = 'bot'; st.undo = s?.undo || []; const [a, b] = pair(), names = Object.keys(SCHOOLS), any = () => { const x = names.slice().sort(() => Math.random() - 0.5); return mixed(x[0], x[1], (n) => Math.floor(Math.random() * n)); };
   const deck = s ? s.bot.deck : st.rdeck === 'any' ? any() : (STARTERS.find((d) => d.id === st.rdeck) || STARTERS[1]).deck;
-  st.bot = practice(a, { name: 'Rival', deck, saved: s?.bot, ready, wait: pace });
+  st.bot = practice(a, { name: CAST[keeper(deck)].name, deck, saved: s?.bot, ready, wait: pace });
   st.match = new Match({ seat: 1, name: 'You', deck: deckNow().deck, call, pipe: b, saved: s?.me, change: () => queueMicrotask(changed) });
 }
 function startLesson(n) {
@@ -480,6 +501,11 @@ const mode = (m, o = {}) => { st.u = { mode: m, v: [], fs: [], pay: [], pip: 0, 
 const act = {
   home() { shut(); clear(); st.view = 'home'; draw(); newer(); },
   lesson(n) { startLesson(Number(n)); },
+  story(id) { shut(); clear(); st.story = { id, i: 0 }; st.view = 'story'; draw(); $('.vn [data-k=say]')?.focus({ preventScroll: true }); },
+  say() { if (Date.now() - (st.nextAt || 0) < 250) return; st.nextAt = Date.now(); if (st.story.i + 1 >= SCENES[st.story.id].lines.length) return act.skip(); st.story.i++; draw(); $('.vn [data-k=say]')?.focus({ preventScroll: true }); },
+  unsay() { if (st.story.i) { st.story.i--; draw(); } },
+  saw(s) { store.set('saw', s); const d = STARTERS.find((x) => keeper(x.deck) === keeperOf(s)); if (d) act.rdeck(d.id); st.nextAt = 0; act.say(); },
+  skip() { const t = SCENES[st.story.id].then; if (t === 'home' || (st.story.id === 'intro' && taught().length)) act.home(); else startLesson(t); },
   next() { if (Date.now() - (st.nextAt || 0) < 350) return; st.nextAt = Date.now(); st.match.next(); },   // a double click shouldn't skip a page
   read(id) { shut(); clear(); st.level = id; st.view = 'learn'; draw(); scrollTo(0, 0); },
   practice() { shut(); clear(); st.rdeck = st.rdeck || store.get('rdeck', 's2'); goodDeck(); st.view = 'practice'; draw(); },
@@ -526,7 +552,7 @@ const act = {
   circle(k) { mode('use', { i: st.match.g.S.p[st.match.seat].circ.findIndex((c) => c.k === k && c.up) }); draw(); },
   summon(id) {
     const S = st.match.g.S, p = st.match.seat, u = st.u, free = freeHaunts(S, p); u.f = Number(id);
-    if (!free.length) { u.f = undefined; st.note = 'Your haunts are full. Send somebody to the arena first.'; } else { st.note = ''; if (free.length === 1) u.at = free[0]; } draw();
+    if (!free.length) { u.f = undefined; st.note = 'Your haunts are full. Send somebody to the street first.'; } else { st.note = ''; if (free.length === 1) u.at = free[0]; } draw();
   },
   haunt(i) {
     const u = st.u, h = phase(), at = Number(i);
@@ -573,15 +599,18 @@ const act = {
     if (h === 'cast') return send({ do: 'hex', c: u.c, pay: u.pay, pip: u.pip }); if (h === 'flip') return send({ do: 'ward', h: u.h, pay: u.pay, pip: u.pip });
   },
   // ----- the deck builder
-  build() { const d = deckNow(), own = st.mine.includes(d); st.edit = JSON.parse(JSON.stringify(own ? d : { id: 'd' + secret().slice(0, 8), name: 'My deck', deck: d.deck })); st.note = ''; st.filter = 'In your deck'; st.view = 'build'; draw(); scrollTo(0, 0); },
+  build() { const d = deckNow(), own = st.mine.includes(d); st.edit = JSON.parse(JSON.stringify(own ? d : { id: 'd' + secret().slice(0, 8), name: 'My deck', deck: d.deck })); st.kept = JSON.stringify(st.edit); st.note = ''; st.filter = 'In your deck'; st.view = 'build'; draw(); scrollTo(0, 0); },
   homes(s) { const d = st.edit.deck; d.home = d.home.includes(s) ? d.home.filter((x) => x !== s) : [...d.home, s].slice(-2); draw(); },
-  fill() { const e = st.edit; if (e.deck.home.length === 2) e.deck = { ...starter(...e.deck.home, 'A'), haunts: e.deck.haunts }; draw(); },
+  fill() { const e = st.edit; e.deck = { ...starter(e.deck.home[0], e.deck.home[1], 'A'), haunts: e.deck.haunts }; draw(); },
   empty() { st.edit.deck.spells = []; st.edit.deck.familiars = []; st.filter = 'All'; draw(); },
-  filter(f) { st.filter = f; draw(); },
+  filter(f) { st.filter = f; draw(); const e = $('.stick'), y = e.nextElementSibling ? e.offsetTop : 0; if (scrollY > y) scrollTo(0, y); },
+  leavedeck() { if (JSON.stringify(st.edit) === st.kept) return act.home(); open(() => `<h2>Leave without saving?</h2><p>You’ve changed this deck since you last saved it.</p><div class="bb">${btn('Save it', 'savego', { cls: 'main' })}${btn('Keep working on it', 'close')}${btn('Leave it', 'home')}</div>`, 'leave'); },
+  savego() { act.savedeck(); act.home(); },
   more(n) { const d = st.edit.deck; ({ familiar: d.familiars, haunt: d.haunts }[C[n].t] || d.spells).push(n); st.note = ''; draw(); },
   less(n) { const d = st.edit.deck, l = { familiar: d.familiars, haunt: d.haunts }[C[n].t] || d.spells; l.splice(l.lastIndexOf(n), 1); st.note = ''; draw(); },
-  savedeck() { const e = st.edit; e.name = e.name.trim() || 'My deck'; st.mine = [...st.mine.filter((x) => x.id !== e.id), JSON.parse(JSON.stringify(e))]; store.set('decks', st.mine); if (!deckProblems(e.deck).length) act.deck(e.id); st.note = 'Saved in this browser.'; draw(); },
-  deldeck() { st.mine = st.mine.filter((x) => x.id !== st.edit.id); store.set('decks', st.mine); act.home(); },
+  savedeck() { const e = st.edit; e.name = e.name.trim() || 'My deck'; st.mine = [...st.mine.filter((x) => x.id !== e.id), JSON.parse(JSON.stringify(e))]; store.set('decks', st.mine); if (!deckProblems(e.deck).length) act.deck(e.id); st.kept = JSON.stringify(e); st.note = 'Saved in this browser.'; draw(); },
+  deldeck() { open(() => `<h2>Delete ${esc(st.edit.name)}?</h2><p>There’s no getting it back.</p><div class="bb">${btn('Keep it', 'close', { cls: 'main' })}${btn('Delete it', 'reallydel')}</div>`, 'leave'); },
+  reallydel() { shut(); st.mine = st.mine.filter((x) => x.id !== st.edit.id); store.set('decks', st.mine); act.home(); },
 };
 async function seat(n) {
   st.key = secret(); let bad; try { bad = await st.table.claim(st.code, n, st.key); } catch { bad = 'This page can’t save moves for you. If it’s shared with you, ask the owner for editing access.'; }
@@ -624,6 +653,7 @@ function boot(d = {}) {
   if (hotSave && ['table', 'coin', 'waiting'].includes(d.view)) return resume();
   if (d.view === 'build' && d.edit) { st.edit = { ...d.edit, deck: withHaunts(d.edit.deck) }; st.view = 'build'; return draw(); }
   if (location.hash === '#learn') return startLesson(0);
+  if (location.hash === '#story') return act.story('intro');
   if (location.hash === '#how-to-play') { st.view = 'learn'; return draw(); }
   if (j) { st.code = j[1].toLowerCase(); return store.get('match', null)?.code === st.code ? resume() : act.online(); }
   draw();

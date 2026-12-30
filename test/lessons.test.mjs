@@ -9,7 +9,7 @@ LESSONS.forEach((L, n) => test(`lesson ${n + 1} plays to the end, and the coach 
     assert.ok(k < 200); assert.equal(m.stuck, null); const s = m.say; for (const q in score) if (s.includes(q)) { heard.add(q); assert.deepEqual([total(m.g.S, 0), total(m.g.S, 1)], score[q], q); }
     if (m.talking) { if (m.step.rival) assert.equal(m.g.d.who, 1, s); m.next(); } else { assert.equal(m.g.d.who, 0, s); assert.ok(m.keys.length, s); assert.equal(m.play(m.step.a(m.x)), null, s); }
   }
-  const S = m.g.S; if (n === 0) { assert.equal(S.track, 1); assert.equal(S.p[1].prize.length, 5); } if (n === 1) { assert.ok(!S.f.some((f) => f.n === 'The Landlord')); assert.equal(S.day, 4); assert.equal(S.p[1].prize.length, 4); assert.ok(S.log.some((l) => /Payphone: \{P\} drew/.test(l.t))); } if (n === 2) { assert.equal(S.win, 0); assert.equal(S.how, 'track'); }
+  const S = m.g.S; if (n === 0) { assert.equal(S.track, 1); assert.equal(S.p[1].prize.length, 5); } if (n === 1) { assert.ok(!S.f.some((f) => f.n === 'The Landlord')); assert.equal(S.day, 4); assert.equal(S.p[1].prize.length, 3); assert.equal(S.track, 2); assert.ok(S.log.some((l) => /Payphone: \{P\} drew/.test(l.t))); } if (n === 2) { assert.equal(S.win, 0); assert.equal(S.how, 'track'); }
   assert.ok(heard.size > 0);
 }));
 test('there’s a lesson for each level', () => assert.deepEqual(LESSONS.map((l) => l.id), LEVELS.map((l) => l.id)));
@@ -23,3 +23,16 @@ LESSONS.forEach((L, n) => test(`undo in lesson ${n + 1} goes back to just before
   }
   assert.ok(undone > 0); m.undo(); assert.ok(!m.done);
 }));
+
+import { SCENES, frame } from '../docs/story.js'; import { CAST, PLACES, person } from '../docs/cast.js'; import { SCHOOLS, CARDS } from '../docs/cards.js';
+test('every line of the story can be shown, whichever school you saw', () => {
+  for (const id in SCENES) for (const saw of Object.keys(SCHOOLS)) SCENES[id].lines.forEach((_, i) => { const f = frame(id, i, saw); assert.ok(f.t && !/undefined|\u2014/.test(f.t)); assert.ok(PLACES[f.at](saw)); if (f.who) { assert.ok(CAST[f.who]); assert.ok(f.at === 'tape' || f.on.includes(f.who), id + ' ' + i); } if (f.sprite) assert.ok(CARDS[f.sprite]); f.on.forEach((k) => assert.ok(person(k, f.mood))); });
+  assert.deepEqual(Object.values(CAST).map((c) => c.school).sort(), Object.keys(SCHOOLS).sort());
+});
+test('the lessons pass the talking around, and Sorrel only speaks on their own moves', () => LESSONS.forEach((L) => { assert.ok(CAST[L.by]); L.steps.forEach((s) => { if (s.who) assert.ok(CAST[s.who]); if (s.who === 'sorrel') assert.ok(s.rival); }); }));
+import { starter } from '../docs/decks.js'; import { deckProblems, Game } from '../docs/engine.js'; import { botMove } from '../docs/bot.js';
+test('a deck can have two home schools, one or none', () => {
+  const all = [[], ...Object.keys(SCHOOLS).map((s) => [s]), ['Naming', 'Signwork']]; for (const h of all) { const d = starter(h[0], h[1]); assert.deepEqual(d.home, h); assert.deepEqual(deckProblems(d), []); }
+  assert.ok([...starter().spells, ...starter().familiars].every((n) => !CARDS[n].school)); assert.ok(deckProblems({ ...starter(), home: ['Naming', 'Signwork', 'Kindling'] }).length);
+  const g = new Game({ seed: 'none', first: 0, players: [[], ['Hoarding']].map((h, i) => ({ name: 'p' + i, home: h, deck: starter(h[0], h[1]), secret: 's' + i })) }); for (let n = 0; g.S.win === null; n++) { assert.ok(n < 6000); assert.ok(!g.submit(botMove(g))?.error); }
+});
