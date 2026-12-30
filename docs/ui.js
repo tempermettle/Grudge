@@ -610,7 +610,7 @@ addEventListener('pointerup', (e) => {
   if (to && ['ward', 'charm'].includes(phase())) to.click();
   if (['chalk', 'cast'].includes(phase()) && !q('.do [data-k^="pay:"]')) q('.do [data-k=go]:not([aria-disabled=true])')?.click();
 });
-addEventListener('pointercancel', () => { drag?.e?.remove(); drag = null; draw(); });
+addEventListener('pointercancel', () => { if (!drag) return; const e = drag.e; drag = null; if (e) { e.remove(); draw(); } });      // the browser sends this whenever a finger starts to scroll, so don't redraw unless a card was being dragged
 addEventListener('click', (e) => { if (performance.now() - dropped < 60) { e.stopPropagation(); e.preventDefault(); } }, true);
 
 // A new version of the page reloads it. This carries the game and any half-built deck across.
