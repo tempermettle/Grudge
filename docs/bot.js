@@ -98,8 +98,10 @@ export function botMove(g, rnd = Math.random) {
     if (!cl.shut[p]) for (const id of me.hand) if (card(S, id).t === 'hex') add(id, { do: 'hex', c: id });
     if (def) me.wards.forEach((id, h) => { if (id !== null) add(id, { do: 'ward', h }); });
     const ok = o.filter((x) => x.v >= need); if (ok.length) return top(ok, (x) => -x.c).a;
+    // a ward somebody looked at is no secret: don't spend cards on a clash it would turn
+    const trap = def ? 0 : Math.max(0, ...rv.wards.map((w, h) => (w !== null && rv.wseen[h] && cost(S, 1 - p, nm(w)) <= rv.gr.length + rv.pips ? spellPower(S, 1 - p, nm(w), 0, h) : 0)));
     const reach = o.map((x) => x.v).sort((a, b) => b - a).slice(0, 3).reduce((a, b) => a + b, 0);
-    return reach >= need ? top(o, (x) => x.v - x.c).a : { do: 'pass' };
+    return reach >= need + trap ? top(o, (x) => x.v - x.c).a : { do: 'pass' };
   }
 
   function worth(s) {

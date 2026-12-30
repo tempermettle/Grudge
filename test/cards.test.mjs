@@ -29,6 +29,14 @@ const pw = (S, f, side = [f], d = null) => power(S, f, side, d).n;
 const is = assert.equal;
 const T = {
   // ----- familiars
+  'Moss’s Dog'() {
+    const t = table(), dog = t.put(0, 'Moss’s Dog'); t.ward(1, 'The Small Print', 0); t.ward(1, 'Tripwire', 2); const id = t.r[1].wards[2]; let shown;
+    t.clash([dog], [], { 'Moss’s Dog': (d) => { if (d.type === 'theirhaunt') { assert.deepEqual(d.from, [0, 2]); return [2]; } if (d.type === 'look') { shown = d.from; return []; } return d.from; } });
+    assert.deepEqual(shown, [id]); is(t.r[1].wards[2], id); is(t.S.pub[id], true); is(t.S.pub[t.r[1].wards[0]], false); assert.deepEqual(t.r[1].wseen, [false, false, true]);
+    const n = table(), d = n.put(0, 'Moss’s Dog'); n.clash([d]); is(n.g.d.k, 'act');                                  // no wards, no question
+    const o = table(), m = o.put(0, 'Moose'); o.put(0, 'Moss’s Dog'); o.ward(1, 'Tripwire'); o.clash([m]); is(o.S.pub[o.r[1].wards[0]], false); },      // only when the dog attacks
+  'Mailbox'() { const [a, b] = ['Mailbox', 'Pigeon'].map((n) => { const t = table(), f = t.put(0, n); t.bodies(0, 6, 'hand'); t.day(); assert.ok(!t.S.f.includes(f)); return t.r[0].hand.length; }); is(a, b + 1);      // with a full hand it's one more
+    const t = table(), f = t.put(0, 'Mailbox'), x = t.put(1, 'Pigeon'); t.clash([f], [x]); const h = t.r[0].hand.length; t.hex(1, 'You Can Leave Now'); assert.ok(!t.S.f.includes(f)); is(t.r[0].hand.length, h + 1); },
   'Porch Moth'() { const t = table(), m = t.put(0, 'Porch Moth'); is(pw(t.S, m), 2); for (let i = 0; i < 4; i++) t.put(i % 2, 'Pigeon', 'a', { tok: 1 }); is(pw(t.S, m), 5); },
   'Space Heater'() { const t = table(), h = t.put(0, 'Space Heater'); is(pw(t.S, h), 3); is(pw(t.S, h, [h], false), 5); t.clash([h]); is(total(t.S, 0), 5); },
   'Fire Inspector'() { const t = table(), a = t.put(0, 'Fire Inspector'), b = t.put(1, 'Pigeon'); t.clash([a]); is(b.tok, -1); },
@@ -180,7 +188,9 @@ const T = {
   'Do Not Enter'() { const t = table(), a = t.put(0, 'Moose'); t.clash([a]); is(t.flip('Do Not Enter'), 4); },
 };
 for (const n of NEW) test(n, () => { assert.ok(T[n], 'nobody has checked ' + n); T[n](); });
-for (const n in T) if (!NEW.includes(n)) test('gone: ' + n, () => assert.fail(n + ' isn’t a card any more'));
+const CHANGED = ['Moss’s Dog', 'Mailbox'];                   // from the first hundred, with a line added later
+for (const n of CHANGED) test(n, () => T[n]());
+for (const n in T) if (!NEW.includes(n) && !CHANGED.includes(n)) test('gone: ' + n, () => assert.fail(n + ' isn’t a card any more'));
 for (const h of HAUNTS.slice(5)) test(h, () => {
   const t = table(); t.r[0].haunts[0] = h; const f = t.put(0, 'Moose', 0, { bind: ['pip', 'pip'] }), b = t.put(1, 'Pigeon', 'a', { bind: ['pip', 'pip'] }); t.bodies(0, 3, 'disc'); const n = t.r[0].pips; t.day({ [h]: (d) => d.from.slice(0, d.max) });
   assert.ok({ 'The All-Night Diner': () => t.r[0].pips === n + 1, 'The Rooftop': () => f.at === 'a', 'The Lost and Found': () => t.r[0].gr.length === 2, 'The Drained Pool': () => b.tok === -1, 'The Tattoo Parlour': () => f.bind.length === 2 }[h]());

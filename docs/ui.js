@@ -98,20 +98,20 @@ function unit(f, small) {
     <span class="tags">${f.tok ? `<em class="${f.tok > 0 ? 'spark' : 'damp'}">${f.tok > 0 ? 'Riled' : 'Shaken'}</em>` : ''}${f.charm !== null ? `<em class="charm">${esc(f.charmName)}</em>` : ''}</span></button>`;
 }
 function haunt(p, i) {
-  const m = st.match, S = m.g.S, q = S.p[p], f = atHaunt(S, p, i), w = q.wards[i], mine = p === m.seat, h = phase(), d = m.g.d, n = q.haunts[i];
+  const m = st.match, S = m.g.S, q = S.p[p], f = atHaunt(S, p, i), w = q.wards[i], mine = p === m.seat, h = phase(), d = m.g.d, n = q.haunts[i], seen = mine || q.wseen[i];
   const can = (h === 'pick' && d.type === (mine ? 'myhaunt' : 'theirhaunt') && d.from.includes(i)) || (mine && h === 'ward' && st.u.c !== undefined && w === null) || (mine && h === 'use' && st.u.f !== undefined && st.u.at === undefined && !f);
   const flip = mine && w !== null && h === 'act' && S.clash?.by !== p && canFlip(w);
   return `<div class="haunt ${can ? 'lit' : ''}">${f ? unit(f, true) : can ? '' : `<span class="empty">${ic(n)}</span>`}
     ${can ? `<button class="here" data-a="haunt:${i}" data-k="h${i}">Here</button>` : ''}
     <div class="hn" data-card="${esc(n)}" tabindex="0"><b>${esc(n.replace(/^The /, ''))}</b><small>${esc(C[n].text)}</small></div>
-    ${w === null ? '' : flip ? `<button data-m="w:${p}:${i}" class="wtag lit ${st.u.h === i ? 'on' : ''}" data-a="flip:${i}" data-k="w${i}" data-card="${esc(S.name[w])}">${esc(S.name[w])}</button>` : `<span data-m="w:${p}:${i}" class="wtag" ${mine ? `data-card="${esc(S.name[w])}" tabindex="0"` : ''}>${mine ? esc(S.name[w]) : 'A ward'}</span>`}</div>`;
+    ${w === null ? '' : flip ? `<button data-m="w:${p}:${i}" class="wtag lit ${st.u.h === i ? 'on' : ''}" data-a="flip:${i}" data-k="w${i}" data-card="${esc(S.name[w])}">${esc(S.name[w])}</button>` : `<span data-m="w:${p}:${i}" class="wtag" ${seen ? `data-card="${esc(S.name[w])}" tabindex="0"` : ''}>${seen ? esc(S.name[w]) : 'A ward'}</span>`}</div>`;
 }
 function circleRow(p) {
   const m = st.match, q = m.g.S.p[p], mine = p === m.seat, h = phase();
   return `<div class="circles">${KINDS.map((k) => {
     const l = q.circ.filter((c) => c.k === k), up = l.filter((c) => c.up).length, can = mine && up && (h === 'ritual' || (h === 'use' && st.u.i === undefined));
     const txt = !l.length ? 'None yet' : up === l.length ? (l.length > 1 ? `${l.length} ready` : 'Ready') : up ? `${up} of ${l.length} ready` : 'Used tonight';
-    return `<${can ? 'button' : 'div'} data-m="o:${p}:${k}" data-n="${l.length}" data-up="${up}" class="circle ${l.length ? '' : 'none'} ${l.length && !up ? 'used' : ''} ${can ? 'lit' : ''} ${l.length > 1 ? 'pair' : ''}" ${can ? `data-a="circle:${k}" data-k="c${k}"` : 'tabindex="0"'} data-card="${k} Rune">${ic(k + ' Rune')}<b>${k}</b><small>${txt}</small>${l.length > 1 ? '<em>Focused</em>' : ''}</${can ? 'button' : 'div'}>`;
+    return `<${can ? 'button' : 'div'} data-m="o:${p}:${k}" data-n="${l.length}" data-up="${up}" class="circle ${l.length ? '' : 'none'} ${l.length && !up ? 'used' : ''} ${can ? 'lit' : ''} ${l.length > 1 ? 'pair' : ''}" ${can ? `data-a="circle:${k}" data-k="c${k}"` : 'tabindex="0"'} data-card="${k} Rune">${ic(k + ' Rune')}<b>${k}</b><small>${txt}</small>${l.length > 1 ? '<em>Riled</em>' : ''}</${can ? 'button' : 'div'}>`;
   }).join('')}</div>`;
 }
 function stats(p) {

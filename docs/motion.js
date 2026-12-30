@@ -80,7 +80,7 @@ export function after(app, was, o) {                         // o = { S, me, d, 
     const flights = [], used = new Set();
     for (const [id, a] of had.z) {
       const b = now.z.get(id); if (a === b || (b && spotOf(a) === spotOf(b))) continue;
-      const p = S.owner[id], hidden = !known(S, o.me, id), plays = now.plays[p] > had.plays[p];
+      const p = S.owner[id], hidden = !known(S, o.me, id) || (p !== o.me && !!b?.startsWith('w:') && !S.p[p].wseen[Number(b.split(':')[2])]), plays = now.plays[p] > had.plays[p];
       const fromHand = a === 'c:' + id || a === `z:${p}:hand`;
       let kind = null, to = b;
       if (plays && !hidden && ((fromHand && (!b || b.endsWith(':disc')) && kit.type(S.name[id]) === 'hex') || a.startsWith('w:')) && !used.has('x' + p)) { kind = 'play'; to = `x:${p}:${now.plays[p] - 1}`; used.add('x' + p); }

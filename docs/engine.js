@@ -165,7 +165,7 @@ export class Game {
     const table = this.table = stream('table|' + o.seed);
     o.players.forEach((q, p) => {
       const haunts = shuffle((q.haunts || q.deck?.haunts || FIRST_HAUNTS).slice().sort(), table).slice(0, 3);
-      const me = { name: q.name, home: q.home, deck: [], hand: [], gr: [], disc: [], prize: [], circ: [], fdeck: [], haunts, wards: [null, null, null], wset: [0, 0, 0], pips: 0, rit: RITUALS, stop: 0, lost: false };
+      const me = { name: q.name, home: q.home, deck: [], hand: [], gr: [], disc: [], prize: [], circ: [], fdeck: [], haunts, wards: [null, null, null], wset: [0, 0, 0], wseen: [false, false, false], pips: 0, rit: RITUALS, stop: 0, lost: false };
       S.p.push(me);
       const known = q.deck ? q.deck.familiars.slice().sort() : Array(12).fill(null);
       me.fdeck = known.map((n) => this.mint(p, n));
@@ -267,11 +267,12 @@ export class Game {
       if (f.charmName === 'Wool Scarf') { q.hand.push(f.charm); this.say(o, '{P} took {their} Wool Scarf back.'); } else q.disc.push(f.charm);
       if (f.charmName === 'Price on Your Head') { this.draw(o, 2); this.say(o, 'Price on Your Head: {P} drew 2 cards.'); }
     }
+    if (f.n === 'Mailbox' && S.p[p].deck.length) { this.draw(p); this.say(p, 'Mailbox: {P} drew a card.'); }
     if (f.n === 'Last Witness') { const [x] = yield* this.pickFam(p, fams(S, p), f.n, 'Who do you bind with the top 2 cards of your deck?'); if (x) { yield* this.topBind(x); yield* this.topBind(x); } }
   }
   stand(f) { if (!f.up) { f.up = true; this.say(f.own, `${f.n} stood up.`); } }
   pip(p, why) { this.S.p[p].pips++; this.say(p, `${why}: {P} took a favour.`); }
-  setWard(p, id, i) { const q = this.S.p[p]; q.wards[i] = this.take(q.hand, id); q.wset[i] = this.S.day; this.say(p, `{P} set a ward on ${q.haunts[i]}.`); }
+  setWard(p, id, i) { const q = this.S.p[p]; q.wards[i] = this.take(q.hand, id); q.wset[i] = this.S.day; q.wseen[i] = false; this.say(p, `{P} set a ward on ${q.haunts[i]}.`); }
   pay(p, ids, pip, from, to) { const q = this.S.p[p]; q.pips -= pip; for (const id of ids) { this.take(q[from], id); this.show(id); q[to].push(id); } }
 
   // ---------- asking for choices
@@ -302,6 +303,11 @@ export class Game {
   *spoil(p, why) {                    // discard a rival's ward without looking first
     const S = this.S, r = S.p[1 - p], [i] = yield* this.pick(p, 'theirhaunt', setWards(S, 1 - p), why, 'Discard which of their wards?'); if (i === undefined) return;
     yield* this.ready(1 - p, why, 'Your rival discards one of your wards.'); const id = r.wards[i]; r.wards[i] = null; this.show(id); r.disc.push(id); this.say(p, `{P} discarded a ward. It was ${S.name[id]}.`);
+  }
+  *sniff(p, why) {                    // look at a rival's ward and leave it where it is
+    const S = this.S, r = S.p[1 - p], l = setWards(S, 1 - p), [i] = l.length > 1 ? yield* this.pick(p, 'theirhaunt', l, why, 'Look at which of their wards?') : l; if (i === undefined) return;
+    yield* this.ready(1 - p, why, 'Your rival looks at one of your wards. It stays where it is.'); const id = r.wards[i]; this.show(id); r.wseen[i] = true; this.say(p, `${why}: {P} looked at the ward on ${r.haunts[i]}. It’s ${S.name[id]}.`);
+    yield* this.pick(p, 'look', [id], why, `This is the ward on ${r.haunts[i]}. It stays there.`, { min: 0, max: 0 });
   }
   *find(p, why, t, text) {            // search the deck, show what you found, shuffle
     const S = this.S, q = S.p[p], ok = (id) => S.name[id] === null || C[S.name[id]].t === t;
@@ -556,6 +562,7 @@ export class Game {
     if (n === 'Fire Inspector') yield* this.unfocusOne(p, arena(S, r), n);
     if (n === 'Monster Under the Bed') yield* this.restOne(p, arena(S, r), n);
     if (n === 'Slot Machine') { const [id] = yield* this.deckToGrudge(p, 1, n); if (id !== undefined && card(S, id).t === 'hex') { cl.plus[f.id] = 5; this.say(p, 'Slot Machine paid out: +5 Power.'); } }
+    if (n === 'Moss’s Dog') yield* this.sniff(p, n);
     if (n === 'Hitchhiker') yield* this.join(p, fams(S, p), n);
   }
   *hex(p, a) {
@@ -616,7 +623,7 @@ export class Game {
         const spots = wardSpots(S, p); if (!spots.length) break;
         const [id] = yield* this.pick(p, 'discard', q.disc.filter((i) => card(S, i).t === 'ward'), n, 'Set which ward from your discard pile?'); if (id === undefined) break;
         const [i] = spots.length > 1 ? yield* this.pick(p, 'myhaunt', spots, n, 'Which hideout holds it?') : spots;
-        q.wards[i] = this.take(q.disc, id); q.wset[i] = S.day; this.say(p, `{P} set ${S.name[id]} again, on ${q.haunts[i]}.`); break;
+        q.wards[i] = this.take(q.disc, id); q.wset[i] = S.day; q.wseen[i] = true; this.say(p, `{P} set ${S.name[id]} again, on ${q.haunts[i]}.`); break;
       }
       case 'Measure Twice': cl.next[p] = 3; break;
       case 'Back Me Up': yield* this.join(p, fams(S, p).filter((f) => f.bind.length), n); break;
