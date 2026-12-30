@@ -150,7 +150,7 @@ export const READY = [
    "Naming",
    "Oathbinding"
   ],
-  "idea": "Bring a crowd. Copy each other, keep each other backup and stay standing.",
+  "idea": "Bring a crowd. Copy each other, back each other up and stay standing.",
   "spells": [
    "Roll Call",
    "Runs in the Family",
