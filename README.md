@@ -1,6 +1,6 @@
 # Grudge
 
-A two-player card game you can play in the browser. Nine schools of magic share one city. Somebody killed Moss, the one person nobody had a grudge with, and each school saw a different face on the tape. Each of you is a Keeper with a grudge hanging over your head.
+A two-player card game you can play in the browser. Nine schools of magic share one city. Somebody killed Moss, the one person nobody had a grudge with, and each school saw a different face on the tape. Each of you is a hero with a grudge hanging over your head.
 
 **Play it:** https://tempermettle.github.io/Grudge/
 
@@ -22,7 +22,7 @@ Your hand, wards and deck stay in your own browser until the game ends. Then bot
 - `test/` has the tests. Run them with `node --test`.
 - `server.mjs` is optional. It runs the game on a server of your own, for networks that block direct connections: `node server.mjs`.
 
-This plays the v0.13 cards, 252 of them, with decks of two, one or no home schools. They're new, so the numbers may still move.
+This plays the v0.17 rules: 308 cards, ten heroes, and decks with as many schools as you like. They're new, so the numbers may still move.
 
 ## Credits
 

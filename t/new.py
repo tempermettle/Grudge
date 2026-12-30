@@ -1,7 +1,7 @@
 # Random games with the ready-made decks against a surprise deck. python3 t/new.py PORT WIDTH HEIGHT DECKS(comma) SECONDS
 import sys; sys.path.insert(0,'t'); from monkey import *
 import json
-ODD=[dict(id='odd',name='Odd',deck=dict(home=['Naming','Signwork'],spells=[k+' Rune' for k in('Beast','Shade','Golem','Devil') for _ in range(4)]+[n for n in('I Know What You Did','I’d Know It Anywhere','Plan B','Tripwire','Doorbell Camera','Restraining Order','Good as New','Don’t Call Me That','Tool Belt','Peel It Off','Who’s There?','Wet Paint') for _ in range(2)],familiars=['The City Clerk','Phone Book','The Locksmith','Cuckoo','Hedgehog','The Understudy','Pigeon','The Intern','Mailbox','Moss’s Dog','The Old Caretaker','Imaginary Friend'],haunts=['The Rooftop','The Drained Pool','The Lost and Found','The Tattoo Parlour','The All-Night Diner']))]
+ODD=[dict(id='odd',name='Odd',deck=dict(hero='Abbot',spells=[k+' Rune' for k in('Beast','Shade','Golem','Devil') for _ in range(4)]+[n for n in('I Know What You Did','I’d Know It Anywhere','Plan B','Tripwire','Doorbell Camera','Restraining Order','Good as New','Don’t Call Me That','Tool Belt','Peel It Off','Who’s There?','Wet Paint') for _ in range(2)],familiars=['The City Clerk','Phone Book','The Locksmith','Cuckoo','Hedgehog','The Understudy','Pigeon','The Intern','Mailbox','Moss’s Dog','The Old Caretaker','Imaginary Friend'],haunts=['The Rooftop','The Drained Pool','The Lost and Found','The Tattoo Parlour','The All-Night Diner']))]
 port,w,h=map(int,sys.argv[1:4]); ds=sys.argv[4].split(','); sec=int(sys.argv[5]); s=serve(port)
 try:
   with sync_playwright() as p:
