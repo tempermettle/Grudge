@@ -109,7 +109,7 @@ export function after(app, was, o) {                         // o = { S, me, d, 
     for (const f of S.f) {
       const e = els.get('u:' + f.id), a = was.m.get('u:' + f.id); if (!e || !a) continue; const r = at(e); let d = end;
       const tok = f.tok - Number(a.tok || 0), b = f.bind.length - Number(a.b || 0);
-      if (tok) { float(r, tok > 0 ? (f.tok > 0 ? 'Focused' : 'Clear again') : f.tok < 0 ? 'Unfocused' : 'Focus gone', tok > 0 ? 'hot' : 'cold', d); pop(e, tok > 0 ? 1.13 : 0.9, d); if (tok > 0) flash(r, d); d += 260; }
+      if (tok) { float(r, tok > 0 ? (f.tok > 0 ? 'Riled' : 'Clear again') : f.tok < 0 ? 'Shaken' : 'Calm again', tok > 0 ? 'hot' : 'cold', d); pop(e, tok > 0 ? 1.13 : 0.9, d); if (tok > 0) flash(r, d); d += 260; }
       if (b && had.fams.has(f.id) && !newDay) { float(r, `${b > 0 ? '+' : '−'}${Math.abs(b)} binding${Math.abs(b) > 1 ? 's' : ''}`, b > 0 ? 'good' : 'cold', d); d += 260; }
       if (a.up !== undefined && (a.up === '1') !== f.up) run(e.querySelector('.ic'), [{ rotate: f.up ? '90deg' : '-90deg' }, { rotate: '0deg' }], 420, { delay: end, easing: 'cubic-bezier(.4,1.5,.5,1)' });
     }

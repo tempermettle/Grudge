@@ -73,7 +73,7 @@ function table(d0 = starter('Kindling', 'Oathbinding'), d1 = starter('Alchemy', 
 }
 test('the rules doc’s “Watch one” clash, 17 to 16', () => {
   const { g, S, put, give, ward, go } = table();
-  const fuse = put(0, 'Short Fuse'), wall = put(0, 'Load-Bearing Promise'), repo = put(1, 'The Landlord', 'a', { bind: ['pip'] }); put(1, 'Stray Dog'); ward(1, 'The Small Print', 0);
+  const fuse = put(0, 'Short Fuse'), wall = put(0, 'Load-Bearing Promise'), repo = put(1, 'The Landlord', 'a', { bind: ['pip'] }); put(1, 'Moss’s Dog'); ward(1, 'The Small Print', 0);
   const spit = give(0, 'Spit'), every = give(1, 'Everything I Never Said'), gr = [0, 1, 2, 3, 4].map(() => give(1, 'Spit', 'gr')); S.sins.Envy.pips = 1;
   go({ do: 'clash', f: [fuse.id, wall.id], sin: 'Envy' }); assert.equal(S.p[0].pips, 0); assert.equal(total(S, 0), 16);
   go({ f: [repo.id] }); go({ do: 'hex', c: every, pay: gr.slice(0, 3), pip: 0 }); assert.equal(total(S, 1), 13);
@@ -86,7 +86,7 @@ test('the rules doc’s “Watch one” clash, 17 to 16', () => {
   assert.ok(fuse.up && wall.up && !repo.up); assert.equal(wall.tok, 1); assert.equal(g.d.who, 1); assert.equal(g.d.k, 'ritual');
 });
 test('a tie costs nobody and the sin comes back with a pip', () => {
-  const { S, put, go } = table(); const a = put(0, 'The Notary'), b = put(1, 'Stray Dog');
+  const { S, put, go } = table(); const a = put(0, 'The Notary'), b = put(1, 'Moss’s Dog');
   go({ do: 'clash', f: [a.id], sin: 'Greed' }); go({ f: [b.id] }); go({ do: 'pass' }); go({ do: 'pass' });
   assert.ok(S.result.tie && S.sins.Greed.up); assert.equal(S.sins.Greed.pips, 1); assert.equal(S.p[0].prize.length + S.p[1].prize.length, 12); assert.ok(!a.up && !b.up);
 });

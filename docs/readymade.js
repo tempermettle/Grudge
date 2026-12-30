@@ -78,7 +78,7 @@ export const READY = [
    "Signwork",
    "Oathbinding"
   ],
-  "idea": "Fill your haunts with wards and make every attack a bad idea.",
+  "idea": "Fill your hideouts with wards and make every attack a bad idea.",
   "spells": [
    "Read the Sign",
    "Good as New",
@@ -150,7 +150,7 @@ export const READY = [
    "Naming",
    "Oathbinding"
   ],
-  "idea": "Bring a crowd. Copy each other, keep each other company and stay standing.",
+  "idea": "Bring a crowd. Copy each other, keep each other backup and stay standing.",
   "spells": [
    "Roll Call",
    "Runs in the Family",
@@ -175,7 +175,7 @@ export const READY = [
    "Lonely Swan",
    "Buzzer Panel",
    "Load-Bearing Promise",
-   "The Principal",
+   "The City Clerk",
    "The Matchmaker",
    "Old Roommate"
   ]
@@ -186,7 +186,7 @@ export const READY = [
    "Alchemy",
    "Leeching"
   ],
-  "idea": "Unfocus everything they own, then charge them for it.",
+  "idea": "Shake everything they own, then charge them for it.",
   "spells": [
    "Water It Down",
    "Gone Off",
@@ -228,7 +228,7 @@ export const READY = [
    "I Can Wait",
    "Evil Eye",
    "Make Me",
-   "Varsity Jacket",
+   "Moss’s Jacket",
    "Packed Lunch",
    "Spare Key",
    "Neighbourhood Watch",
@@ -236,16 +236,16 @@ export const READY = [
   ],
   "familiars": [
    "Goldfish",
-   "Hall Monitor",
+   "Night Guard",
    "Folding Chair",
    "Old Roommate",
-   "Stray Dog",
+   "Moss’s Dog",
    "Mailbox",
-   "Marching Band",
-   "Lunch Lady",
-   "School Photo",
-   "Substitute Teacher",
-   "Teacher’s Pet",
+   "Funeral Band",
+   "Soup Kitchen Cook",
+   "Group Photo",
+   "Nosy Neighbour",
+   "Somebody’s Bear",
    "Minor Duke"
   ]
  }

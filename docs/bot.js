@@ -4,8 +4,8 @@ import { card, fam, fams, arena, atHaunt, freeHaunts, cost, power, kinds, compan
 
 const top = (l, f) => l.reduce((b, x) => (b === undefined || f(x) > f(b) ? x : b), undefined);
 const EXTRA = { 'Crossing Guard': 1.5, 'Short Fuse': 0.8, 'Quicksilver': 0.8, 'Mosquito': 1, 'Corner Spider': 1.5, 'Bin Raccoon': 1.2, 'Sleepwalker': 2.5, 'Furnace Hound': 0.5, 'Fire Inspector': 1, 'Monster Under the Bed': 1.5, 'Hitchhiker': 1.5, 'Slot Machine': 1 };
-const ARRIVE = { 'Hall Monitor': 0.9, 'Lunch Lady': 0.8, 'School Photo': 0.8, 'Goldfish': 0.3, 'Vending Machine': 1.5, 'Piggy Bank': 0.8, 'The Previous Owner': 1.2, 'Night Nurse': 1.2, 'The Bus Driver': 0.8, 'The Matchmaker': 1 };      // what a familiar is worth on top of its Power
-const CHARMS = { 'Packed Lunch': 1.2, 'Promise Ring': 1, 'Snake Oil': 1, 'Gold Star': 1, 'Matchbook': 2, 'Carpool': 0.6 };
+const ARRIVE = { 'Night Guard': 0.9, 'Soup Kitchen Cook': 0.8, 'Group Photo': 0.8, 'Goldfish': 0.3, 'Vending Machine': 1.5, 'Piggy Bank': 0.8, 'The Previous Owner': 1.2, 'Night Nurse': 1.2, 'The Bus Driver': 0.8, 'The Matchmaker': 1 };      // what a familiar is worth on top of its Power
+const CHARMS = { 'Packed Lunch': 1.2, 'Promise Ring': 1, 'Snake Oil': 1, 'Employee of the Month': 1, 'Matchbook': 2, 'Carpool': 0.6 };
 const val = (f) => base(f) + 2 * f.tok + (f.charm !== null ? C[f.charmName].power : 0) + 1.5 * f.bind.length;
 
 export function botMove(g, rnd = Math.random) {
@@ -27,7 +27,7 @@ export function botMove(g, rnd = Math.random) {
       const score = (id) => {
         const f = F(id), v = val(f);
         if (['Pride', 'Cross My Heart', 'Last Witness', 'I Can Wait'].includes(d.why)) return base(f) - 4 * f.bind.length + (f.at === 'a' ? 1 : 0);
-        if (d.why === 'Lunch Lady') return Math.max(0.1, base(f) + 9 - 3 * f.bind.length);
+        if (d.why === 'Soup Kitchen Cook') return Math.max(0.1, base(f) + 9 - 3 * f.bind.length);
         if (d.why === 'Wrath') return (mine(id) ? 0.5 : 0) + base(f) * 0.2 + 2 * f.bind.length;
         if (d.why === 'You and Me, Outside') return mine(id) ? v : -v;
         if (d.why === 'Imaginary Friend') return base(f);
@@ -118,7 +118,7 @@ export function botMove(g, rnd = Math.random) {
       if (x.t === 'ward') { const i = me.wards.indexOf(null); if (i >= 0) o.push([2.1 - 0.3 * me.wards.filter((w) => w !== null).length, { do: 'ward', c, at: i }]); }
       if (x.t === 'charm') {
         const pay = payWith(me.hand.filter((i) => i !== c), cost(S, p, n)), bad = ['Lit Fuse', 'Side Effects'].includes(n), f = top(fams(S, forRival(n) ? 1 - p : p).filter((f) => f.charm === null), (f) => base(f) * 0.2 + (bad ? -2 : 2) * f.bind.length + f.up);
-        if (pay && f) o.push([-0.2 + 0.8 * Math.abs(x.power) * (1 + (bad ? 0 : f.bind.length)) + (['Short Leash', 'Energy Drink'].includes(n) && f.at !== 'a' ? 1.2 : 0) + (['Strong Coffee', 'Energy Drink', 'Weighted Blanket'].includes(n) && !f.up ? 1.5 : 0) + (n === 'Tote Bag' && me.gr.length > 1 ? 1.5 : 0) + (n === 'Tool Belt' && me.wards.includes(null) && me.hand.some((i) => card(S, i).t === 'ward') ? 0.8 : 0) + (n === 'Varsity Jacket' ? 0.6 * Math.min(3, arena(S, p).filter((y) => y !== f && generic(y)).length) : 0) + (n === 'House Key' ? 0.5 * me.wards.filter((w) => w !== null).length : 0) + (n === 'Heavy Locket' ? 0.6 * f.bind.length : 0) + (CHARMS[n] || 0), { do: 'charm', c, f: f.id, ...pay }]);
+        if (pay && f) o.push([-0.2 + 0.8 * Math.abs(x.power) * (1 + (bad ? 0 : f.bind.length)) + (['Short Leash', 'Energy Drink'].includes(n) && f.at !== 'a' ? 1.2 : 0) + (['Strong Coffee', 'Energy Drink', 'Weighted Blanket'].includes(n) && !f.up ? 1.5 : 0) + (n === 'Tote Bag' && me.gr.length > 1 ? 1.5 : 0) + (n === 'Tool Belt' && me.wards.includes(null) && me.hand.some((i) => card(S, i).t === 'ward') ? 0.8 : 0) + (n === 'Moss’s Jacket' ? 0.6 * Math.min(3, arena(S, p).filter((y) => y !== f && generic(y)).length) : 0) + (n === 'House Key' ? 0.5 * me.wards.filter((w) => w !== null).length : 0) + (n === 'Heavy Locket' ? 0.6 * f.bind.length : 0) + (CHARMS[n] || 0), { do: 'charm', c, f: f.id, ...pay }]);
       }
     }
     if (me.gr.length) { const l = cheap(me.gr); o.push([0.8 + 0.1 * keep(l[l.length - 1]), { do: 'brood', take: l[l.length - 1], bury: l.length > 1 ? l[0] : null }]); }

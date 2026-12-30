@@ -22,7 +22,7 @@ export const SCENES = {
     { who: 'wick', mood: 'calm', t: 'Lose a fight and you use one up. Run out and it comes down. The last one left a hole eleven blocks wide.' },
     { who: 'vesper', mood: 'calm', t: 'My chapel lost its Keeper that night. So did this fire hall. We don’t trust each other, but we’ll both work for you.' },
     { at: 'street', on: ['wick', 'sorrel'], who: 'sorrel', mood: 'glad', t: 'A new Keeper. How nice. I know who I saw on that tape, and they were standing about where you are.' },
-    { who: 'wick', mood: 'cross', t: 'That’s Sorrel. Pharmacy by day. Don’t drink anything.' },
+    { who: 'wick', mood: 'cross', t: 'That’s Sorrel. Runs a pharmacy. Don’t drink anything.' },
     { on: ['vesper', 'sorrel'], who: 'vesper', mood: 'calm', t: 'Nobody has chalked a rune in this street since the truce. The first one ends it. There’s no washing it off.' },
     { on: ['wick', 'sorrel'], who: 'wick', mood: 'glad', t: 'So. You want to do the honours?' },
   ] },
@@ -30,7 +30,7 @@ export const SCENES = {
     { at: 'street', on: ['wick', 'sorrel'], t: 'Over the pharmacy roof, a rope snaps. Everybody hears it.' },
     { who: 'sorrel', mood: 'calm', t: 'One. I had a spare.' },
     { who: 'wick', mood: 'glad', t: 'Did you see that? First night out!' },
-    { on: ['vesper', 'sorrel'], who: 'vesper', mood: 'calm', t: 'I saw somebody win a fight with their fists. Sorrel’s been setting traps all day. Tonight, so do we.' },
+    { on: ['vesper', 'sorrel'], who: 'vesper', mood: 'calm', t: 'I saw somebody win a fight with their fists. Sorrel’s been setting traps ever since. Now we do too.' },
   ] },
   three: { then: 2, last: 'Finish it', lines: [
     { at: 'roof', ropes: 2, on: ['wick', 'vesper'], who: 'wick', mood: 'sad', t: 'Two ropes left on yours. I can hear it creaking from my bed.' },
@@ -41,7 +41,7 @@ export const SCENES = {
   end: { then: 'home', last: 'Go and find out', lines: [
     { at: 'street', on: ['sorrel'], who: 'sorrel', mood: 'sad', t: 'Fine. The street’s yours. But I didn’t kill Moss. I liked Moss.' },
     { on: ['wick', 'vesper'], who: 'wick', mood: 'calm', t: 'Everybody liked Moss.' },
-    { on: [], sprite: 'Stray Dog', t: 'Moss’s dog has been following you for days. Vesper plays the tape one more time, and it watches with you.' },
+    { on: [], sprite: 'Moss’s Dog', t: 'Moss’s dog has been following you all week. Vesper plays the tape one more time, and it watches with you.' },
     { at: 'tape', sprite: null, t: 'It doesn’t bark at the face. It barks at the door behind the camera.' },
     { at: 'hall', on: ['wick', 'vesper'], who: 'vesper', mood: 'sad', t: 'Somebody was home.' },
     { who: 'wick', mood: 'cross', t: (s) => `Could still be ${s === 'Kindling' ? 'one of us' : s}. Eight more schools, Keeper. Somebody knows whose door that is.` },
