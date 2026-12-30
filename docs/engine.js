@@ -4,7 +4,7 @@
 // Cards are numbered. game.S.name[id] is null when this browser isn't allowed to know what the card is:
 // a rival's hand, wards, lives and deck. When a player's choice turns one of their own cards face up,
 // submit() returns its name, and the rival's copy of the game needs that name to follow along.
-import { CARDS, SINS, HAUNTS, KINDS, HEROES } from './cards.js';
+import { CARDS, MOTIVES, HAUNTS, KINDS, HEROES } from './cards.js';
 import { stream, shuffle } from './rand.js';
 
 export const TRACK = 3, PRIZES = 6, HAND = 6, RITUALS = 3;
@@ -189,7 +189,7 @@ export class Game {
       me.deck = this.mix(p, q.deck ? q.deck.spells : Array(40).fill(null));
       me.prize = me.deck.splice(0, PRIZES);
     });
-    for (const s in SINS) S.sins[s] = { up: true, pips: 0 };
+    for (const s in MOTIVES) S.sins[s] = { up: true, pips: 0 };
     this.run = this.main();
     this.d = this.run.next().value || null;
   }
@@ -492,7 +492,7 @@ export class Game {
       return a.bind.length + a.bpip > 2 ? 'A familiar starts with 2 bindings at most.' : null;
     }
     if (a.do === 'clash') {
-      if (!Object.hasOwn(S.sins, a.sin) || !S.sins[a.sin].up) return 'Pick a sin that’s face up.';
+      if (!Object.hasOwn(S.sins, a.sin) || !S.sins[a.sin].up) return 'Pick a motive that’s face up.';
       return Array.isArray(a.f) && a.f.length && uniq(a.f) && a.f.every((id) => { const f = fam(S, id); return f && f.own === p && f.at === 'a' && f.up; }) ? null : 'Pick standing familiars in the street.';
     }
     return 'That isn’t something you can do.';
@@ -604,7 +604,7 @@ export class Game {
     const S = this.S, r = 1 - p, sin = S.sins[a.sin]; sin.up = false;
     const cl = S.clash = { by: p, sin: a.sin, atk: a.f.slice(), def: [], cards: [[], []], stay: [], wash: [], turn: r, step: 'declare', passes: 0,
       hexes: [], next: [0, 0], tax: [0, 0], shut: [false, false], nul: [], plus: {}, flips: 0, cons: [], ends: [], dare: false, tie: false, casting: false };
-    this.say(p, `{P} started ${a.sin === 'Envy' ? 'an' : 'a'} ${a.sin} clash with ${a.f.map((id) => fam(S, id).n).join(' and ')}${sin.pips ? `, with ${sin.pips} coin${sin.pips > 1 ? 's' : ''} on it` : ''}.`);
+    this.say(p, `{P} started a ${a.sin} clash with ${a.f.map((id) => fam(S, id).n).join(' and ')}${sin.pips ? `, with ${sin.pips} coin${sin.pips > 1 ? 's' : ''} on it` : ''}.`);
     for (let i = 0; i < cl.atk.length; i++) yield* this.attacks(p, fam(S, cl.atk[i]));      // the list can grow
     const eager = fams(S, r).filter((f) => f.at !== 'a' && f.up && buttsIn(f));
     if (eager.length) { const v = yield* this.pickFam(r, eager, 'Butt in', 'Move any of these into the street before you block.', { max: 3, may: true }); for (const f of v) if (f.at !== 'a') yield* this.enter(f); }
@@ -733,7 +733,7 @@ export class Game {
   }
   *bindGrudge(p, list, why) {
     const S = this.S, q = S.p[p]; if (!q.gr.length || !list.length) return;
-    const [f] = yield* this.pickFam(p, list, why, 'Who do you bind?');
+    const [f] = list.length > 1 || why !== 'Jealousy' ? yield* this.pickFam(p, list, why, 'Who do you bind?') : list;      // Jealousy has asked already
     const [id] = yield* this.pick(p, 'grudge', q.gr.slice(), why, `Which card goes under ${f.n}?`);
     f.bind.push(this.take(q.gr, id)); this.say(p, `{P} bound ${f.n} with ${S.name[id]}.`);
   }
@@ -793,20 +793,18 @@ export class Game {
   }
   *reward(p, sin) {
     const S = this.S, r = 1 - p, why = sin;
-    if (sin === 'Wrath') {
+    if (sin === 'Revenge') {
       const [f] = yield* this.pickFam(p, S.f.filter((f) => (f.own === p ? f.tok < 1 : f.tok > -1 && !safe(f))), why, 'Boost one of yours, or weaken a rival one.');
       if (f && f.own === p) yield* this.focus(f); else if (f) this.unfocus(f);
-    } else if (sin === 'Pride') yield* this.bindGrudge(p, fams(S, p), why);
-    else if (sin === 'Greed') { this.draw(p, 3); this.say(p, 'Greed: {P} drew 3 cards.'); }
-    else if (sin === 'Envy') yield* this.loosen(p, why);
-    else if (sin === 'Gluttony') yield* this.fromGrudge(p, 4, why);
-    else if (sin === 'Lust') {
-      const free = freeHaunts(S, r).length;
+    } else if (sin === 'Love') { this.draw(p, 3); this.say(p, 'Love: {P} drew 3 cards.'); }
+    else if (sin === 'Money') yield* this.fromGrudge(p, 4, why);
+    else if (sin === 'Jealousy') {
+      const q = S.p[p], [f] = yield* this.pickFam(p, S.f.filter((f) => (f.own === p ? q.gr.length : f.bind.length)), why, q.gr.length ? 'Bind one of yours with a card from your Grudge, or discard a binding from a rival one.' : 'Discard a binding from a rival familiar.');
+      if (f && f.own === p) yield* this.bindGrudge(p, [f], why); else if (f) this.unbind(f);
+    } else {
+      const free = freeHaunts(S, r).length;      // Fear
       const [f] = yield* this.pickFam(p, S.f.filter((f) => (f.own === p ? f.at !== 'a' : f.at === 'a' && free && !safe(f))), why, 'Move one of yours into the street, or a rival one out of it.');
       if (f) { if (f.own === p) yield* this.enter(f); else yield* this.sendHome(p, f, why); }
-    } else {
-      const [f] = yield* this.pickFam(p, S.f.filter((f) => f.at === 'a' && f.up !== (f.own === p) && (f.own === p || !safe(f))), why, 'Stand up one of yours in the street, or rest a rival one there.');
-      if (f) { f.up = f.own === p; this.say(p, `{P} ${f.up ? 'stood up' : 'rested'} ${f.n}.`); }
     }
   }
 }

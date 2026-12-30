@@ -1,5 +1,5 @@
 // The practice rival. It scores what it could do and takes the best one. It only looks at what a player in its seat could see.
-import { CARDS as C, SINS, KINDS } from './cards.js';
+import { CARDS as C, MOTIVES, KINDS } from './cards.js';
 import { card, fam, fams, arena, atHaunt, freeHaunts, cost, power, kinds, company, sideOf, total, spellPower, base, forRival, hasKind, sameKind, buttsIn, generic, heroPower, findType } from './engine.js';
 
 const top = (l, f) => l.reduce((b, x) => (b === undefined || f(x) > f(b) ? x : b), undefined);
@@ -27,14 +27,14 @@ export function botMove(g, rnd = Math.random) {
     if (d.type === 'fam') {
       const score = (id) => {
         const f = F(id), v = val(f);
-        if (['Pride', 'Cross My Heart', 'Last Witness', 'I Can Wait', 'The Best Man'].includes(d.why)) return base(f) - 4 * f.bind.length + (f.at === 'a' ? 1 : 0);
+        if (d.why === 'Jealousy') return mine(id) ? 2.8 + 0.01 * (base(f) - 4 * f.bind.length) : f.bind.length === 1 ? 0.4 * base(f) : 1.2;      // whichever half is worth more, as in worth()
+        if (['Cross My Heart', 'Last Witness', 'I Can Wait', 'The Best Man'].includes(d.why)) return base(f) - 4 * f.bind.length + (f.at === 'a' ? 1 : 0);
         if (d.why === 'Soup Kitchen Cook') return Math.max(0.1, base(f) + 9 - 3 * f.bind.length);
-        if (d.why === 'Wrath') return (mine(id) ? 0.5 : 0) + base(f) * 0.2 + 2 * f.bind.length;
+        if (d.why === 'Revenge') return (mine(id) ? 0.5 : 0) + base(f) * 0.2 + 2 * f.bind.length;
         if (d.why === 'You and Me, Outside') return mine(id) ? v : -v;
         if (d.why === 'Imaginary Friend') return base(f);
         if (d.may && ['Shopping Cart', 'Bus Pass'].includes(d.why)) return f.up ? -1 : 1;
-        if (d.why === 'Lust') return (mine(id) ? me.rit > 0 : f.up) ? v : v * 0.3;
-        if (d.why === 'Sloth') return (mine(id) ? me.rit > 0 : rv.rit > 0) ? v : v * 0.3;
+        if (d.why === 'Fear') return (mine(id) ? me.rit > 0 : f.up) ? v : v * 0.3;
         if (d.why === 'Lead into Gold') return (mine(id) ? -f.tok : f.tok) * 100 + v;
         if (/binding from a rival/.test(d.text)) return base(f) + (f.bind.length === 1 ? 10 : 0);
         if (d.why === 'Something Borrowed') return f.bind.length > 1 ? 1 : -1;
@@ -48,7 +48,7 @@ export function botMove(g, rnd = Math.random) {
     if (d.type === 'deck') { const l = from.filter((id) => C[nm(id)].t === findType(d)); return l.length ? [top(l, keep)] : []; }
     if (d.type === 'kind') { const l = fams(S, 1 - p).filter((f) => f.at === 'a' && f.up); return [top(from, (k) => l.filter((f) => hasKind(f, k)).reduce((a, f) => a + val(f), 0))]; }
     if (d.type === 'look') { const l = from.filter((id) => C[nm(id)].t === 'hex'); return n && l.length ? [top(l, keep)] : []; }
-    if (['grudge', 'peek', 'discard'].includes(d.type)) { const l = cheap(from).reverse(); return ['Pride', 'Cross My Heart', 'Tote Bag', 'The Auctioneer', 'The Best Man'].includes(d.why) ? l.slice(-n) : l.slice(0, n); }
+    if (['grudge', 'peek', 'discard'].includes(d.type)) { const l = cheap(from).reverse(); return ['Jealousy', 'Cross My Heart', 'Tote Bag', 'The Auctioneer', 'The Best Man'].includes(d.why) ? l.slice(-n) : l.slice(0, n); }
     if (d.type === 'hand') return cheap(from).slice(0, n);
     return from.slice(0, n);
   }
@@ -110,10 +110,9 @@ export function botMove(g, rnd = Math.random) {
 
   function worth(s) {
     const mine = fams(S, p), rf = fams(S, 1 - p), P = (f) => base(f), mx = (l) => Math.max(0, ...l);
-    return { Wrath: () => 2.2 + 0.6 * mx([...mine, ...rf].map((f) => f.bind.length)), Pride: () => (me.gr.length && mine.length ? 2.8 : 0), Greed: () => 2.4,
-      Gluttony: () => 0.85 * Math.min(4, me.gr.length), Envy: () => mx([...rf.filter((f) => f.bind.length === 1).map((f) => 0.4 * P(f)), rf.some((f) => f.bind.length) ? 1.2 : 0]),
-      Sloth: () => (me.rit > 1 ? mx(arena(S, p).map((f) => 0.36 * P(f))) : mx([0.8, ...arena(S, 1 - p).filter((f) => f.up).map((f) => 0.45 * P(f))])),
-      Lust: () => mx([...mine.filter((f) => f.at !== 'a' && me.rit > 1).map((f) => 0.4 * P(f)), ...arena(S, 1 - p).filter((f) => f.up && freeHaunts(S, 1 - p).length).map((f) => 0.4 * P(f))]) }[s]();
+    return { Revenge: () => 2.2 + 0.6 * mx([...mine, ...rf].map((f) => f.bind.length)), Love: () => 2.4,
+      Money: () => 0.85 * Math.min(4, me.gr.length), Jealousy: () => mx([me.gr.length && mine.length ? 2.8 : 0, ...rf.filter((f) => f.bind.length === 1).map((f) => 0.4 * P(f)), rf.some((f) => f.bind.length) ? 1.2 : 0]),
+      Fear: () => mx([...mine.filter((f) => f.at !== 'a' && me.rit > 1).map((f) => 0.4 * P(f)), ...arena(S, 1 - p).filter((f) => f.up && freeHaunts(S, 1 - p).length).map((f) => 0.4 * P(f))]) }[s]();
   }
 
   function ritual() {
@@ -143,7 +142,7 @@ export function botMove(g, rnd = Math.random) {
     });
     const home = fams(S, p).filter((f) => f.at !== 'a');
     if (home.length) o.push([0.33 * home.reduce((a, f) => a + base(f) + 2 * f.tok, 0) * (me.rit > 1 ? 1.2 : 0.7), { do: 'send', f: home.map((f) => f.id) }]);
-    const up = arena(S, p).filter((f) => f.up).sort((a, b) => val(b) - val(a)).slice(0, 5), sins = Object.keys(SINS).filter((s) => S.sins[s].up);
+    const up = arena(S, p).filter((f) => f.up).sort((a, b) => val(b) - val(a)).slice(0, 5), sins = Object.keys(MOTIVES).filter((s) => S.sins[s].up);
     if (up.length && sins.length) {
       const dv = fams(S, 1 - p).filter((f) => (f.at === 'a' ? f.up || f.n === 'Night Owl' : f.up && buttsIn(f))), dn = dv.reduce((a, f) => a + power(S, f, dv, true).n, 0), wards = rv.wards.filter((w) => w !== null).length;
       const hex = me.hand.filter((c) => card(S, c).t === 'hex' && cost(S, p, nm(c)) <= me.gr.length + me.pips).map((c) => card(S, c).power).sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0);

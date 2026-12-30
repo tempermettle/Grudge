@@ -1,5 +1,5 @@
 // The page: draws whatever the match says and turns taps into moves.
-import { CARDS as C, FLAVOUR, SCHOOLS, SINS, KINDS, POS, HEROES, SYM, FIT } from './cards.js';
+import { CARDS as C, FLAVOUR, SCHOOLS, MOTIVES, KINDS, POS, HEROES, SYM, FIT } from './cards.js';
 import { card, fam, fams, arena, atHaunt, freeHaunts, cost, power, sideOf, total, spellPower, deckProblems, forRival, heroPower, findType, RUNES_MIN, limitOf, extras, TRACK, PRIZES, RITUALS } from './engine.js';
 import { STARTERS, starter, mixed, withHaunts } from './decks.js';
 import { Match, VERSION } from './match.js';
@@ -26,7 +26,7 @@ const deckNow = () => decks().find((d) => d.id === st.deckId) || STARTERS[0];
 const canFill = () => !!document.documentElement.requestFullscreen && matchMedia('(hover: none)').matches && !matchMedia('(display-mode: standalone)').matches;
 
 // ---------- pieces
-// A painted symbol: a school, a sin, a kind of familiar, or one of the cost and token symbols.
+// A painted symbol: a school, a motive, a kind of familiar, or one of the cost and token symbols.
 const sy = (k, cls = '') => `<i class="sy ${cls}" style="background-position:${SYM[k.toLowerCase()]}" aria-hidden="true"></i>`;
 // A card's painting, cut to a small square. Anything that isn't a card is a symbol.
 const ic = (n, cls = '') => (POS[n] ? `<i class="ic ${cls}" style="background-position:${POS[n]}" aria-hidden="true"></i>` : sy(n, 'ic2 ' + cls));
@@ -141,12 +141,12 @@ function track() {
 }
 function sins() {
   const S = st.match.g.S, h = phase();
-  return `<div class="sins">${Object.keys(SINS).map((s) => {
+  return `<div class="sins">${Object.keys(MOTIVES).map((s) => {
     const x = S.sins[s], can = x.up && (h === 'clash' || (h === 'ritual' && arena(S, st.match.seat).some((f) => f.up))), hot = S.clash?.sin === s;
-    return `<button class="sin ${x.up ? '' : 'down'} ${can ? 'lit' : ''} ${(h === 'clash' && st.u.sin === s) || hot ? 'on' : ''}" data-m="s:${s}" data-n="${x.pips}" data-a="sin:${s}" data-k="s${s}" ${can ? '' : 'aria-disabled="true"'} aria-pressed="${st.u.sin === s || hot}" aria-label="${s}, ${x.up ? 'face up' : 'used tonight'}, ${plural(x.pips, 'coin')}. ${esc(SINS[s])}"><span>${ic(s)}<b>${s}</b></span><small>${hot ? 'Fighting for this' : x.up ? esc(shortSin[s]) : 'Used tonight'}</small>${x.pips ? pips(x.pips) : ''}</button>`;
+    return `<button class="sin ${x.up ? '' : 'down'} ${can ? 'lit' : ''} ${(h === 'clash' && st.u.sin === s) || hot ? 'on' : ''}" data-m="s:${s}" data-n="${x.pips}" data-a="sin:${s}" data-k="s${s}" ${can ? '' : 'aria-disabled="true"'} aria-pressed="${st.u.sin === s || hot}" aria-label="${s}, ${x.up ? 'face up' : 'used tonight'}, ${plural(x.pips, 'coin')}. ${esc(MOTIVES[s])}"><span>${ic(s)}<b>${s}</b></span><small>${hot ? 'Fighting for this' : x.up ? esc(shortSin[s]) : 'Used tonight'}</small>${x.pips ? pips(x.pips) : ''}</button>`;
   }).join('')}</div>`;
 }
-const shortSin = { Wrath: 'Boost yours or weaken theirs', Pride: 'Bind with a Grudge card', Greed: 'Draw 3 cards', Lust: 'Move yours in, or theirs out', Envy: 'Discard a rival’s binding', Gluttony: 'Take 4 from your Grudge', Sloth: 'Stand yours up or rest theirs' };
+const shortSin = { Revenge: 'Boost yours or weaken theirs', Love: 'Draw 3 cards', Money: 'Take 4 cards from your Grudge', Jealousy: 'Bind yours, or take a binding off theirs', Fear: 'Move yours in, or theirs out' };
 
 const canCast = (id) => { const S = st.match.g.S, p = st.match.seat, q = S.p[p]; return card(S, id).t === 'hex' && !S.clash?.shut[p] && cost(S, p, S.name[id]) <= q.gr.length + q.pips; };
 const canFlip = (id) => { const S = st.match.g.S, p = st.match.seat, q = S.p[p]; return cost(S, p, S.name[id]) <= q.gr.length + q.pips; };
@@ -201,8 +201,8 @@ function moves() {
   if (h === 'send') return h2('Send into the street') + `<p>Tap who’s going, as many as you like. Nothing fights yet.</p>` + btn(u.fs.length ? `Send ${esc(and(u.fs.map((i) => fam(S, i).n)))}` : 'Pick somebody', 'go', { cls: 'main', off: !u.fs.length }) + back;
   if (h === 'clash') {
     const s = u.fs.map((i) => fam(S, i)), def = arena(S, 1 - p).filter((f) => f.up), sum = s.reduce((a, f) => a + power(S, f, s, false).n, 0) + (s.length ? heroPower(S, p, s, []) : 0), dn = def.reduce((a, f) => a + power(S, f, def, true).n, 0) + heroPower(S, 1 - p, def, s);
-    return h2('Start a clash') + `<p><b>1.</b> Tap who’s fighting. ${s.length ? `<span class="p1">${esc(and(s.map((f) => f.n)))}, ${sum} Power</span>` : ''}</p><p><b>2.</b> Tap a sin to fight for. ${u.sin ? `<span class="p1">${u.sin}${S.sins[u.sin].pips ? `, and its ${plural(S.sins[u.sin].pips, 'coin')}` : ''}</span>` : ''}</p>
-      ${u.sin ? `<p class="dim prize">If you win: ${esc(SINS[u.sin])}</p>` : ''}<p class="dim foe">${def.length ? `${rv} can block with up to ${dn}, plus hexes and wards.` : `${rv} has nobody standing to block, but can still cast hexes and flip wards.`}</p>` + btn(!s.length ? 'Pick who’s fighting' : !u.sin ? 'Pick a sin' : `Fight for ${u.sin}`, 'go', { cls: 'main', off: !s.length || !u.sin }) + back;
+    return h2('Start a clash') + `<p><b>1.</b> Tap who’s fighting. ${s.length ? `<span class="p1">${esc(and(s.map((f) => f.n)))}, ${sum} Power</span>` : ''}</p><p><b>2.</b> Tap a motive to fight for. ${u.sin ? `<span class="p1">${u.sin}${S.sins[u.sin].pips ? `, and its ${plural(S.sins[u.sin].pips, 'coin')}` : ''}</span>` : ''}</p>
+      ${u.sin ? `<p class="dim prize">If you win: ${esc(MOTIVES[u.sin])}</p>` : ''}<p class="dim foe">${def.length ? `${rv} can block with up to ${dn}, plus hexes and wards.` : `${rv} has nobody standing to block, but can still cast hexes and flip wards.`}</p>` + btn(!s.length ? 'Pick who’s fighting' : !u.sin ? 'Pick a motive' : `Fight for ${u.sin}`, 'go', { cls: 'main', off: !s.length || !u.sin }) + back;
   }
   if (h === 'brood') return h2('Take a card back') + (u.take === undefined ? '<p>Take which card back into your hand?</p>' : `<p>You’re taking ${esc(S.name[u.take])}. Now pick one to put on the bottom of your deck.</p>`) + `<div class="rows">${q.gr.filter((i) => i !== u.take).map((i) => row(S.name[i], 'brood:' + i)).join('')}</div>` + back;
   if (h === 'use') return usePanel(back);
@@ -294,7 +294,7 @@ function deckPick() {
   return `<fieldset class="dp"><legend>Your deck</legend>${decks().map((d) => { const bad = deckProblems(d.deck).length; return btn(`${mug(d.deck.hero)}<span><b>${esc(d.name)}</b><small>${bad ? 'Not finished yet' : `${d.deck.hero}, ${C[d.deck.hero].school || 'no school'}`}${d.idea ? `<i class="idea">${esc(d.idea)}</i>` : ''}</small></span>`, 'deck:' + d.id, { on: d.id === deckNow().id, cls: 'dk', off: bad }); }).join('')}</fieldset>`;
 }
 // How to play: three levels, as a page of its own or on top of a game.
-const fillRules = (h) => h.replace(/\{\{(.+?)\}\}/g, (_, n) => ic(n)).replace('<!--ball-->', coin(3)).replace('<!--take-->', TAKE).replace('<!--sins-->', `<ul class="pics">${Object.keys(SINS).map((s) => `<li>${ic(s)}<span><b>${s}.</b> ${esc(SINS[s])}</span></li>`).join('')}</ul>`).replace('<!--haunts-->', `<ul class="pics">${Object.keys(C).filter((n) => C[n].t === 'haunt').map((n) => `<li>${ic(n)}<span><b>${esc(n)}${C[n].wants ? `, for a ${C[n].wants} familiar` : ''}.</b> ${esc(C[n].text)}</span></li>`).join('')}</ul>`).replace('<!--heroes-->', `<ul class="pics">${HEROES.map((h) => `<li>${mug(h)}<span><b>${esc(h)}, ${C[h].school || 'no school'}.</b> ${textOf(h)}</span></li>`).join('')}</ul>`);
+const fillRules = (h) => h.replace(/\{\{(.+?)\}\}/g, (_, n) => ic(n)).replace('<!--ball-->', coin(3)).replace('<!--take-->', TAKE).replace('<!--sins-->', `<ul class="pics">${Object.keys(MOTIVES).map((s) => `<li>${ic(s)}<span><b>${s}.</b> ${esc(MOTIVES[s])}</span></li>`).join('')}</ul>`).replace('<!--haunts-->', `<ul class="pics">${Object.keys(C).filter((n) => C[n].t === 'haunt').map((n) => `<li>${ic(n)}<span><b>${esc(n)}${C[n].wants ? `, for a ${C[n].wants} familiar` : ''}.</b> ${esc(C[n].text)}</span></li>`).join('')}</ul>`).replace('<!--heroes-->', `<ul class="pics">${HEROES.map((h) => `<li>${mug(h)}<span><b>${esc(h)}, ${C[h].school || 'no school'}.</b> ${textOf(h)}</span></li>`).join('')}</ul>`);
 function learn(inGame) {
   const i = Math.max(0, LEVELS.findIndex((l) => l.id === st.level)), l = LEVELS[i], next = LEVELS[i + 1];
   return `<div class="learn"><h1>How to play</h1><nav class="lv" aria-label="Levels">${LEVELS.map((x, n) => btn(`<span><b>${n + 1}. ${x.name}</b><small>${x.line}</small></span>`, 'level:' + x.id, { on: x === l })).join('')}</nav>
@@ -326,7 +326,7 @@ const views = {
     <section><h2>Join one</h2><label class="fl">The code they sent<input id="code" maxlength="60" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(st.code)}"></label><p>Call the coin:</p><div class="bb">${btn('Heads', 'call:heads', { on: st.call === 'heads' })}${btn('Tails', 'call:tails', { on: st.call === 'tails' })}</div>${btn('Sit down', 'join', { cls: 'main', off: !!st.busy })}</section></div>`}
     ${st.busy ? `<p>${esc(st.busy)}</p>` : ''}${st.note ? `<p class="warn">${esc(st.note)}</p>` : ''}${btn('Back', 'home')}</div>`; },
   waiting: () => `<div class="set mid"><h1>${st.match.stuck ? 'That didn’t work' : 'Waiting for your rival'}</h1>${st.match.stuck ? `<p>${esc(st.match.stuck)}</p>` : st.match.seat ? '<p>You’re in. Your half of the coin is on its way to them.</p>' : `<p>Send them this code. They open the game, choose Play a person and type it in.${st.kind === 'claude' ? '' : ' Or send them the link.'}</p><p class="code">${esc(st.code)}</p>${btn(st.kind !== 'claude' ? 'Copy a link' : 'Copy the code', 'copy', { cls: 'main' })}<p class="dim">Keep this page open.</p>`}${st.status ? `<p class="warn">${esc(st.status)}</p>` : ''}${st.note ? `<p>${esc(st.note)}</p>` : ''}${btn('Give up on this game', 'drop')}</div>`,
-  coin: () => `<div class="set mid coinv"><h1 id="ct" aria-live="polite">${st.match ? 'It’s in the air' : 'Call it'}</h1><div class="stage"><div class="toss"><div class="coin">${Array.from({ length: 9 }, (_, i) => `<i style="transform:translateZ(${i - 4}px)"></i>`).join('')}<b class="hd">${sy('pride')}<span>Heads</span></b><b class="tl">${sy('greed')}<span>Tails</span></b></div></div><div class="shade"></div></div>
+  coin: () => `<div class="set mid coinv"><h1 id="ct" aria-live="polite">${st.match ? 'It’s in the air' : 'Call it'}</h1><div class="stage"><div class="toss"><div class="coin">${Array.from({ length: 9 }, (_, i) => `<i style="transform:translateZ(${i - 4}px)"></i>`).join('')}<b class="hd">${sy('fear')}<span>Heads</span></b><b class="tl">${sy('jealousy')}<span>Tails</span></b></div></div><div class="shade"></div></div>
     <p id="cs">${st.match ? '' : 'Win it and you go first.'}</p><div class="bb" id="cb">${st.match ? '' : btn('Heads', 'flipbot:heads', { cls: 'main big' }) + btn('Tails', 'flipbot:tails', { cls: 'main big' })}</div></div>`,
   table: tableView,
   build: buildView,
@@ -423,7 +423,7 @@ let press = null, held = 0;
 app.addEventListener('contextmenu', (e) => { if (matchMedia('(hover: none)').matches && (spot(e.target) || e.target.closest('.sin'))) e.preventDefault(); });
 app.addEventListener('pointerdown', (e) => {
   clearTimeout(press); if (e.pointerType === 'mouse') return; const p = spot(e.target), s = e.target.closest('.sin')?.dataset.k?.slice(1); if (!p && !s) return;
-  press = setTimeout(() => { press = null; held = performance.now(); if (p) openCard(p); else open(() => `<h2>${s}</h2><p>If you win a clash for ${s}: ${esc(SINS[s])}</p>${btn('Close', 'close', { cls: 'main' })}`, 'card'); }, 420);
+  press = setTimeout(() => { press = null; held = performance.now(); if (p) openCard(p); else open(() => `<h2>${s}</h2><p>If you win a clash for ${s}: ${esc(MOTIVES[s])}</p>${btn('Close', 'close', { cls: 'main' })}`, 'card'); }, 420);
 });
 for (const n of ['pointerup', 'pointercancel', 'pointermove']) addEventListener(n, (e) => { if (press && (n !== 'pointermove' || Math.hypot(e.movementX, e.movementY) > 6)) { clearTimeout(press); press = null; } if (n === 'pointerup' && held) held = performance.now(); });
 addEventListener('click', (e) => { if (held && performance.now() - held < 350) { e.stopPropagation(); e.preventDefault(); } held = 0; }, true);
@@ -544,7 +544,7 @@ const act = {
   quit() { shut(); st.match.leave(); },
   speed() { const l = motion.names; motion.level = l[(l.indexOf(motion.level) + 1) % l.length]; store.set('motion', motion.level); motion.clear(); draw(); if (sheet.dataset.kind === 'menu' && !sheet.hidden) act.menu(); },
   undo, answer(a) { st.match.answer(a === 'yes'); },
-  menu() { open(() => `<h2>Menu</h2><p class="phone">Hold a finger on any card, hero, hideout or sin to read it.${document.documentElement.requestFullscreen || navigator.standalone ? '' : ' To play without the browser bars, add this page to your home screen.'}</p><div class="menu">${st.kind === 'lesson' ? '' : btn('What’s happened', 'happened')}${btn('How to play', 'help')}${btn(`Motion: ${motion.level}`, 'speed')}${canFill() ? btn(document.fullscreenElement ? 'Leave full screen' : 'Full screen', 'full') : ''}${btn('Leave the table', 'leave')}${btn('Back to the game', 'close', { cls: 'main' })}</div>`, 'menu'); },
+  menu() { open(() => `<h2>Menu</h2><p class="phone">Hold a finger on any card, hero, hideout or motive to read it.${document.documentElement.requestFullscreen || navigator.standalone ? '' : ' To play without the browser bars, add this page to your home screen.'}</p><div class="menu">${st.kind === 'lesson' ? '' : btn('What’s happened', 'happened')}${btn('How to play', 'help')}${btn(`Motion: ${motion.level}`, 'speed')}${canFill() ? btn(document.fullscreenElement ? 'Leave full screen' : 'Full screen', 'full') : ''}${btn('Leave the table', 'leave')}${btn('Back to the game', 'close', { cls: 'main' })}</div>`, 'menu'); },
   happened() { open(() => `<h2>What’s happened</h2><div class="log">${$('.panel .log').innerHTML}</div>${btn('Back to the game', 'close', { cls: 'main' })}`, 'log'); const l = $('.log', sheet); l.scrollTop = l.scrollHeight; },
   full() { shut(); if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); },
   auto() { st.auto = true; act.pass(); },

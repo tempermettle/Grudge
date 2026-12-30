@@ -19,7 +19,7 @@ export const LEVELS = [
 <li><b>Summon a familiar</b> with it. It lands on one of your <b>hideouts</b>, the three places in front of you. You pay with cards from your hand, as many as the number at the top right of its card.</li>
 <li><b>Send it into the street.</b> Familiars at a hideout can’t fight yet. In the street they can.</li></ol>
 <h2>A clash</h2>
-<ol><li>Pick who’s fighting from the street, and pick a <b>sin</b> to fight for from the row in the middle. Each one pays the winner something different.</li>
+<ol><li>Pick who’s fighting from the street, and pick a <b>motive</b> to fight for from the row in the middle. Each one pays the winner something different.</li>
 <li>Your rival picks who blocks.</li>
 <li>Take turns casting a hex or passing. Your rival goes first. When you both pass in a row, it’s over.</li>
 <li>More Power wins.</li></ol>
@@ -29,9 +29,9 @@ export const LEVELS = [
 <p>That’s enough to start. The game lights up what you can tap, so leave the rest until it comes up.</p>` },
 { id: 'basic', name: 'Basics', line: 'All the everyday rules.', html: `
 <h2>A night has three parts</h2>
-<ol><li><b>Dusk.</b> Everything stands up and all seven sins turn face up. You both draw until you have 6 cards. Then each of your hideouts with a familiar on it pays you, and anything else that says at dusk happens.</li>
+<ol><li><b>Dusk.</b> Everything stands up and all five motives turn face up. You both draw until you have 6 cards. Then each of your hideouts with a familiar on it pays you, and anything else that says at dusk happens.</li>
 <li><b>The night.</b> You take turns doing one action each, until you’ve both used three.</li>
-<li><b>Dawn.</b> Every sin nobody fought over gets a <b>coin</b>. Each familiar loses a binding, and one with no binding to lose <b>goes home</b>, back to your familiar deck. The other player goes first tomorrow night.</li></ol>
+<li><b>Dawn.</b> Every motive nobody fought over gets a <b>coin</b>. Each familiar loses a binding, and one with no binding to lose <b>goes home</b>, back to your familiar deck. The other player goes first tomorrow night.</li></ol>
 <h2>The eight actions</h2>
 <ul><li><b>Play a rune.</b> It’s free, and you can use it straight away.</li>
 <li><b>Summon a familiar</b> with a rune of its kind. It lands at an empty hideout. Each rune works once a night.</li>
@@ -52,12 +52,12 @@ export const LEVELS = [
 <!--heroes-->
 <p>The bottom left of a card says how many copies you can have, from 1 to 4. Say your hero is Wick, from Kindling. Right Now is a Kindling card that says 3 copies max, so you can have 3. Fair Trade says 3 too, but it’s from Alchemy, so you can have 2.</p>
 <h2>A clash, step by step</h2>
-<ol><li><b>Start it.</b> Pick standing familiars in the street and a sin that’s face up. The sin turns over, and nobody can pick it again tonight. Then do anything that says <b>When it attacks</b>.</li>
+<ol><li><b>Start it.</b> Pick standing familiars in the street and a motive that’s face up. The motive turns over, and nobody can pick it again tonight. Then do anything that says <b>When it attacks</b>.</li>
 <li><b>Butt in.</b> The defender may move standing familiars with <b>Butt in</b> from their hideouts into the street, free.</li>
 <li><b>Block.</b> The defender picks from their standing familiars in the street. All, some or none. Butting in doesn’t mean you have to block.</li>
 <li><b>Fight.</b> Starting with the defender, take turns casting a hex, flipping a ward (defender only) or passing. Two passes in a row end it.</li>
-<li><b>Finish.</b> Everyone in the clash rests. More Power wins, and the loser loses a life. <b>The winner takes any coins on the sin,</b> attacker or defender. If the attack won, the attacker moves the track one spot and takes the sin’s reward.</li></ol>
-<p>A <b>tie</b> costs nobody anything. The sin turns face up again. Its coins stay, and it gets one more.</p>
+<li><b>Finish.</b> Everyone in the clash rests. More Power wins, and the loser loses a life. <b>The winner takes any coins on the motive,</b> attacker or defender. If the attack won, the attacker moves the track one spot and takes the motive’s reward.</li></ol>
+<p>A <b>tie</b> costs nobody anything. The motive turns face up again. Its coins stay, and it gets one more.</p>
 <h2>The nine schools, and who they saw</h2>
 <ul class="pics"><li>{{Kindling}}<span><b>Kindling.</b> A condemned fire hall. They saw Oathbinding. “They made us swear never to light the big one. It was a cold winter.”</span></li>
 <li>{{Oathbinding}}<span><b>Oathbinding.</b> A wedding chapel, open all night. They saw Alchemy. “They signed the truce in ink that faded.”</span></li>
@@ -68,7 +68,7 @@ export const LEVELS = [
 <li>{{Dreamwalking}}<span><b>Dreamwalking.</b> A mattress store with no hours. They saw Naming. “They said our real name out loud and woke us all up.”</span></li>
 <li>{{Naming}}<span><b>Naming.</b> The basement of city hall. They saw Signwork. “They spelled our name wrong on the biggest wall in the city.”</span></li>
 <li>{{Signwork}}<span><b>Signwork.</b> A sign shop with no sign. They saw Kindling. “They burned the wall down.”</span></li></ul>
-<h2>What each sin pays</h2><!--sins-->
+<h2>What each motive pays</h2><!--sins-->
 <h2>Wards and charms</h2>
 <ul class="pics"><li>{{The Small Print}}<span><b>A ward</b> is a surprise for when you’re attacked. It’s free to set, and you pay its cost from your Grudge when you flip it. It works in any clash you’re defending, even if nobody blocks. Your rival can see you have one, but not which.</span></li>
 <li>{{Promise Ring}}<span><b>A charm</b> changes a familiar’s Power, and most do something else too. It stays on until that familiar goes home.</span></li></ul>
@@ -93,26 +93,26 @@ export const LEVELS = [
 <h2>Timing in a clash</h2>
 <ul><li><b>A familiar made to rest in the middle of a clash</b> keeps fighting. If it’s moved to a hideout, it’s out.</li>
 <li><b>You can defend with nobody.</b> You can still cast hexes and flip wards.</li>
-<li><b>A failed attack counts as a loss.</b> The attacker loses a life, and the defender takes the sin’s coins.</li>
+<li><b>A failed attack counts as a loss.</b> The attacker loses a life, and the defender takes the motive’s coins.</li>
 <li><b>Passing doesn’t lock you out.</b> If your rival casts something after you pass, you get another go.</li>
 <li><b>The attacker’s reward comes first.</b> Then anything that happens when the clash ends or when a side wins, attacker’s side first. Everyone’s already resting by then, so a card that stands somebody up works.</li></ul>
 <h2>Words on the cards</h2>
 <ul><li><b>When it attacks</b> happens as soon as you start the clash, before anyone blocks.</li>
 <li><b>Goes home</b> means back to its owner’s familiar deck. A hideout isn’t home.</li>
-<li><b>At dawn</b> happens after the sins get their coins and before anyone loses a binding.</li>
+<li><b>At dawn</b> happens after the motives get their coins and before anyone loses a binding.</li>
 <li><b>Printed Power</b> is the number on the card. Tokens, charms and bonuses don’t count.</li>
 <li><b>Join the clash</b> means it fights on your side from now on, and its Power counts.</li>
 <li><b>Doesn’t stand up at dusk</b> means it sits out one more night.</li></ul>
 <h2>If it comes up</h2>
 <ul><li><b>Can I summon, send and clash with the same familiar in one night?</b> Yes. That’s all three actions.</li>
-<li><b>Can a familiar go back from the street to a hideout?</b> Only when a card or Lust moves it.</li>
+<li><b>Can a familiar go back from the street to a hideout?</b> Only when a card or Fear moves it.</li>
 <li><b>Does a ward only guard its own hideout?</b> No. Flip any of your wards when you’re attacked.</li>
-<li><b>Does a familiar’s school have to match the sin?</b> No. Schools and sins have nothing to do with each other.</li>
+<li><b>Does a familiar’s school have to match the motive?</b> No. Schools and motives have nothing to do with each other.</li>
 <li><b>I lost my last life. Is it over?</b> Not yet. You lose the game the next time you lose a clash.</li>
 <li><b>My spell deck ran out.</b> Your discard pile gets shuffled into a new one.</li></ul>
 <h2>Things to think about</h2>
 <ul><li><b>Attacking rests your fighters.</b> Look at who’s left to block before you send everybody.</li>
-<li><b>Watch the sins nobody wants.</b> They gain a coin every night, and whoever wins the clash takes the lot.</li>
+<li><b>Watch the motives nobody wants.</b> They gain a coin every night, and whoever wins the clash takes the lot.</li>
 <li><b>Your Grudge is your hex money.</b> Summoning fills it and hexes empty it. Your rival can see it, so they know what you can afford.</li>
 <li><b>Losing a clash gives you a card.</b> You can lose a few on purpose. Count your lives first.</li>
 <li><b>Hideout or street?</b> A familiar at a hideout gets paid at dusk. One in the street can fight.</li></ul>

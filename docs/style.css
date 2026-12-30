@@ -76,7 +76,7 @@ button[aria-disabled=true]{cursor:default}
 .lit{border-color:var(--cream)}.unit.lit{border:3px dashed #9AA1AD}button.lit:hover{border-color:var(--pip)}.unit.on,.sin.on,.card.on{border-color:var(--pip)!important;border-style:solid}.unit.on{background:#E3B02B22}
 .rv .unit.in{transform:translateY(8px);background:#B79BE826}.me .unit.in{transform:translateY(-8px);background:#FF8A6626}.unit.out{opacity:.62}.unit.out.lit{opacity:1}
 .tags{position:absolute;left:0;top:-4px;display:flex;flex-direction:column;align-items:flex-start;gap:2px}.tags em{font-style:normal;font-size:13px;line-height:18px;padding:0 6px;border-radius:3px;color:#fff}.spark{background:#C43D2A}.damp{background:#2B6CB0}.charm{background:#245a94}.small .tags .charm{display:none}
-.sins{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.sins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
 .sin{position:relative;height:98px;border:3px solid var(--line);border-radius:var(--w);padding:3px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.sin span:first-child{display:flex;align-items:center;gap:3px}.sin .ic{width:34px;height:34px}.sin b{font-size:19px}.sin small{font-size:13px;line-height:1.15}.sin.lit{border-color:var(--cream)}.sin.down{border-style:dashed;opacity:.5}.sin.on{background:var(--cream);color:var(--dark);opacity:1}.sin .pip{position:absolute;right:-4px;top:-9px;min-width:27px;height:27px;font-size:19px}
 .low{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:12px}
 .hand{display:flex;gap:7px;overflow-x:auto;padding:16px 3px 7px;margin-top:-11px;scroll-snap-type:x proximity}
@@ -244,7 +244,7 @@ li>.orb{display:inline-grid;vertical-align:-6px;margin-right:2px}
 
 
 /* the painted look, the same as the printed cards (grudge-pnp/build.py). Pictures come from look.py */
-.sy{display:inline-block;flex:none;width:24px;height:24px;background:url(symbols.webp) 0 0/2600% 100% no-repeat;font-style:normal;vertical-align:-6px}
+.sy{display:inline-block;flex:none;width:24px;height:24px;background:url(symbols.webp?v=19) 0 0/2400% 100% no-repeat;font-style:normal;vertical-align:-6px}
 .sy.ic2{width:42px;height:42px}.sy.cn1{vertical-align:middle;display:inline-grid;place-items:center;color:#1B1512;font:800 15px/1 "Alegreya SC",Georgia,serif;font-variant-numeric:lining-nums}.sy.tk{width:22px;height:22px;margin:0 -2px}
 .see{gap:1px}.card .tag strong,.pw b{font-variant-numeric:lining-nums}
 .face{width:min(340px,100%);margin:0 auto;container-type:inline-size;text-align:left}.fi{--u:calc(100cqw/180);position:relative;width:100%;aspect-ratio:180/252;border-radius:calc(var(--u)*7);overflow:hidden;color:#17130F;background-color:#070506;background-repeat:no-repeat;background-position:0 0,50% calc(var(--u)*6.6);background-size:100% 100%,calc(var(--u)*166.8) auto}
