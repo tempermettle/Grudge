@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { LESSONS, Lesson } from '../docs/lessons.js'; import { LEVELS } from '../docs/rules.js';
 // The coach quotes scores out loud. If a card changes, this says which line went stale.
-const score = { 'Hound has 7 and the dog has 4': [7, 4], 'losing, 7 to 8': [7, 8], 'ahead again, 9 to 8': [9, 8], 'it’s 16 to 13': [16, 13], 'it’s 16 to 16': [16, 16], '17 to 16': [17, 16], 'ahead, 5 to 4': [5, 4], 'losing, 5 to 6': [5, 6], '8 to 6': [8, 6], 'still ahead, 5 to 1': [5, 1] };
+const score = { 'Hound has 5 and the dog has 3': [5, 3], 'losing, 5 to 6': [5, 6], 'ahead again, 7 to 6': [7, 6], 'it’s 12 to 9': [12, 9], 'it’s 12 to 12': [12, 12], '13 to 12': [13, 12], 'ahead, 4 to 3': [4, 3], 'losing, 4 to 5': [4, 5], '7 to 5': [7, 5], 'still ahead, 3 to 0': [3, 0] };
 import { total } from '../docs/engine.js';
 LESSONS.forEach((L, n) => test(`lesson ${n + 1} plays to the end, and the coach has the scores right`, async () => {
   const m = new Lesson(n, { u: () => ({ v: [], fs: [], pay: [], bind: [], pip: 0, bpip: 0 }) }), heard = new Set();
@@ -36,7 +36,7 @@ test('the deck rules: a hero, any number of schools, each card’s own limit, 8 
   assert.equal(bad({}), ''); assert.equal(bad({ familiars: [...nine, ...nine.slice(0, 3)] }), ''); assert.match(bad({ hero: 'Moss' }), /hero/);
   const runes = d.spells.filter((n) => CARDS[n].t === 'rune'), rest = Object.keys(CARDS).filter((n) => CARDS[n].t === 'hex' && limitOf(n, 'Wick') > 0);
   assert.match(bad({ spells: [...runes.slice(0, 7), ...rest.slice(0, 33)] }), /at least 8/); assert.equal(bad({ spells: [...runes.slice(0, 8), ...rest.slice(0, 32)] }), '');
-  assert.match(bad({ familiars: Array(12).fill('Pigeon') }), /Take out 8 Pigeon/); assert.match(bad({ spells: [...runes.slice(0, 8), ...Array(5).fill('Spit'), ...rest.filter((n) => n !== 'Spit').slice(0, 27)] }), /Too many copies for Wick\. Take out 2 Spit\./); assert.match(bad({ spells: [...d.spells.slice(1), 'Gil'] }), /belong/);
+  assert.match(bad({ familiars: Array(12).fill('Pigeon') }), /Take out 8 Pigeon/); assert.match(bad({ spells: [...runes.slice(0, 8), ...Array(5).fill('Spit'), ...rest.filter((n) => n !== 'Spit').slice(0, 27)] }), /Too many copies for Wick\. Take out 1 Spit\./); assert.match(bad({ spells: [...d.spells.slice(1), 'Gil'] }), /belong/);
   // Fair Trade has a limit of 3: Alchemy gets all 3, everybody else 2. Take a Walk has a limit of 1, so only Tethering gets it.
   assert.deepEqual(['Sorrel', 'Wick', 'Gil'].map((h) => limitOf('Fair Trade', h)), [3, 2, 2]); assert.deepEqual(['Marlo', 'Wick'].map((h) => limitOf('Take a Walk', h)), [1, 0]); assert.equal(limitOf('Evil Eye', 'Wick'), 1);
   for (const s of STARTERS) assert.deepEqual(deckProblems(s.deck), [], s.name);

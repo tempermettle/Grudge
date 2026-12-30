@@ -71,15 +71,15 @@ function table(d0 = { ...starter('Vesper'), familiars: PALS }, d1 = { ...starter
   const go = (a) => { const x = g.submit(a); assert.ok(!x.error, x.error); return x; };
   return { g, S, put, give, ward, go };
 }
-test('the rules doc’s “Watch one” clash, 17 to 16', () => {
+test('the rules doc’s “Watch one” clash, 13 to 12', () => {
   const { g, S, put, give, ward, go } = table();
   const fuse = put(0, 'Short Fuse'), wall = put(0, 'Load-Bearing Promise'), repo = put(1, 'The Landlord', 'a', { bind: ['pip'] }); put(1, 'Moss’s Dog'); ward(1, 'The Small Print', 0);
-  const spit = give(0, 'Spit'), every = give(1, 'Everything I Never Said'), gr = [0, 1, 2, 3, 4, 5].map(() => give(1, 'Spit', 'gr')); S.sins.Jealousy.pips = 1;
-  go({ do: 'clash', f: [fuse.id, wall.id], sin: 'Jealousy' }); assert.equal(S.p[0].pips, 0); assert.equal(total(S, 0), 16);
-  go({ f: [repo.id] }); go({ do: 'hex', c: every, pay: gr.slice(0, 4), pip: 0 }); assert.equal(total(S, 1), 13);
+  const spit = give(0, 'Spit'), every = give(1, 'Chalk Dust'), gr = [0, 1, 2, 3].map(() => give(1, 'Spit', 'gr')); S.sins.Jealousy.pips = 1;
+  go({ do: 'clash', f: [fuse.id, wall.id], sin: 'Jealousy' }); assert.equal(S.p[0].pips, 0); assert.equal(total(S, 0), 12);
+  go({ f: [repo.id] }); go({ do: 'hex', c: every, pay: gr.slice(0, 2), pip: 0 }); assert.equal(total(S, 1), 9);
   go({ do: 'pass' });
   const k = cost(S, 1, 'The Small Print'); assert.equal(k, 2);   // another school's cards cost the same
-  go({ do: 'ward', h: 0, pay: gr.slice(4, 6), pip: 0 }); assert.equal(total(S, 1), 16);
+  go({ do: 'ward', h: 0, pay: gr.slice(2, 4), pip: 0 }); assert.equal(total(S, 1), 12);
   go({ do: 'hex', c: spit, pay: [], pip: 0 }); go({ do: 'pass' }); go({ do: 'pass' });
   assert.equal(S.track, 1); assert.equal(S.p[0].pips, 1); assert.equal(S.sins.Jealousy.pips, 0); assert.equal(S.p[1].prize.length, 5); assert.equal(g.d.why, 'Jealousy'); go({ v: [repo.id] });
   assert.equal(repo.bind.length, 0); assert.equal(g.d.why, 'Short Fuse'); go({ v: [wall.id] });

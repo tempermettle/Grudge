@@ -122,7 +122,7 @@ export const sideOf = (S, p) => (S.clash.by === p ? S.clash.atk : S.clash.def).m
 // What a hero adds to every clash, with these familiars on each side.
 export function heroPower(S, p, mine, theirs) {
   const h = S.p[p].hero;
-  return h === 'Dr. Pell' ? Math.min(2, theirs.filter((f) => !f.bind.length).length) : h === 'Aunt Dot' ? Math.min(DOT.most, Math.floor(S.p[p].gr.length / DOT.per)) : h === 'Abbot' ? kinds(mine) : 0;
+  return h === 'Dr. Pell' ? Math.min(2, theirs.filter((f) => f.bind.length < 2).length) : h === 'Aunt Dot' ? Math.min(DOT.most, Math.floor(S.p[p].gr.length / DOT.per)) : h === 'Abbot' ? kinds(mine) : 0;
 }
 export function total(S, p) {
   const s = sideOf(S, p), d = S.clash.by !== p;
@@ -241,7 +241,7 @@ export class Game {
   *focus(f) { if (f.tok > 0) return; f.tok++; if (!f.tok) { this.say(f.own, `${f.n} isn’t weakened any more.`); return; } this.say(f.own, `${f.n} is boosted.`); this.wick(f.own); yield* this.whenFocused(f); }
   // Heroes who do something once a night do it the first time they can. It's only ever good news.
   once(p, hero) { const q = this.S.p[p]; if (q.hero !== hero || q.hu) return false; q.hu = true; return true; }
-  wick(p) { if (this.once(p, 'Wick')) { this.draw(p); this.say(p, 'Wick: {P} drew a card.'); } }
+  wick(p) { if (this.once(p, 'Wick')) { this.draw(p, 2); this.say(p, 'Wick: {P} drew 2 cards.'); } }
   unfocus(f, to = f.tok - 1, by = 1 - f.own) {
     if (f.tok < 0) return; f.tok = to; this.say(f.own, f.tok ? `${f.n} is weakened.` : `${f.n} isn’t boosted any more.`);
     if (by !== f.own && this.once(by, 'Sorrel')) { this.draw(by, 2); this.say(by, 'Sorrel: {P} drew 2 cards.'); }
@@ -417,7 +417,7 @@ export class Game {
   *heroDusk(p) {
     const h = this.S.p[p].hero;
     if (h === 'Marlo') yield* this.bring(p, h);
-    else if (h === 'Stencil') yield* this.askWard(p, h);
+    else if (h === 'Stencil' && this.S.p[p].wards.every((w) => w === null)) yield* this.askWard(p, h);
   }
   *wardBack(p, why) { const q = this.S.p[p], [id] = yield* this.pick(p, 'discard', q.disc.filter((i) => card(this.S, i).t === 'ward'), why, 'Take a ward from your discard pile.'); if (id !== undefined) { q.hand.push(this.take(q.disc, id)); this.say(p, `${why}: {P} took ${this.S.name[id]} back.`); } }
   *resetWard(p, why, may, text) {      // set one straight from the discard pile, so everybody knows what it is
@@ -537,7 +537,7 @@ export class Game {
     const mine = () => fams(S, p).filter((x) => x !== f);
     const pair = circles(S, p, cir.k) > 1; if (pair) { f.tok = 1; this.say(p, `${n} arrived boosted.`); }      // two of its circles out
     if (f.bind.length && this.once(p, 'Vesper')) { this.draw(p); this.say(p, 'Vesper: {P} drew a card.'); }
-    if (generic(f) && this.once(p, 'Gil')) this.pip(p, 'Gil');
+    if (generic(f) && this.once(p, 'Gil')) { this.S.p[p].pips += 2; this.say(p, 'Gil: {P} took 2 coins.'); }
     if (pair) this.wick(p);
     switch (n) {
       case 'The Best Man': yield* this.bindGrudge(p, mine(), n); break;
