@@ -49,6 +49,8 @@ const setWards = (S, p) => [0, 1, 2].filter((i) => S.p[p].wards[i] !== null);
 export const hasKind = (f, k) => wild(f) || C[f.n].kind === k;
 export const kinds = (l) => Math.min(4, new Set(l.filter((f) => !wild(f)).map((f) => C[f.n].kind)).size + l.filter(wild).length);
 export const company = (f) => C[f.n].text.includes('*With company') || f.charmName === 'Friendship Bracelet';
+export const generic = (f) => !C[f.n].school;                   // no school symbols
+const generics = (l) => l.filter(generic).length;
 const PAIR2 = ['Short Fuse', 'Quicksilver', 'Mosquito', 'Bin Raccoon', 'Stray Dog', 'Mailbox', 'Old Roommate'];
 
 const offHome = (S, p, c) => (c.school && !S.p[p].home.includes(c.school) ? c.marks : 0);
@@ -77,6 +79,7 @@ export function power(S, f, side, defending) {
     if (f.charmName === 'Heavy Locket') add(Math.min(3, f.bind.length), 'bindings');
     if (f.charmName === 'Walkie-Talkie') add(fams(S, f.own).filter((x) => x.at !== 'a').length, 'on haunts');
     if (f.charmName === 'Monogram') add(Math.min(3, fams(S, f.own).filter((x) => x !== f && sameKind(x, f)).length), 'same kind');
+    if (f.charmName === 'Varsity Jacket') add(Math.min(3, generics(arena(S, f.own).filter((x) => x !== f))), 'other generics');
     if (f.charmName === 'House Key') add(setWards(S, f.own).length, 'wards set');
   }
   if (o.length) {
@@ -84,10 +87,13 @@ export function power(S, f, side, defending) {
     if (f.n === 'Load-Bearing Promise') add(2 * o.length, 'company');
     if (f.n === 'Parrot') add(kinds(side), 'company');
     if (f.n === 'Buzzer Panel' && kinds(side) === side.length) add(2, 'company');
+    if (f.n === 'Goldfish') add(Math.min(3, generics(o)), 'company');
     add(o.filter((x) => x.n === 'Furnace Hound').length, 'Furnace Hound');
+    if (generic(f)) add(o.filter((x) => x.n === 'Marching Band').length, 'Marching Band');
   }
   if (f.n === 'Pilot Light' && side.length === 1 && side[0] === f) add(2, 'alone');
-  if (f.n === 'The Notary' && defending) add(2, 'defending');
+  if (f.n === 'School Photo') add(Math.min(3, kinds(fams(S, f.own).filter((x) => x !== f))), 'different kinds');
+  if ((f.n === 'The Notary' || f.n === 'Folding Chair') && defending) add(2, 'defending');
   if (f.n === 'Attic Ghost' && me.gr.length >= 5) add(2, 'big Grudge');
   if (f.n === 'The Collector') add(Math.min(3, Math.floor(me.gr.length / 4)), 'big Grudge');
   if (f.n === 'The Sign Painter' && me.wards.some((w) => w !== null)) add(2, 'ward set');
@@ -135,6 +141,9 @@ export function spellPower(S, p, name, paid = 0, h = 0) {
     'Plan B': () => 5 * (setWards(S, p).length > 0),
     'Make Me': () => 2 * (theirs.length > mine.length),
     'The Last Word': () => 3 * (me.hand.length === (cl.casting ? 0 : 1)),
+    'And Another Thing': () => 2 * (mine.length > 0 && mine.every(generic)),
+    'We All Think So': () => Math.min(4, generics(mine)),
+    'Neighbourhood Watch': () => Math.min(4, generics(arena(S, p))),
     'Chaperone': () => Math.min(3, mine.length),
     'Shake Well': () => (theirLast ? Math.min(4, C[theirLast.name].power) : 0),
     'Swear Jar': () => Math.min(4, S.day - me.wset[h]),
@@ -443,7 +452,8 @@ export class Game {
       const f = fam(S, a.f), n = this.show(a.c); this.take(q.hand, a.c); this.pay(p, a.pay, a.pip, 'hand', 'gr');
       // the charm belongs to whoever played it, but goes home with the familiar
       f.charm = a.c; f.charmName = n; this.say(p, `{P} put the ${n} on ${f.n}.`);
-      if (n === 'Promise Ring') yield* this.topBind(f);
+      if (n === 'Promise Ring' || n === 'Packed Lunch') yield* this.topBind(f);
+      if (n === 'Packed Lunch' && generic(f)) yield* this.topBind(f);
       if (n === 'Strong Coffee' || n === 'Energy Drink') this.stand(f);
       if (n === 'Matchbook' || (n === 'Gold Star' && !fams(S, p).some((x) => x !== f && sameKind(x, f)))) yield* this.focus(f);
       if (n === 'Snake Oil') this.draw(p);
@@ -468,6 +478,8 @@ export class Game {
       case 'Love Lock': yield* this.topBind(f); break;
       case 'Set in Stone': yield* this.focus(f); break;
       case 'Lab Rat': yield* this.unfocusOne(p, fams(S, r), n); break;
+      case 'Hall Monitor': this.draw(p); break;
+      case 'Lunch Lady': for (const x of yield* this.pickFam(p, mine().filter(generic), n, 'Who gets lunch? Bind up to 2 with the top card of your deck.', { max: 2, may: true })) yield* this.topBind(x); break;
       case 'Golden Goose': this.draw(p, 2); break;
       case 'Parking Meter': yield* this.loosen(p, n); break;
       case 'The Landlord': yield* this.eatGrudge(p, 2, n); break;
@@ -478,7 +490,7 @@ export class Game {
       case 'Storage Unit': yield* this.fromGrudge(p, 2, n); break;
       case 'Snooze Button': yield* this.restOne(p, arena(S, r).filter((x) => base(x) <= 3), n); break;
       case 'Counted Sheep': yield* this.restOne(p, arena(S, r), n); break;
-      case 'The Sandman': { const l = S.p[r].circ.map((c, i) => i).filter((i) => S.p[r].circ[i].up); const [i] = yield* this.pick(p, 'theircircle', l, n, 'Rest one of your rival’s runes.'); if (i !== undefined) { S.p[r].circ[i].up = false; this.say(p, `{P} rested a ${S.p[r].circ[i].k} Circle.`); } break; }
+      case 'The Sandman': { const l = S.p[r].circ.map((c, i) => i).filter((i) => S.p[r].circ[i].up); const [i] = yield* this.pick(p, 'theircircle', l, n, 'Rest one of your rival’s runes.'); if (i !== undefined) { S.p[r].circ[i].up = false; this.say(p, `{P} rested a ${S.p[r].circ[i].k} Rune.`); } break; }
       case 'Wrong Number': yield* this.dig(p, 3, 1, n); break;
       case 'The Registrar': {
         const x = yield* this.find(p, n, 'rune', 'Find a rune in your deck and chalk it, free.');
@@ -556,6 +568,9 @@ export class Game {
     switch (n) {
       case 'Fan the Flames': yield* this.focusOne(p, mine(), n); break;
       case 'Promise Kept': yield* this.focusOne(p, mine().filter((f) => f.bind.length), n); break;
+      case 'Ask Anybody': yield* this.focusOne(p, mine().filter(generic), n); break;
+      case 'Same Time Tomorrow': { const [f] = yield* this.pickFam(p, mine().filter((f) => generic(f) && !cl.stay.includes(f.id)), n, 'Who stays standing?'); if (f) cl.stay.push(f.id); break; }
+      case 'I Can Wait': yield* this.bindHand(p, fams(S, p).filter(generic), n); this.draw(p); break;
       case 'Cross My Heart': yield* this.bindGrudge(p, arena(S, p), n); break;
       case 'Fair Trade': { const [id] = yield* this.pick(p, 'hand', q.hand.slice(), n, 'Put a card from your hand into your Grudge. Then you draw 2.'); if (id !== undefined) { this.take(q.hand, id); this.show(id); q.gr.push(id); } this.draw(p, 2); break; }
       case 'Water It Down': yield* this.unfocusOne(p, theirs(), n); break;
@@ -630,7 +645,7 @@ export class Game {
       case 'Revolving Door': case 'Who’s There?': yield* this.join(p, fams(S, p), n); break;
       case 'Yard Sale': yield* this.join(p, fams(S, p), n); yield* this.fromGrudge(p, 1, n); break;
       case 'Road Closed': cl.tie = true; break;
-      case 'Swear Jar': if (jar) { q.pips += jar; this.say(p, `Swear Jar: {P} took ${jar} pip${jar > 1 ? 's' : ''}.`); } break;
+      case 'Swear Jar': if (jar) { q.pips += jar; this.say(p, `Swear Jar: {P} took ${jar} favour${jar > 1 ? 's' : ''}.`); } break;
       case 'Packing Peanuts': yield* this.fromGrudge(p, 2, n); break;
       case 'Lullaby': { const [f] = yield* this.pickFam(p, foes(), n, 'Who adds no Power?'); if (f) { cl.nul.push(f.id); this.say(p, `${f.n} adds no Power to this clash.`); } break; }
       case 'Bad Dream': yield* this.restOne(p, arena(S, r).filter((f) => !cl.atk.includes(f.id)), n); break;
@@ -646,6 +661,12 @@ export class Game {
     const [f] = yield* this.pickFam(p, list, why, 'Who do you bind?');
     const [id] = yield* this.pick(p, 'grudge', q.gr.slice(), why, `Which card goes under ${f.n}?`);
     f.bind.push(this.take(q.gr, id)); this.say(p, `{P} bound ${f.n} with ${S.name[id]}.`);
+  }
+  *bindHand(p, list, why) {
+    const S = this.S, q = S.p[p]; if (!q.hand.length || !list.length) return;
+    const [f] = yield* this.pickFam(p, list, why, 'Who do you bind?');
+    const [id] = yield* this.pick(p, 'hand', q.hand.slice(), why, `Which card from your hand goes under ${f.n}?`);
+    this.take(q.hand, id); this.show(id); f.bind.push(id); this.say(p, `{P} bound ${f.n} with ${S.name[id]}.`);
   }
   *finish(p, sin) {
     const S = this.S, r = 1 - p, cl = S.clash, A = total(S, p), D = total(S, r), tie = cl.tie || A === D, won = !tie && A > D;
@@ -666,7 +687,7 @@ export class Game {
         if (!q.prize.length) { S.win = w; S.how = 'prize'; this.say(l, '{P} ran out of excuses.'); return; }
         q.hand.push(q.prize.shift()); this.say(l, `{P} used up an excuse. ${q.prize.length ? `${q.prize.length} left` : 'That was the last one'}.`);
       }
-      if (got) { S.p[w].pips += got; S.sins[sin].pips = 0; this.say(w, `{P} took the ${got === 1 ? 'pip' : got + ' pips'} on ${sin}.`); }
+      if (got) { S.p[w].pips += got; S.sins[sin].pips = 0; this.say(w, `{P} took the ${got === 1 ? 'favour' : got + ' favours'} on ${sin}.`); }
       if (won) {
         S.track += p === 0 ? 1 : -1;
         if (Math.abs(S.track) >= TRACK) { S.win = p; S.how = 'track'; this.say(p, '{P} pulled the tracker all the way.'); return; }

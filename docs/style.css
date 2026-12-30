@@ -9,7 +9,7 @@ a{color:var(--p1)}button,input{font:inherit;color:inherit}button{cursor:pointer;
 button[aria-disabled=true]{cursor:default}
 :focus-visible{outline:3px solid var(--pip);outline-offset:2px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.ic{display:inline-block;flex:none;width:24px;height:24px;background:url(art.webp) 0 0/1600% 1600% no-repeat}
+.ic{display:inline-block;flex:none;width:24px;height:24px;background:url(art.webp?252) 0 0/1600% 1700% no-repeat}
 .b{background:transparent;border:2px solid #6D7480;border-radius:var(--w);font-size:19px;line-height:1.1;min-height:46px;padding:7px 13px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
 .b{transition:scale .12s,background .15s,border-color .15s,translate .15s}.b:not([aria-disabled=true]):hover{translate:0 -1px}.b:not([aria-disabled=true]):active{scale:.95;translate:0 1px}.b:hover{border-color:var(--cream)}.b.main{background:var(--p1);border-color:var(--p1);color:var(--dark)}.b.main:hover{background:#FFA284}.b.big{font-size:22px;min-height:54px;padding:9px 20px}
 .b[aria-pressed=true]{background:var(--cream);color:var(--dark);border-color:var(--cream)}.b[aria-disabled=true]{opacity:.42;border-color:#6D7480}

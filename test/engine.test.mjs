@@ -6,7 +6,7 @@ const mk = (seed, d0, d1, hide) => ({ seed, first: 0, players: [d0, d1].map((dec
 const pub = (g) => { const S = g.S, z = (l) => l.map((i) => (S.pub[i] ? S.name[i] : i));   // what both players can see
   return JSON.stringify({ t: S.track, d: S.day, f: S.f, s: S.sins, c: S.clash, w: S.win, l: S.log, p: S.p.map((q) => ({ ...q, gr: z(q.gr), disc: z(q.disc), circ: q.circ })) }); };
 
-test('starter decks follow the deck rules', () => { for (const a of SC) for (const b of SC) if (a !== b) assert.deepEqual(deckProblems(starter(a, b)), []); for (const d of STARTERS) assert.deepEqual(deckProblems(d.deck), [], d.name); assert.equal(STARTERS.length, 8); });
+test('starter decks follow the deck rules', () => { for (const a of SC) for (const b of SC) if (a !== b) assert.deepEqual(deckProblems(starter(a, b)), []); for (const d of STARTERS) assert.deepEqual(deckProblems(d.deck), [], d.name); assert.equal(STARTERS.length, 9); });
 
 // Sometimes do something the bot never would: any card it can pay for, whether or not it helps.
 function wander(g, rnd) {

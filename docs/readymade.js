@@ -1,4 +1,4 @@
-// The six ready-made decks. Made by gen_cards.py from grudge-pnp/decks.py.
+// The ready-made decks. Made by gen_cards.py from grudge-pnp/decks.py.
 export const READY = [
  {
   "name": "Out of the Car",
@@ -214,6 +214,39 @@ export const READY = [
    "Basement Vampire",
    "The Dentist",
    "The Understudy"
+  ]
+ },
+ {
+  "name": "Nobody’s Side",
+  "home": [],
+  "idea": "No school at all. Everyone here is stronger standing beside somebody else.",
+  "spells": [
+   "And Another Thing",
+   "We All Think So",
+   "Ask Anybody",
+   "Same Time Tomorrow",
+   "I Can Wait",
+   "Evil Eye",
+   "Make Me",
+   "Varsity Jacket",
+   "Packed Lunch",
+   "Spare Key",
+   "Neighbourhood Watch",
+   "Who’s There?"
+  ],
+  "familiars": [
+   "Goldfish",
+   "Hall Monitor",
+   "Folding Chair",
+   "Old Roommate",
+   "Stray Dog",
+   "Mailbox",
+   "Marching Band",
+   "Lunch Lady",
+   "School Photo",
+   "Substitute Teacher",
+   "Teacher’s Pet",
+   "Minor Duke"
   ]
  }
 ];

@@ -27,7 +27,7 @@ LESSONS.forEach((L, n) => test(`undo in lesson ${n + 1} goes back to just before
 import { SCENES, frame } from '../docs/story.js'; import { CAST, PLACES, person } from '../docs/cast.js'; import { SCHOOLS, CARDS } from '../docs/cards.js';
 test('every line of the story can be shown, whichever school you saw', () => {
   for (const id in SCENES) for (const saw of Object.keys(SCHOOLS)) SCENES[id].lines.forEach((_, i) => { const f = frame(id, i, saw); assert.ok(f.t && !/undefined|\u2014/.test(f.t)); assert.ok(PLACES[f.at](saw)); if (f.who) { assert.ok(CAST[f.who]); assert.ok(f.at === 'tape' || f.on.includes(f.who), id + ' ' + i); } if (f.sprite) assert.ok(CARDS[f.sprite]); f.on.forEach((k) => assert.ok(person(k, f.mood))); });
-  assert.deepEqual(Object.values(CAST).map((c) => c.school).sort(), Object.keys(SCHOOLS).sort());
+  assert.deepEqual(Object.values(CAST).map((c) => c.school).filter(Boolean).sort(), Object.keys(SCHOOLS).sort());
 });
 test('the lessons pass the talking around, and Sorrel only speaks on their own moves', () => LESSONS.forEach((L) => { assert.ok(CAST[L.by]); L.steps.forEach((s) => { if (s.who) assert.ok(CAST[s.who]); if (s.who === 'sorrel') assert.ok(s.rival); }); }));
 import { starter } from '../docs/decks.js'; import { deckProblems, Game } from '../docs/engine.js'; import { botMove } from '../docs/bot.js';
