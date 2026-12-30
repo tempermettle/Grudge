@@ -44,7 +44,7 @@ test('bots play whole games; two browsers that each hide a hand stay in step; th
     st.days += g[0].S.day; st.first += g[0].S.win === 0; st.track += g[0].S.how === 'track';
     assert.equal(audit(full, g[0].history), null); assert.equal(audit(full, g[1].history), null);
   }
-  console.log('days', st.days / N, 'clashes', st.clash / N, 'attackers win', st.win / st.clash, 'first wins', st.first / N, 'by track', st.track / N, 'cards never used', Object.keys(CARDS).filter((c) => !st.used.has(c) && CARDS[c].t !== 'circle'));
+  console.log('days', st.days / N, 'clashes', st.clash / N, 'attackers win', st.win / st.clash, 'first wins', st.first / N, 'by track', st.track / N, 'cards never used', Object.keys(CARDS).filter((c) => !st.used.has(c) && CARDS[c].t !== 'rune'));
 });
 const S_result = (g) => g.S.result;
 
@@ -56,9 +56,9 @@ test('random legal-looking nonsense is refused and changes nothing', () => {
 
 test('a lie about a card is caught', () => {
   const d = STARTERS.map((s) => s.deck), me = new Game(mk('q', d[0], d[1], 1)), them = new Game(mk('q', d[0], d[1], 0));
-  const id = me.S.p[0].hand[0]; me.S.name[id] = 'Beast Circle';      // whatever it was, say it's a circle
+  const id = me.S.p[0].hand[0]; me.S.name[id] = 'Beast Rune';      // whatever it was, say it's a circle
   const x = me.submit({ do: 'chalk', c: id }); assert.ok(!x.error); assert.ok(!them.submit({ do: 'chalk', c: id }, x.reveal).error);
-  const real = new Game(mk('q', d[0], d[1])); if (real.S.name[id] !== 'Beast Circle') assert.ok(audit(mk('q', d[0], d[1]), them.history, 0));
+  const real = new Game(mk('q', d[0], d[1])); if (real.S.name[id] !== 'Beast Rune') assert.ok(audit(mk('q', d[0], d[1]), them.history, 0));
 });
 
 // ---------- set up a table by hand

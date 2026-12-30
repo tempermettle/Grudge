@@ -8,7 +8,7 @@ async function run({ reload = 0, cheat = false, quitAt = 0 } = {}) {
     await tick(); assert.equal(me.stuck, null); assert.equal(bot.m.stuck, null);
     if (me.myTurn) {
       if (quitAt && n === quitAt) { me.leave(); continue; }
-      if (cheat && me.g.d.k === 'ritual') { const S = me.g.S, id = S.p[1].hand.find((i) => S.name[i] !== 'Beast Circle' && !S.pub[i]); cheat = false; S.name[id] = 'Beast Circle'; assert.equal(me.play({ do: 'chalk', c: id }), null); n++; continue; }
+      if (cheat && me.g.d.k === 'ritual') { const S = me.g.S, id = S.p[1].hand.find((i) => S.name[i] !== 'Beast Rune' && !S.pub[i]); cheat = false; S.name[id] = 'Beast Rune'; assert.equal(me.play({ do: 'chalk', c: id }), null); n++; continue; }
       assert.equal(me.play(botMove(me.g)), null); n++;
       if (reload && n % reload === 0) { const s = JSON.parse(JSON.stringify(me.save())), was = JSON.stringify(me.g.S); me.close(); me = new Match({ saved: s, pipe: b }); await tick(); assert.equal(me.mine.length, s.mine.length + (me.over && !s.mine.some((m) => m.t === 'open') ? 1 : 0)); if (!me.over && bot.m.g.S.n === me.g.S.n && was.length === JSON.stringify(me.g.S).length) assert.equal(JSON.stringify(me.g.S), was); }
     }
@@ -46,7 +46,7 @@ test('a card faked in a move that was taken back is still caught', async () => {
   const pipes = pair(), m = [0, 1].map((i) => new Match({ seat: i, name: 'n' + i, deck: STARTERS[i].deck, call: 'heads', pipe: pipes[i] })); let step = 0;
   for (let i = 0; i < 9000 && m.some((x) => x.checked === null); i++) {
     await tick(); const x = m[0], y = m[1];
-    if (step === 0 && x.myTurn && x.g.d.k === 'ritual') { const S = x.g.S, id = S.p[0].hand.find((i) => S.name[i] !== 'Beast Circle' && !S.pub[i]), was = S.name[id]; S.name[id] = 'Beast Circle'; assert.equal(x.play({ do: 'chalk', c: id }), null); S.name[id] = was; step = 1; continue; }
+    if (step === 0 && x.myTurn && x.g.d.k === 'ritual') { const S = x.g.S, id = S.p[0].hand.find((i) => S.name[i] !== 'Beast Rune' && !S.pub[i]), was = S.name[id]; S.name[id] = 'Beast Rune'; assert.equal(x.play({ do: 'chalk', c: id }), null); S.name[id] = was; step = 1; continue; }
     if (step === 1) { x.askUndo(); step = 2; continue; } if (step === 2) { if (y.asked) { y.answer(true); step = 3; } continue; }
     for (const z of m) if (z.myTurn) z.play(botMove(z.g));
   }

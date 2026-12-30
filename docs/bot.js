@@ -11,7 +11,7 @@ const val = (f) => base(f) + 2 * f.tok + (f.charm !== null ? C[f.charmName].powe
 export function botMove(g, rnd = Math.random) {
   const S = g.S, d = g.d, p = d.who, me = S.p[p], rv = S.p[1 - p];
   const nm = (id) => S.name[id], have = (k) => me.circ.filter((c) => c.k === k).length;
-  const keep = (id) => { const c = C[nm(id)]; if (c.t === 'circle') return have(c.kind) === 0 ? 2.5 : have(c.kind) === 1 ? 2 : 0.5; return c.t === 'hex' ? 1 + c.power * 0.35 : 2.2; };
+  const keep = (id) => { const c = C[nm(id)]; if (c.t === 'rune') return have(c.kind) === 0 ? 2.5 : have(c.kind) === 1 ? 2 : 0.5; return c.t === 'hex' ? 1 + c.power * 0.35 : 2.2; };
   const cheap = (l) => l.slice().sort((a, b) => keep(a) - keep(b));
   // cards first or pips first: pips are the better bindings to keep for hexes, so pay with them only when cards are good
   const payWith = (l, n) => { const c = cheap(l), pip = Math.min(me.pips, Math.max(0, n - c.length, Math.min(n, me.pips))); return n - pip > c.length ? null : { pip, pay: c.slice(0, n - pip) }; };
@@ -42,7 +42,7 @@ export function botMove(g, rnd = Math.random) {
       return d.may ? l.slice(0, n).filter((id) => score(id) > 0) : l.slice(0, n);
     }
     if (d.type === 'ward') return from.filter((id) => C[nm(id)].t === 'ward').slice(0, 1);
-    if (d.type === 'deck') { const l = from.filter((id) => C[nm(id)].t === (/hex/.test(d.text) ? 'hex' : 'circle')); return l.length ? [top(l, keep)] : []; }
+    if (d.type === 'deck') { const l = from.filter((id) => C[nm(id)].t === (/hex/.test(d.text) ? 'hex' : 'rune')); return l.length ? [top(l, keep)] : []; }
     if (d.type === 'kind') { const l = fams(S, 1 - p).filter((f) => f.at === 'a' && f.up); return [top(from, (k) => l.filter((f) => hasKind(f, k)).reduce((a, f) => a + val(f), 0))]; }
     if (d.type === 'look') { const l = from.filter((id) => C[nm(id)].t === 'hex'); return n && l.length ? [top(l, keep)] : []; }
     if (['grudge', 'peek', 'discard'].includes(d.type)) { const l = cheap(from).reverse(); return ['Pride', 'Cross My Heart', 'Tote Bag', 'The Auctioneer'].includes(d.why) ? l.slice(-n) : l.slice(0, n); }
@@ -76,7 +76,7 @@ export function botMove(g, rnd = Math.random) {
       if (n === 'Speak of the Devil') v += join(out.filter((f) => mine.some((x) => sameKind(x, f))));
       if (n === 'Cut in Line') v += join(arena(S, p).filter((f) => f.up && !mine.includes(f)));
       if (n === 'You Can Leave Now') v += gone(theirs.filter((f) => !f.bind.length));
-      if (n === 'Go Home' && freeHaunts(S, 1 - p).length) v += gone(theirs);
+      if (n === 'Take a Walk' && freeHaunts(S, 1 - p).length) v += gone(theirs);
       if (n === 'You and Me, Outside' && mine.length && theirs.length) v += 3 * (mx(mine.map((f) => pw(f, mine))) > Math.min(...theirs.map((f) => pw(f, theirs))));
       if (n === 'Acquired Taste') v += Math.min(3, me.hand.length - 1);
       if (n === 'Tag, You’re It') v += 2 * mine.some((f) => f.moved === S.day && f.tok < 1);
@@ -112,7 +112,7 @@ export function botMove(g, rnd = Math.random) {
     const o = [[0.9, { do: 'draw' }]], free = freeHaunts(S, p);
     for (const c of new Set(me.hand)) {
       const x = card(S, c), n = nm(c);
-      if (x.t === 'circle') { const h = have(x.kind); o.push([2.6 - 1.4 * h - 0.15 * me.circ.length + (h === 1 ? 0.8 * me.fdeck.filter((f) => C[nm(f)].kind === x.kind).length / 3 : 0), { do: 'chalk', c }]); }
+      if (x.t === 'rune') { const h = have(x.kind); o.push([2.6 - 1.4 * h - 0.15 * me.circ.length + (h === 1 ? 0.8 * me.fdeck.filter((f) => C[nm(f)].kind === x.kind).length / 3 : 0), { do: 'chalk', c }]); }
       if (x.t === 'ward') { const i = me.wards.indexOf(null); if (i >= 0) o.push([2.1 - 0.3 * me.wards.filter((w) => w !== null).length, { do: 'ward', c, at: i }]); }
       if (x.t === 'charm') {
         const pay = payWith(me.hand.filter((i) => i !== c), cost(S, p, n)), bad = ['Lit Fuse', 'Side Effects'].includes(n), f = top(fams(S, forRival(n) ? 1 - p : p).filter((f) => f.charm === null), (f) => base(f) * 0.2 + (bad ? -2 : 2) * f.bind.length + f.up);

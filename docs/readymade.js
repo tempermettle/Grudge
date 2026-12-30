@@ -75,7 +75,7 @@ export const READY = [
  {
   "name": "Gated Community",
   "home": [
-   "Runework",
+   "Signwork",
    "Oathbinding"
   ],
   "idea": "Fill your haunts with wards and make every attack a bad idea.",

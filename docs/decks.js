@@ -1,6 +1,6 @@
 import { CARDS, KINDS, SETS, NEW, HAUNTS } from './cards.js';
 import { READY } from './readymade.js';
-const two = (l) => l.flatMap((n) => [n, n]), CIRCLES = KINDS.flatMap((k) => Array(4).fill(k + ' Circle')), OLD = HAUNTS.slice(0, 5);
+const two = (l) => l.flatMap((n) => [n, n]), CIRCLES = KINDS.flatMap((k) => Array(4).fill(k + ' Rune')), OLD = HAUNTS.slice(0, 5);
 // A plain deck for any two schools, from the first hundred cards: two of everything they teach, and four of each circle.
 export function starter(a, b, set = 'A') {
   const from = (t) => Object.keys(CARDS).filter((n) => CARDS[n].t === t && [a, b].includes(CARDS[n].school) && !NEW.includes(n));
@@ -25,5 +25,6 @@ export const STARTERS = [
   { id: 's2', name: 'Small print', idea: 'A gentle start. Wear your rival down.', deck: starter('Alchemy', 'Leeching', 'B') },
   ...READY.map((d, i) => ({ id: 's' + (i + 3), name: d.name, idea: d.idea, deck: { home: d.home, spells: [...CIRCLES, ...two(d.spells)], familiars: d.familiars, haunts: HOMES[d.name] || OLD } })),
 ];
-// A deck saved before haunts were a choice plays with the first five.
-export const withHaunts = (deck) => (Array.isArray(deck.haunts) ? deck : { ...deck, haunts: OLD.slice() });
+// Decks saved before some things were renamed, or before haunts were a choice (those play with the first five).
+const NOW = { ...Object.fromEntries(KINDS.map((k) => [k + ' Circle', k + ' Rune'])), 'Go Home': 'Take a Walk', Present: 'Raise Your Hand', Runework: 'Signwork' }, now = (l) => l.map((n) => NOW[n] || n);
+export const withHaunts = (deck) => ({ ...deck, home: now(deck.home), spells: now(deck.spells), haunts: Array.isArray(deck.haunts) ? deck.haunts : OLD.slice() });
