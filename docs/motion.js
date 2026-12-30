@@ -155,12 +155,12 @@ function fly(f, a, b, delay, ms) {
 // A rival's card stops in the middle of the table, big enough to read.
 const centre = () => { const b = document.querySelector('.board').getBoundingClientRect(), small = innerWidth < 1000; return { x: small ? innerWidth / 2 : b.left + b.width / 2, y: small ? innerHeight * 0.38 : innerHeight * 0.42 }; };
 function stage(f, a, b, delay, ms) {
-  const e = put(`<div class="turner">${kit.face(f.face)}</div>`, 'stagecard'), m = centre(), w = 262, off = (r) => `${r.x - scrollX + r.w / 2 - w / 2}px ${r.y - scrollY + r.h / 2 - 175}px`, mid = `${m.x - w / 2}px ${m.y - 175}px`, big = innerWidth < 1000 ? 0.82 : 1.05;
+  const e = put(`<div class="turner">${kit.face(f.face)}</div>`, 'stagecard'), m = centre(), w = 300, off = (r) => `${r.x - scrollX + r.w / 2 - w / 2}px ${r.y - scrollY + r.h / 2 - 210}px`, mid = `${m.x - w / 2}px ${m.y - 210}px`, big = innerWidth < 1000 ? 0.82 : 1.05;
   run(e, [{ translate: off(a), scale: 0.18, opacity: 0 }, { translate: mid, scale: big, opacity: 1, offset: 0.22, easing: 'linear' }, { translate: mid, scale: big * 1.03, opacity: 1, offset: 0.78, easing: 'cubic-bezier(.6,0,.8,.4)' }, { translate: off(b), scale: 0.2, opacity: 0.8 }], ms, { delay, fill: 'both' });
   run(e.firstElementChild, [{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(0)' }], ms * 0.24, { delay });
   setTimeout(() => e.remove(), (delay + ms) * k() + 30);
 }
-function held(n, who) { const e = put(kit.face(n), 'stagecard still'), m = centre(); e.style.left = m.x - 131 + 'px'; e.style.top = m.y - 175 + 'px'; e.title = who; hold(1300); setTimeout(() => e.remove(), 1300); }
+function held(n, who) { const e = put(kit.face(n), 'stagecard still'), m = centre(); e.style.left = m.x - 150 + 'px'; e.style.top = m.y - 210 + 'px'; e.title = who; hold(1300); setTimeout(() => e.remove(), 1300); }
 export function banner(text, side, delay = 0) {
   const e = put(`<b>${text}</b>`, `banner ${side}`), m = centre(); e.style.top = m.y + 'px'; e.style.left = m.x + 'px'; const ms = motion.off ? 900 : 1000 * k();
   run(e, [{ opacity: 0, translate: '-90% -50%' }, { opacity: 1, translate: '-50% -50%', offset: 0.22 }, { opacity: 1, translate: '-48% -50%', offset: 0.75 }, { opacity: 0, translate: '-10% -50%' }], 1000, { delay, fill: 'both' });

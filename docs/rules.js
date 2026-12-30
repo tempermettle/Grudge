@@ -16,7 +16,7 @@ export const LEVELS = [
 <h2>Your turn</h2>
 <p>You take one <b>action</b>, then your rival takes one. You get three each a night. Here’s a good first night:</p>
 <ol><li><b>Play a rune</b> from your hand.</li>
-<li><b>Summon a familiar</b> with it. It lands on one of your <b>hideouts</b>, the three places in front of you. You pay with cards from your hand, one card for each ring at the top right of its card.</li>
+<li><b>Summon a familiar</b> with it. It lands on one of your <b>hideouts</b>, the three places in front of you. You pay with cards from your hand, as many as the number at the top right of its card.</li>
 <li><b>Send it into the street.</b> Familiars at a hideout can’t fight yet. In the street they can.</li></ol>
 <h2>A clash</h2>
 <ol><li>Pick who’s fighting from the street, and pick a <b>sin</b> to fight for from the row in the middle. Each one pays the winner something different.</li>
@@ -43,7 +43,7 @@ export const LEVELS = [
 <li><b>Take back.</b> Take a card from your Grudge into your hand, then put another one from it on the bottom of your spell deck.</li></ul>
 <h2>Paying</h2>
 <p>The symbols at the top right of a card are its cost. Their shape says which pile pays, and a 0 means it’s free.</p>
-<ul><li><!--ball--> <b>A dashed ring is a card from your hand.</b> Any card will do. For each one, put a card from your hand into your <b>Grudge</b>, the face-up pile beside your deck. Familiars and charms cost these.</li>
+<ul><li><!--ball--> <b>A number in a circle is that many cards from your hand.</b> Any cards will do. Put them into your <b>Grudge</b>, the face-up pile beside your deck. Familiars and charms cost these.</li>
 <li><!--take--> <b>A card with a down arrow is a card from your Grudge.</b> For each one, put a card from it on the bottom of your spell deck. Hexes and wards cost these.</li>
 <li><b>A coin</b> pays for 1 of either. It can be a binding too. You can keep coins all game.</li></ul>
 <p>So the cards that pay for a familiar are the ones that pay for your hexes later.</p>

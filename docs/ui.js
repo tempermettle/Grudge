@@ -1,5 +1,5 @@
 // The page: draws whatever the match says and turns taps into moves.
-import { CARDS as C, FLAVOUR, SCHOOLS, SINS, KINDS, POS, HEROES } from './cards.js';
+import { CARDS as C, FLAVOUR, SCHOOLS, SINS, KINDS, POS, HEROES, SYM, FIT } from './cards.js';
 import { card, fam, fams, arena, atHaunt, freeHaunts, cost, power, sideOf, total, spellPower, deckProblems, forRival, heroPower, findType, RUNES_MIN, limitOf, extras, TRACK, PRIZES, RITUALS } from './engine.js';
 import { STARTERS, starter, mixed, withHaunts } from './decks.js';
 import { Match, VERSION } from './match.js';
@@ -26,7 +26,11 @@ const deckNow = () => decks().find((d) => d.id === st.deckId) || STARTERS[0];
 const canFill = () => !!document.documentElement.requestFullscreen && matchMedia('(hover: none)').matches && !matchMedia('(display-mode: standalone)').matches;
 
 // ---------- pieces
-const ic = (n, cls = '') => `<i class="ic ${cls}" style="background-position:${POS[n]}" aria-hidden="true"></i>`;
+// A painted symbol: a school, a sin, a kind of familiar, or one of the cost and token symbols.
+const sy = (k, cls = '') => `<i class="sy ${cls}" style="background-position:${SYM[k.toLowerCase()]}" aria-hidden="true"></i>`;
+// A card's painting, cut to a small square. Anything that isn't a card is a symbol.
+const ic = (n, cls = '') => (POS[n] ? `<i class="ic ${cls}" style="background-position:${POS[n]}" aria-hidden="true"></i>` : sy(n, 'ic2 ' + cls));
+const slug = (n) => n.toLowerCase().replace(/’/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const btn = (label, act, o = {}) => `<button class="b ${o.cls || ''}" data-a="${esc(act)}" data-k="${esc(o.k || act)}" ${o.off ? 'aria-disabled="true"' : ''} ${o.on !== undefined ? `aria-pressed="${!!o.on}"` : ''} ${o.card ? `data-card="${esc(o.card)}"` : ''}>${label}</button>`;
 // What each school is good at, in one line.
 const ABOUT = { Kindling: 'Boost your side and hit first', Oathbinding: 'Bind them tight and hold on', Alchemy: 'Draw cards and weaken theirs', Leeching: 'Drain their bindings and Grudge', Tethering: 'Move everybody, theirs too', Hoarding: 'Grow a huge Grudge, then use it', Dreamwalking: 'Put theirs to sleep', Naming: 'Mix kinds and find your cards', Signwork: 'Set wards and dare them to try' };
@@ -35,15 +39,19 @@ const pips = (n, cls = '') => `<span class="pip ${cls}">${n}</span>`;
 const FRAME = { hex: '#2C8A57', ward: '#BC3A84', charm: '#2A6FBE', rune: '#6B4699', familiar: '#BF6D2A', haunt: '#1F7F86' }, BOX = { hex: '#EAF5EC', ward: '#FAE9F2', charm: '#E8F1FB', rune: '#F0EAF8', familiar: '#FBEBD6', haunt: '#E6F3F2' };
 const tone = (n) => (C[n].t === 'hero' ? colour(C[n].school)[0] : FRAME[C[n].t]);
 const skin = (n) => { const c = C[n], s = SCHOOLS[c.school] || (c.t === 'haunt' ? ['#5B2A6E', '#FFB46B'] : ['#4B5468', '#B9C4D8']); return `--f:${tone(n)};--x:${BOX[c.t] || '#F4EFE2'};--s:${s[0]};--l:${s[1]}`; };
-const orb = (s) => (s ? `<u class="orb" style="--s:${SCHOOLS[s][0]};--l:${SCHOOLS[s][1]}">${ic(s)}</u>` : '<u class="orb any"></u>');
+const orb = (s) => sy(s || 'generic', 'orb');
 const kindWord = (t) => (t === 'haunt' ? 'Hideout' : t[0].toUpperCase() + t.slice(1));
 const typeLine = (c) => (c.t === 'familiar' ? `${c.kind} familiar` : c.t === 'rune' ? 'Summoning rune' : kindWord(c.t)) + (c.t === 'rune' ? '' : c.t === 'haunt' ? (c.wants ? `, for a ${c.wants} familiar` : '') : `, ${c.school || 'generic'}`);
 const costWord = (c) => (c.t === 'hex' || c.t === 'ward' ? 'Grudge' : 'Hand');
 const plain = { 'Spit': 'It’s free.', 'Chalk Dust': 'That’s all it does.', 'Evil Eye': 'That’s all it does.', 'Everything I Never Said': 'That’s all it does.', 'Road Flare': 'That’s all it does.', 'The Small Print': 'That’s all it does.' };
 const textOf = (n) => rich(C[n].text || plain[n] || '');
-// Costs are symbols, no words, the same as the printed cards. A dashed ring is a card from your hand, a card with a down arrow is a card from your Grudge, and a free card says 0.
-const TAKE = '<svg class="tk" viewBox="2 0 20 24" aria-hidden="true"><rect class="o" x="2.600" y=".1" width="18.8" height="23.8" rx="4"/><rect class="p" x="4" y="1.500" width="16" height="21" rx="3"/><path d="M12 5.4V14M8.600 10.800 12 14.200 15.400 10.800M8.400 18.300H15.600"/></svg>';
-const price = (n, k = C[n].cost) => { const hand = costWord(C[n]) === 'Hand'; return `<span class="see" role="img" aria-label="${k ? `Costs ${k} from your ${hand ? 'hand' : 'Grudge'}` : 'Free'}">${k ? (hand ? orb() : TAKE).repeat(k) : '<b class="nil">0</b>'}</span>`; };
+// Costs, the same as the printed cards. A number in a circle is that many cards from your hand, a card with a down arrow is one card from your Grudge, and a free card says 0.
+const TAKE = sy('recover', 'tk'), coin = (k) => `<b class="sy cn1" style="background-position:${SYM.number}">${k}</b>`;
+const price = (n, k = C[n].cost) => { const hand = costWord(C[n]) === 'Hand'; return `<span class="see" role="img" aria-label="${k ? `Costs ${k} from your ${hand ? 'hand' : 'Grudge'}` : 'Free'}">${k && !hand ? TAKE.repeat(k) : coin(k)}</span>`; };
+// The box behind the cost on the big card, as wide as the symbols in it. In the printed card's points (180 across).
+const costBox = (n) => { const c = C[n], k = costWord(c) === 'Hand' ? 1 : Math.max(1, c.cost), w = BOXW(k), x = 168.4 - w, d = `M${x + 1.6} 31.600H168.400V43.600H${x + 5}Z`, m = (i) => Math.round((parseInt(FRAME[c.t].slice(1 + 2 * i, 3 + 2 * i), 16) * 0.8 + [10, 6, 8][i] * 0.2) * 0.64);
+  return `<svg class="cb" viewBox="0 0 180 46" aria-hidden="true"><path d="${d}" fill="rgb(${[0, 1, 2].map(m)})" stroke="#070506" stroke-width="2.6" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#D9BC7E" stroke-width=".9" stroke-linejoin="round"/></svg>`; };
+const BOXW = (k) => 11.5 * k + 12.5;
 const most = (k) => (k === 1 ? '1 copy' : `${k} copies`);
 const mug = (hero, cls = '') => `<span class="mug ${cls}" style="--s:${colour(C[hero].school)[0]};--l:${colour(C[hero].school)[1]}">${person(castOf(hero), 'calm', true)}</span>`;
 const powText = (c) => (c.t === 'charm' ? (c.power < 0 ? '−' : '+') + Math.abs(c.power) : c.power);
@@ -58,8 +66,10 @@ function face(n, f) {                            // the whole card, big
   const school = c.wants === 'generic' ? null : c.wants || c.school, titled = c.t === 'hero' || c.t === 'haunt', kind = [c.t === 'familiar' ? c.kind : c.t === 'rune' ? 'Summoning rune' : kindWord(c.t), ...(c.t === 'hero' || c.wants ? [school || 'Generic'] : []), ...(c.t === 'familiar' ? [...(/\*With backup/.test(c.text) ? ['Backup'] : []), ...(/\*Butt in/.test(c.text) ? ['Butt in'] : [])] : [])].join(' / ');
   const say = [...(/\*?[Bb]utt in/.test(c.text || '') ? ['<b>Butt in:</b> when you’re attacked, it can go from its hideout into the street before you block. It’s free.'] : []), ...(/\*With backup/.test(c.text || '') ? ['<b>With backup:</b> while it’s in a clash beside another of yours.'] : []), ...(/\bgenerics?\b/.test(c.text || '') ? ['<b>Generic:</b> it has no school symbols.'] : []), ...(c.t === 'hero' ? [c.school ? 'Cards from other schools: 1 fewer copy of each in your deck.' : 'Cards from any school: 1 fewer copy of each in your deck. Generic cards aren’t affected.'] : []), ...(c.cost && !f ? [`Costs ${c.cost}. ${costWord(c) === 'Grudge' ? 'Pay with cards from your Grudge. They go under your deck.' : 'Pay with cards from your hand. They go to your Grudge.'}`] : []), ...(c.limit && c.school && !f ? [c.limit === 1 ? `Only a ${c.school} hero can have it in a deck.` : `If your hero isn’t ${c.school}, you can have ${most(c.limit - 1)}.`] : [])];
   if (say.length) more += `<div class="more help">${say.map((x) => `<p>${x}</p>`).join('')}</div>`;
-  return `<div class="face" style="${skin(n)}"><h3>${c.t === 'haunt' && !c.wants ? '' : orb(school)}<span>${esc(n)}</span></h3>${titled ? '' : `<p class="pr"><span class="sch">${school || 'Generic'}</span>${price(n)}</p>`}
-    <div class="art">${c.t === 'hero' ? person(castOf(n), 'calm', true) : ic(n)}</div><div class="bx"><p class="ty">[${kind}]</p><p class="tx">${c.t === 'haunt' ? `<b>At dusk, if you have a ${c.wants ? `${c.wants} familiar` : 'familiar'} here:</b> ` : ''}${textOf(n)}</p>${FLAVOUR[n] ? `<p class="fv">${esc(FLAVOUR[n])}</p>` : ''}${titled ? '' : `<div class="ft"><span>${most(c.limit)} max</span>${c.power !== undefined ? `<p class="pw"><b>${powText(c)}</b>Power</p>` : ''}</div>`}</div></div>${more}`;
+  const wide = c.t === 'haunt', frame = `${c.t}-${wide && !c.wants ? 'any' : (school || 'generic').toLowerCase()}`, L = (c.text || '').length, size = L > 150 ? 's' : L > 92 ? 'm' : '';
+  return `<div class="face is-${c.t} ${size}"><div class="fi" style="background-image:url(look/frame/${frame}.webp),url(look/art/${slug(n)}.webp)"><h3 style="${FIT[n] ? `--fit:${FIT[n]}` : ''}"><span>${esc(n)}</span></h3>${titled ? '' : `${costBox(n)}<div class="cc" style="--bw:${BOXW(costWord(c) === 'Hand' ? 1 : Math.max(1, c.cost))}">${price(n)}</div>`}
+    <div class="bx"><p class="ty">[${kind}]</p><p class="tx">${wide ? `<b>At dusk, if you have ${c.wants === 'generic' ? 'a generic familiar' : c.wants ? `${/^[AO]/.test(c.wants) ? 'an' : 'a'} ${c.wants} familiar` : 'a familiar'} here:</b> ` : ''}${textOf(n)}</p></div>
+    ${FLAVOUR[n] ? `<p class="fv">${esc(FLAVOUR[n])}</p>` : ''}${c.power !== undefined ? `<p class="pw"><b>${powText(c)}</b></p>` : ''}${titled ? '' : `<p class="lim">${most(c.limit)} max</p>`}</div></div>${more}`;
 }
 const row = (n, act, o = {}) => btn(`${ic(n)}<span><b>${esc(n)}</b><small>${o.sub ?? textOf(n)}</small></span>${o.end ?? ''}`, act, { ...o, cls: 'row ' + (o.cls || ''), card: n });
 
@@ -98,7 +108,7 @@ function unit(f, small) {
   const n = power(S, f, side, inn ? cl.by !== f.own : phase() === 'block' ? true : side.length > 1 || (phase() === 'clash' && side[0] === f && st.u.fs?.includes(f.id)) ? false : null).n, l = lit(f), on = chosen(f);
   return `<button class="unit ${small ? 'small' : ''} ${f.up ? '' : 'rest'} ${inn ? 'in' : ''} ${l ? 'lit' : ''} ${on ? 'on' : ''} ${cl && !inn ? 'out' : ''}" data-a="fam:${f.id}" data-k="fam${f.id}" data-m="u:${f.id}" data-up="${+f.up}" data-tok="${f.tok}" data-b="${f.bind.length}" data-card="${esc(f.n)}" data-fam="${f.id}" ${l ? `aria-pressed="${!!on}"` : ''} aria-label="${esc(f.n)}, Power ${n}, ${f.up ? 'standing' : 'resting'}, ${plural(f.bind.length, 'binding')}${f.tok ? (f.tok > 0 ? ', boosted' : ', weakened') : ''}${f.charm !== null ? ', wearing ' + f.charmName : ''}">
     ${ic(f.n)}<b>${esc(f.n)}</b>${small ? '' : `<small>${f.up ? '' : 'Resting. '}${f.bind.length ? plural(f.bind.length, 'binding') : 'No bindings'}</small>`}<span class="pow">${n}</span>
-    <span class="tags">${f.tok ? `<em class="${f.tok > 0 ? 'spark' : 'damp'}">${f.tok > 0 ? 'Boosted' : 'Weakened'}</em>` : ''}${f.charm !== null ? `<em class="charm">${esc(f.charmName)}</em>` : ''}</span></button>`;
+    <span class="tags">${f.tok ? `<em class="${f.tok > 0 ? 'spark' : 'damp'}">${sy(f.tok > 0 ? 'boosted' : 'weakened')}<span>${f.tok > 0 ? 'Boosted' : 'Weakened'}</span></em>` : ''}${f.charm !== null ? `<em class="charm">${esc(f.charmName)}</em>` : ''}</span></button>`;
 }
 function haunt(p, i) {
   const m = st.match, S = m.g.S, q = S.p[p], f = atHaunt(S, p, i), w = q.wards[i], mine = p === m.seat, h = phase(), d = m.g.d, n = q.haunts[i], seen = mine || q.wseen[i];
@@ -114,7 +124,7 @@ function circleRow(p) {
   return `<div class="circles">${KINDS.map((k) => {
     const l = q.circ.filter((c) => c.k === k), up = l.filter((c) => c.up).length, can = mine && up && (h === 'ritual' || (h === 'use' && st.u.i === undefined));
     const txt = !l.length ? 'None yet' : up === l.length ? (l.length > 1 ? `${l.length} ready` : 'Ready') : up ? `${up} of ${l.length} ready` : 'Used tonight';
-    return `<${can ? 'button' : 'div'} data-m="o:${p}:${k}" data-n="${l.length}" data-up="${up}" class="circle ${l.length ? '' : 'none'} ${l.length && !up ? 'used' : ''} ${can ? 'lit' : ''} ${l.length > 1 ? 'pair' : ''}" ${can ? `data-a="circle:${k}" data-k="c${k}"` : 'tabindex="0"'} data-card="${k} Rune">${ic(k + ' Rune')}<b>${k}</b><small>${txt}</small>${l.length > 1 ? '<em>Boosted</em>' : ''}</${can ? 'button' : 'div'}>`;
+    return `<${can ? 'button' : 'div'} data-m="o:${p}:${k}" data-n="${l.length}" data-up="${up}" class="circle ${l.length ? '' : 'none'} ${l.length && !up ? 'used' : ''} ${can ? 'lit' : ''} ${l.length > 1 ? 'pair' : ''}" ${can ? `data-a="circle:${k}" data-k="c${k}"` : 'tabindex="0"'} data-card="${k} Rune">${sy(k)}<b>${k}</b><small>${txt}</small>${l.length > 1 ? '<em>Boosted</em>' : ''}</${can ? 'button' : 'div'}>`;
   }).join('')}</div>`;
 }
 const heroChip = (q) => { const c = C[q.hero], once = c.text.startsWith('*Once a night'); return `<button class="hero1 ${once && q.hu ? 'spent' : ''}" data-a="hero:${esc(q.hero)}" data-k="hero${esc(q.hero)}" data-card="${esc(q.hero)}" aria-label="${esc(q.hero)}, ${c.school || 'no school'}. ${esc(c.text.replace(/\*/g, ''))}">${mug(q.hero)}<span><b>${esc(q.hero)}</b><small>${once && q.hu ? 'Used tonight' : c.school || 'No school'}</small></span></button>`; };
@@ -239,7 +249,7 @@ function pickPanel(d) {
   const label = { myhaunt: (i) => S.p[st.match.seat].haunts[i], theirhaunt: (i) => S.p[1 - st.match.seat].haunts[i], mycircle: (i) => S.p[st.match.seat].circ[i].k + ' Rune', theircircle: (i) => S.p[1 - st.match.seat].circ[i].k + ' Rune', kind: (k) => k }[d.type];
   const from = d.type === 'ward' ? d.from.filter((i) => card(S, i).t === 'ward') : d.type === 'deck' ? d.from.filter((i, x, a) => card(S, i).t === findType(d) && a.findIndex((j) => S.name[j] === S.name[i]) === x).sort((a, b) => S.name[a].localeCompare(S.name[b])) : d.from;
   if (d.type === 'fam') l = from.map((i) => { const f = fam(S, i); return row(f.n, 'pick:' + i, { on: u.v.includes(i), sub: `${f.own === st.match.seat ? 'Yours' : 'Theirs'}, ${f.at === 'a' ? 'in the street' : 'at a hideout'}, ${plural(f.bind.length, 'binding')}${f.tok ? (f.tok > 0 ? ', boosted' : ', weakened') : ''}` }); });
-  else if (d.type === 'kind') l = from.map((k) => btn(`${ic(k + ' Rune')}<span><b>${k}</b></span>`, 'pick:' + k, { cls: 'row' }));
+  else if (d.type === 'kind') l = from.map((k) => btn(`${sy(k, 'ic2')}<span><b>${k}</b></span>`, 'pick:' + k, { cls: 'row' }));
   else if (d.type === 'top') l = [btn('Carry on', 'pick:0', { cls: 'main' })];
   else if (label) l = from.map((i) => { const w = d.type === 'myhaunt' && myWards()[i]; return row(label(i), 'pick:' + i, { on: u.v.includes(i), ...(w ? { sub: `Holds ${esc(S.name[w])}` } : {}) }); });
   else l = from.map((i) => row(S.name[i], 'pick:' + i, { on: u.v.includes(i), sub: typeLine(card(S, i)), off: d.type === 'look' && (!d.max || card(S, i).t !== 'hex') }));
@@ -284,7 +294,7 @@ function deckPick() {
   return `<fieldset class="dp"><legend>Your deck</legend>${decks().map((d) => { const bad = deckProblems(d.deck).length; return btn(`${mug(d.deck.hero)}<span><b>${esc(d.name)}</b><small>${bad ? 'Not finished yet' : `${d.deck.hero}, ${C[d.deck.hero].school || 'no school'}`}${d.idea ? `<i class="idea">${esc(d.idea)}</i>` : ''}</small></span>`, 'deck:' + d.id, { on: d.id === deckNow().id, cls: 'dk', off: bad }); }).join('')}</fieldset>`;
 }
 // How to play: three levels, as a page of its own or on top of a game.
-const fillRules = (h) => h.replace(/\{\{(.+?)\}\}/g, (_, n) => ic(n)).replace('<!--ball-->', orb()).replace('<!--take-->', TAKE).replace('<!--sins-->', `<ul class="pics">${Object.keys(SINS).map((s) => `<li>${ic(s)}<span><b>${s}.</b> ${esc(SINS[s])}</span></li>`).join('')}</ul>`).replace('<!--haunts-->', `<ul class="pics">${Object.keys(C).filter((n) => C[n].t === 'haunt').map((n) => `<li>${ic(n)}<span><b>${esc(n)}${C[n].wants ? `, for a ${C[n].wants} familiar` : ''}.</b> ${esc(C[n].text)}</span></li>`).join('')}</ul>`).replace('<!--heroes-->', `<ul class="pics">${HEROES.map((h) => `<li>${mug(h)}<span><b>${esc(h)}, ${C[h].school || 'no school'}.</b> ${textOf(h)}</span></li>`).join('')}</ul>`);
+const fillRules = (h) => h.replace(/\{\{(.+?)\}\}/g, (_, n) => ic(n)).replace('<!--ball-->', coin(3)).replace('<!--take-->', TAKE).replace('<!--sins-->', `<ul class="pics">${Object.keys(SINS).map((s) => `<li>${ic(s)}<span><b>${s}.</b> ${esc(SINS[s])}</span></li>`).join('')}</ul>`).replace('<!--haunts-->', `<ul class="pics">${Object.keys(C).filter((n) => C[n].t === 'haunt').map((n) => `<li>${ic(n)}<span><b>${esc(n)}${C[n].wants ? `, for a ${C[n].wants} familiar` : ''}.</b> ${esc(C[n].text)}</span></li>`).join('')}</ul>`).replace('<!--heroes-->', `<ul class="pics">${HEROES.map((h) => `<li>${mug(h)}<span><b>${esc(h)}, ${C[h].school || 'no school'}.</b> ${textOf(h)}</span></li>`).join('')}</ul>`);
 function learn(inGame) {
   const i = Math.max(0, LEVELS.findIndex((l) => l.id === st.level)), l = LEVELS[i], next = LEVELS[i + 1];
   return `<div class="learn"><h1>How to play</h1><nav class="lv" aria-label="Levels">${LEVELS.map((x, n) => btn(`<span><b>${n + 1}. ${x.name}</b><small>${x.line}</small></span>`, 'level:' + x.id, { on: x === l })).join('')}</nav>
@@ -316,7 +326,7 @@ const views = {
     <section><h2>Join one</h2><label class="fl">The code they sent<input id="code" maxlength="60" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(st.code)}"></label><p>Call the coin:</p><div class="bb">${btn('Heads', 'call:heads', { on: st.call === 'heads' })}${btn('Tails', 'call:tails', { on: st.call === 'tails' })}</div>${btn('Sit down', 'join', { cls: 'main', off: !!st.busy })}</section></div>`}
     ${st.busy ? `<p>${esc(st.busy)}</p>` : ''}${st.note ? `<p class="warn">${esc(st.note)}</p>` : ''}${btn('Back', 'home')}</div>`; },
   waiting: () => `<div class="set mid"><h1>${st.match.stuck ? 'That didn’t work' : 'Waiting for your rival'}</h1>${st.match.stuck ? `<p>${esc(st.match.stuck)}</p>` : st.match.seat ? '<p>You’re in. Your half of the coin is on its way to them.</p>' : `<p>Send them this code. They open the game, choose Play a person and type it in.${st.kind === 'claude' ? '' : ' Or send them the link.'}</p><p class="code">${esc(st.code)}</p>${btn(st.kind !== 'claude' ? 'Copy a link' : 'Copy the code', 'copy', { cls: 'main' })}<p class="dim">Keep this page open.</p>`}${st.status ? `<p class="warn">${esc(st.status)}</p>` : ''}${st.note ? `<p>${esc(st.note)}</p>` : ''}${btn('Give up on this game', 'drop')}</div>`,
-  coin: () => `<div class="set mid coinv"><h1 id="ct" aria-live="polite">${st.match ? 'It’s in the air' : 'Call it'}</h1><div class="stage"><div class="toss"><div class="coin">${Array.from({ length: 9 }, (_, i) => `<i style="transform:translateZ(${i - 4}px)"></i>`).join('')}<b class="hd">${ic('Basement Vampire')}<span>Heads</span></b><b class="tl">${ic('Lab Rat')}<span>Tails</span></b></div></div><div class="shade"></div></div>
+  coin: () => `<div class="set mid coinv"><h1 id="ct" aria-live="polite">${st.match ? 'It’s in the air' : 'Call it'}</h1><div class="stage"><div class="toss"><div class="coin">${Array.from({ length: 9 }, (_, i) => `<i style="transform:translateZ(${i - 4}px)"></i>`).join('')}<b class="hd">${sy('pride')}<span>Heads</span></b><b class="tl">${sy('greed')}<span>Tails</span></b></div></div><div class="shade"></div></div>
     <p id="cs">${st.match ? '' : 'Win it and you go first.'}</p><div class="bb" id="cb">${st.match ? '' : btn('Heads', 'flipbot:heads', { cls: 'main big' }) + btn('Tails', 'flipbot:tails', { cls: 'main big' })}</div></div>`,
   table: tableView,
   build: buildView,
