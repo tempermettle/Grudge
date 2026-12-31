@@ -39,7 +39,7 @@ export const LEVELS = [
 <ul><li><b>Play a rune.</b> It’s free, and you can use it straight away.</li>
 <li><b>Summon a familiar</b> with a rune of its kind. It goes in the arena, standing. Put as many favours on it as you like. Each rune works once a round.</li>
 <li><b>Attack</b> with one or more standing familiars.</li>
-<li><b>Set a ward</b> face down beside your runes. You can have as many set as you like.</li>
+<li><b>Set a ward</b> face down beside your hero. You can have as many set as you like.</li>
 <li><b>Play a charm</b> on a familiar. Each familiar holds one.</li>
 <li><b>Draw</b> a card.</li>
 <li><b>Take back.</b> Take a card from your reserve into your hand, then put another one from it on the bottom of your spell deck.</li></ul>
