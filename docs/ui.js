@@ -282,8 +282,7 @@ function tableView() {
   <aside class="panel"><div class="top"><span>Night ${S.day}</span><span><button class="b undo" data-a="undo" data-k="undo" ${canUndo() ? '' : 'aria-disabled="true"'}>↶ Undo</button><button class="b undo menub" data-a="menu" data-k="menu">Menu</button></span></div>
     <div class="ritrow">${ritTokens(p)}${ritTokens(r)}</div>${st.status ? `<p class="warn">${esc(st.status)}</p>` : ''}
     <div class="do ${st.un + phase() !== st.panel ? 'fresh' : ''}" aria-live="polite" data-scroll="do">${panel()}${st.note ? `<p class="warn">${esc(st.note)}</p>` : ''}</div>
-    <div class="log" ${st.kind === 'lesson' ? 'hidden' : ''} data-scroll="log" tabindex="0" role="log" aria-label="What’s happened">${S.log.slice(-60).map((l, i, a) => `${!i || a[i - 1].day !== l.day ? `<h4>Night ${l.day || 1}</h4>` : ''}<p class="${l.p === null ? '' : l.p === p ? 'me' : 'rv'} ${S.log.length - a.length + i >= st.logged ? 'new' : ''}">${named(tell(l))}</p>`).join('')}</div>
-    <div class="peek" hidden></div></aside></div>`;
+    <div class="log" ${st.kind === 'lesson' ? 'hidden' : ''} data-scroll="log" tabindex="0" role="log" aria-label="What’s happened">${S.log.slice(-60).map((l, i, a) => `${!i || a[i - 1].day !== l.day ? `<h4>Night ${l.day || 1}</h4>` : ''}<p class="${l.p === null ? '' : l.p === p ? 'me' : 'rv'} ${S.log.length - a.length + i >= st.logged ? 'new' : ''}">${named(tell(l))}</p>`).join('')}</div></aside><div class="peek" hidden></div></div>`;
 }
 const pile = (p, z, n, len, sub) => `<button data-m="z:${p}:${z}" data-n="${len}" class="pile ${len ? '' : 'none'}" data-a="pile:${p}:${z}" data-k="pl${z}" ${len ? '' : 'aria-disabled="true"'}><b>${n}</b><small>${esc(sub)}</small></button>`;
 
@@ -364,12 +363,12 @@ function draw() {
   const k = document.activeElement?.dataset?.k, id = document.activeElement?.id, sel = document.activeElement?.selectionStart, sc = {};
   app.querySelectorAll('[data-scroll]').forEach((e) => { sc[e.dataset.scroll] = [e.scrollLeft, e.scrollTop, e.scrollHeight - e.clientHeight - e.scrollTop < 40]; });
   const was = before(app); app.className = 'v-' + st.view + (st.kind === 'lesson' ? ' lesson' : '') + (st.drawn !== st.view ? ' enter' : ''); st.drawn = st.view; app.innerHTML = views[st.view]();
-  app.querySelectorAll('[data-scroll]').forEach((e) => { const s = sc[e.dataset.scroll]; if (e.dataset.scroll === 'log') e.scrollTop = !s || s[2] ? 1e6 : s[1]; else if (s && e.dataset.scroll !== 'do') { e.scrollLeft = s[0]; e.scrollTop = s[1]; } else if (s && st.un === st.lastDo) e.scrollTop = s[1]; });
+  app.querySelectorAll('[data-scroll]').forEach((e) => { const s = sc[e.dataset.scroll]; if (e.dataset.scroll === 'log') e.scrollTop = !s || s[2] || st.logged !== m?.g?.S.log.length ? 1e6 : s[1]; else if (s && e.dataset.scroll !== 'do') { e.scrollLeft = s[0]; e.scrollTop = s[1]; } else if (s && st.un === st.lastDo) e.scrollTop = s[1]; });
   st.lastDo = st.un; if (st.view === 'table' && m?.g) { st.panel = st.un + phase(); st.logged = m.g.S.log.length; } else st.logged = Infinity;
   if (id && $('#' + id)) { const e = $('#' + id); e.focus({ preventScroll: true }); try { e.setSelectionRange(sel, sel); } catch { /* not a text field */ } } else if (k) (app.querySelector(`[data-k="${CSS.escape(k)}"]`) || $('.panel .b.main') || document.body).focus?.({ preventScroll: true });
   if ((st.kind === 'lesson' ? m?.done : m?.over) && st.view === 'table' && !st.over) { st.over = true; setTimeout(() => st.over && open(overSheet, 'over'), motion.off || st.kind === 'lesson' ? 700 : 2600); }
   else if (sheet.dataset.kind === 'over' && !sheet.hidden) sheet.firstElementChild.innerHTML = overSheet();
-  paintPeek(); after(app, was, { S: st.view === 'table' ? m?.g?.S : null, me: m?.seat, d: m?.g?.d, quiet: st.kind === 'lesson' });
+  relook(); after(app, was, { S: st.view === 'table' ? m?.g?.S : null, me: m?.seat, d: m?.g?.d, quiet: st.kind === 'lesson' });
   document.documentElement.classList.toggle('fixed', ['table', 'story'].includes(st.view)); if (st.kind === 'lesson') point();
 }
 // In a lesson, light up what to tap.
@@ -414,10 +413,19 @@ let peeked = null;
 function paintPeek() {
   const e = $('.peek'); if (!e) return; const p = peeked; if (!p || (p.f !== undefined && !fam(st.match.g.S, p.f))) { e.hidden = true; return; }
   e.innerHTML = face(p.n, p.f !== undefined ? fam(st.match.g.S, p.f) : null); e.hidden = false;
+  // It stands beside whatever you're pointing at, and never on top of the panel, because that's where the words and buttons are.
+  const r = p.e.getBoundingClientRect(), edge = $('.panel').getBoundingClientRect().left - 10, w = e.offsetWidth, h = e.offsetHeight, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), low = !!p.e.closest('.hand');
+  const x = p.e.closest('.panel') ? edge - w : low ? clamp(r.left + r.width / 2 - w / 2, 8, edge - w) : r.right + 12 + w <= edge ? r.right + 12 : r.left - 12 - w;
+  Object.assign(e.style, { left: Math.max(8, x) + 'px', top: clamp(low ? r.top - h - 8 : r.top + r.height / 2 - h / 2, 8, innerHeight - h - 8) + 'px' });
 }
-const spot = (t) => { const e = t.closest?.('[data-card]'); return e && { n: e.dataset.card, f: e.dataset.fam ? Number(e.dataset.fam) : undefined }; };
-app.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; peeked = spot(e.target) || null; paintPeek(); });
-app.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) { peeked = spot(e.target) || null; paintPeek(); } });
+// It waits a moment, so nothing jumps up while the mouse is only passing by.
+let soon = null, mouse = null;
+function look(t) { const p = (t && spot(t)) || null; clearTimeout(soon); if (p && peeked && p.e === peeked.e) return; const had = !!peeked; peeked = null; paintPeek(); if (p) soon = setTimeout(() => { if (p.e.isConnected) { peeked = p; paintPeek(); } }, had ? 120 : 350); }
+function relook() { if (peeked?.e.isConnected) return paintPeek(); peeked = null; clearTimeout(soon); look(mouse && document.elementFromPoint(mouse.x, mouse.y)); }
+const spot = (t) => { const e = t.closest?.('[data-card]'); return e && { e, n: e.dataset.card, f: e.dataset.fam ? Number(e.dataset.fam) : undefined }; };
+app.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; mouse = { x: e.clientX, y: e.clientY }; look(e.target); });
+app.addEventListener('pointerleave', () => { mouse = null; look(null); });
+app.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) { clearTimeout(soon); peeked = spot(e.target) || null; paintPeek(); } });
 // Hold a finger on anything to read it.
 let press = null, held = 0;
 app.addEventListener('contextmenu', (e) => { if (matchMedia('(hover: none)').matches && (spot(e.target) || e.target.closest('.sin'))) e.preventDefault(); });
