@@ -31,7 +31,7 @@ export const server = http.createServer(async (req, res) => {
       }
       return reply(res, 405, { error: 'No.' });
     }
-    const f = url === '/' ? '/index.html' : url; if (req.method !== 'GET' || !/^\/(look\/(art|frame)\/[a-z0-9-]+|[a-z]+)\.(html|js|css|webp|png|json)$/.test(f)) return reply(res, 404, 'Nothing here.', 'text/plain');
+    const f = url === '/' ? '/index.html' : url; if (req.method !== 'GET' || !/^\/(look\/(art|frame)\/[a-z0-9-]+|[a-z-]+)\.(html|js|css|webp|png|json)$/.test(f)) return reply(res, 404, 'Nothing here.', 'text/plain');
     const body = await readFile(path.join(DIR, f)); res.writeHead(200, { 'content-type': TYPES[path.extname(f)], 'cache-control': 'no-cache' }); res.end(body);
   } catch { if (!res.headersSent) reply(res, 400, { error: 'That didn’t work.' }); else res.end(); }
 });

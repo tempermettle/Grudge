@@ -32,3 +32,8 @@ test('quick tapping can’t run past the binding', () => {
   Object.assign(u, { mode: 'use', i: 0, f: 1, at: 0, pay: [1, 2, 3] }); assert.ok(m.gated); assert.deepEqual(m.keys, ['next']); m.next(); assert.ok(!m.gated); assert.match(m.say, /favour/);
 });
 test('each tip has its own name and fits on a phone', () => { assert.equal(new Set(TIPS.map((t) => t.id)).size, TIPS.length); TIPS.forEach((t) => assert.ok(t.say.length < 210, t.id + t.say.length)); });
+test('the other Beast works too', () => {
+  const u = { v: [], fs: [], pay: [], bind: [], pip: 0, bpip: 0 }, m = new Lesson('basics', { u: () => u }), said = [];
+  for (let k = 0; !m.done; k++) { assert.ok(k < 60); assert.equal(m.stuck, null); said.push(m.say); if (m.talking) { m.next(); continue; } u.f = m.g.S.p[0].fdeck.find((i) => m.g.S.name[i] === 'Somebody’s Bear'); assert.equal(m.play(m.step.a(m.x)), null); }
+  assert.ok(said.some((s) => s.includes('tied, 6 to 6'))); assert.ok(said.some((s) => s.includes('8 to 6'))); assert.equal(m.g.S.how, 'track');
+});

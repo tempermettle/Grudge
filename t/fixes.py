@@ -3,7 +3,7 @@ import sys,random; sys.path.insert(0,'t'); from monkey import *
 port,w,h=map(int,sys.argv[1:4]); rnd=random.Random(int(sys.argv[4]) if len(sys.argv)>4 else 2); s=serve(port)
 try:
   with sync_playwright() as p:
-    b=p.chromium.launch(executable_path='/usr/bin/google-chrome'); er=[]; c=b.new_context(viewport={'width':w,'height':h}); route(c); c.add_init_script("{const s=window.setTimeout;window.setTimeout=(f,t,...a)=>s(f,(t||0)/6,...a)}"); g=c.new_page(); g.on('pageerror',lambda e:er.append(str(e)[:300])); g.goto(f'http://localhost:{port}/')
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome'); er=[]; c=b.new_context(viewport={'width':w,'height':h}); route(c); c.add_init_script("{const s=window.setTimeout;window.setTimeout=(f,t,...a)=>s(f,(t||0)/6,...a);const p=performance.now.bind(performance);performance.now=()=>p()*6}"); g=c.new_page(); g.on('pageerror',lambda e:er.append(str(e)[:300])); g.goto(f'http://localhost:{port}/')
     for k in ('practice','startbot','flipbot:heads'): g.locator(f'[data-a="{k}"]').first.click()
     g.locator('[data-k=sit]').click(timeout=20000); got={}; t0=time.time(); alarms=0
     def shot(n):

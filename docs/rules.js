@@ -10,10 +10,14 @@ export const LEVELS = [
 <ul class="pics"><li>{{Beast Rune}}<span><b>A summoning rune</b> lets you summon one familiar each round. It’s free, and it stays on the table all game.</span></li>
 <li>{{Furnace Hound}}<span><b>A familiar</b> is a creature that fights for you. The big number is its Power. Each one is a Beast, a Shade, a Golem or a Devil, and it needs a rune of that kind.</span></li>
 <li>{{Spit}}<span><b>A hex</b> is a spell that adds Power during a clash.</span></li></ul>
+<h2>Your two decks</h2>
+<ul><li>You draw from your <b>spell deck</b>. Your runes are in it, with your hexes, wards and charms.</li>
+<li>Your <b>familiar deck</b> holds your creatures. You never draw from it. You choose from it.</li>
+<li>Runes connect the two. A Beast Rune lets you summon one Beast from your familiar deck each round.</li></ul>
 <h2>Your turn</h2>
 <p>You take one <b>action</b>, then your rival takes one. You get three each per round. Here’s a good first round:</p>
-<ol><li><b>Play a rune</b> from your hand.</li>
-<li><b>Summon a familiar</b> with it. Put it in the <b>street</b>, where it can attack or block right away. You pay with cards from your hand, as many as the number at the top right of its card.</li>
+<ol><li><b>Play a rune</b> from your hand. It opens your familiar deck for one kind of familiar.</li>
+<li><b>Summon a familiar</b> of that kind from your familiar deck. Put it in the <b>street</b>, where it can attack or block right away. You pay with cards from your hand, as many as the number at the top right of its card.</li>
 <li><b>Attack with it</b>, or save it to block. You can also summon to a <b>hideout</b>, one of the three places in front of you. A familiar there can’t attack, but it can earn a reward when the next round starts.</li></ol>
 <h2>A clash</h2>
 <ol><li>Choose which of your familiars in the street will attack. Then choose a <b>motive</b> from the row in the middle. That’s your prize if you win, and each motive gives a different one.</li>
@@ -40,9 +44,9 @@ export const LEVELS = [
 <li><b>Draw</b> a card.</li>
 <li><b>Take back.</b> Take a card from your reserve into your hand, then put another one from it on the bottom of your spell deck.</li></ul>
 <h2>Paying</h2>
-<p>The symbols at the top right of a card are its cost. Their shape says which pile pays, and a 0 means it’s free.</p>
-<ul><li><!--ball--> <b>A number in a circle is that many cards from your hand.</b> Any cards will do. Put them into your <b>reserve</b>, the face-up pile beside your deck. Familiars and charms cost these.</li>
-<li><!--take--> <b>A card with a down arrow is a card from your reserve.</b> For each one, put a card from it on the bottom of your spell deck. Hexes and wards cost these.</li>
+<p>The symbols at the top right of a card are its cost. The picture says which pile pays, the number says how many cards, and a 0 means it’s free.</p>
+<ul><li><!--ball--> <b>A pale fan is paid from your hand.</b> The number is how many cards. Any cards will do. Put them into your <b>reserve</b>, the face-up pile beside your deck. Familiars and charms cost these.</li>
+<li><!--take--> <b>A dark pile is paid from your reserve.</b> Put that many cards from it on the bottom of your spell deck. Hexes and wards cost these.</li>
 </ul>
 <p><b>Favours</b> don’t pay costs. They keep familiars on the table. When you summon a familiar, you can put any of your favours on it. Favours you haven’t used are yours to keep all game.</p>
 <p>So the cards that pay for a familiar are the ones that pay for your hexes later.</p>

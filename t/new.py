@@ -14,7 +14,7 @@ try:
       while time.time()-t<sec:
         r=step(g,rnd); r_.append(r); g.wait_for_timeout(8); idle=0 if r else idle+1
         if len(r_)==1800: er.append(d+' LONG '+str(r_[-14:])+g.inner_text('.do')[:300]); g.screenshot(path=f't/s/long{port}.png'); break
-        if idle==400: er.append(d+' STUCK '+g.inner_text('.do')[:200]); g.screenshot(path=f't/s/stuck{port}.png'); break
+        if idle==600: er.append(d+' STUCK '+g.inner_text('.do')[:200]); g.screenshot(path=f't/s/stuck{port}.png'); break
         if r.startswith('over'): won+=1; break
         if r and (rnd.random()<.12 or g.evaluate("()=>/^(Butt in|The City Clerk|I Know What|Phone Book|Plan B|Doorbell Camera|Getaway|Restraining|Tripwire|Present|The Rooftop|Ana wants)/.test(document.querySelector('.do h2')?.innerText||'')")):
           x=g.evaluate("()=>{const h=document.querySelector('.do h2');const a=document.querySelector('.do');return [h?h.innerText:'',document.documentElement.scrollWidth-innerWidth,document.documentElement.scrollHeight-innerHeight]}")
