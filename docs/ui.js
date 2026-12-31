@@ -236,7 +236,7 @@ let said = '';
 const tipBox = (say, b) => { const same = said === say; said = say; return `<div class="tip ${same ? 'same' : ''}" role="status"><i></i><p>${rich(say.replaceAll('**', '*'))}</p>${b}</div>`; };
 function tip() {
   const m = st.match; if (m.stuck) return '';
-  if (st.kind === 'lesson') { const k = m.done ? '' : m.keys[0]; return m.done ? '' : tipBox(m.say, m.talking ? btn(m.button, 'next', { cls: 'main' }) : k === 'pass' ? btn('Pass', 'pass', { cls: 'main' }) : k === 'bpip:1' ? btn('Use your favour', k, { cls: 'main' }) : k === 'go' ? btn({ chalk: 'Play it', use: 'Summon it', cast: 'Cast it', flip: 'Use it', charm: 'Play it', block: 'Block', clash: `Fight for ${st.u.sin}` }[phase()], 'go', { cls: 'main' }) : ''); }
+  if (st.kind === 'lesson') { const k = m.done ? '' : m.keys[0]; return m.done ? '' : tipBox(m.say, m.talking ? btn(m.button, 'next', { cls: 'main' }) : k === 'pass' ? btn('Pass', 'pass', { cls: 'main' }) : k === 'bpip:1' ? btn('Use your favour', k, { cls: 'main' }) : k === 'go' ? btn({ chalk: 'Play it', use: 'Summon it', cast: 'Cast it', flip: 'Use it', charm: 'Play it', block: 'Block', clash: `Attack for ${st.u.sin}` }[phase()], 'go', { cls: 'main' }) : ''); }
   st.tip = null; if (st.kind !== 'bot' || m.over || !store.get('basics', false) || st.u.mode) return '';
   const S = m.g.S, h = phase(), seen = store.get('tips', []); if (st.tipped === S.n) return '';
   const know = stages(), t = TIPS.find((x) => x.on === h && !seen.includes(x.id) && !know.includes(x.taught) && (!x.if || x.if(S, m.seat, canCast))); if (!t) return '';
@@ -249,7 +249,7 @@ function placeTip() {
   if (st.kind === 'lesson') [...(m.own ? [] : about), ...(m.u().f === undefined ? [] : all(m.step?.also))].forEach((x) => x.classList.add('seen'));
   const box = (l) => l.map((x) => x.getBoundingClientRect()).reduce((a, r) => ({ l: Math.min(a.l, r.left), t: Math.min(a.t, r.top), r: Math.max(a.r, r.right), b: Math.max(a.b, r.bottom) }), { l: 1e5, t: 1e5, r: -1e5, b: -1e5 });
   const w = e.offsetWidth, h = e.offsetHeight, W = innerWidth, H = innerHeight, show = all('.show'), u = show.length ? { ...box(show), ay: (box([on[0]]).t + box([on[0]]).b) / 2, ax: (box([on[0]]).l + box([on[0]]).r) / 2 } : on.length ? box(on) : { l: W / 2, r: W / 2, t: H / 2, b: H / 2 }, cx = u.ax ?? (u.l + u.r) / 2, cy = u.ay ?? (u.t + u.b) / 2, gap = 16, keep = (v, n, max) => Math.max(8, Math.min(max - n - 8, v));
-  const no = [...on, ...lit, ...(m.own ? m.keys.flatMap((k) => all(`[data-k="${CSS.escape(k)}"]`)).filter((x) => !e.contains(x)) : []), ...all('.show'), ...all('.seen'), ...all('.shelf .card'), ...(m.own ? all('.board .lit') : [])].map((x) => { const q = x.getBoundingClientRect(), f = x.closest('.sg')?.getBoundingClientRect(); return f ? { left: q.left, right: q.right, top: Math.max(q.top, f.top), bottom: Math.min(q.bottom, f.bottom) } : q; }), pr = $('.panel', app).getBoundingClientRect(), over = (x, y, r) => Math.max(0, Math.min(x + w, r.right) - Math.max(x, r.left)) * Math.max(0, Math.min(y + h, r.bottom) - Math.max(y, r.top));
+  const no = [...on, ...lit, ...(m.own ? m.keys.flatMap((k) => all(`[data-k="${CSS.escape(k)}"]`)).filter((x) => !e.contains(x)) : []), ...all('.show'), ...all('.seen'), ...all('.shelf .card'), ...(m.own ? all('.board .lit') : []), ...(st.kind === 'lesson' ? all('.strip') : [])].map((x) => { const q = x.getBoundingClientRect(), f = x.closest('.sg')?.getBoundingClientRect(); return f ? { left: q.left, right: q.right, top: Math.max(q.top, f.top), bottom: Math.min(q.bottom, f.bottom) } : q; }), pr = $('.panel', app).getBoundingClientRect(), over = (x, y, r) => Math.max(0, Math.min(x + w, r.right) - Math.max(x, r.left)) * Math.max(0, Math.min(y + h, r.bottom) - Math.max(y, r.top));
   const at = [['up', cx - w / 2, u.t - h - gap], ['down', cx - w / 2, u.b + gap], ['left', u.l - w - gap, cy - h / 2], ['right', u.r + gap, cy - h / 2], ...all('.shelf').map((x) => x.getBoundingClientRect()).flatMap((r) => [['down', cx - w / 2, r.bottom - h - 14], ['down', cx - w / 2, r.bottom + gap]]), ...(st.kind === 'lesson' ? [['plain', pr.left + (pr.width - w) / 2, pr.top + 42]] : [])].map(([s, x, y]) => { x = keep(x, w, W); y = keep(y, h, H); return { s, x, y, bad: no.reduce((a, r) => a + over(x, y, r), 0) * 10 + all('.unit,.hand .card').reduce((a, q) => a + over(x, y, q.getBoundingClientRect()), 0) + over(x, y, pr) * (st.kind === 'lesson' ? 0.1 : 1) }; }).sort((a, b) => a.bad - b.bad)[0];
   const n = $('i', e), side = at.s === 'left' || at.s === 'right'; e.className = `tip ${at.s} ${e.classList.contains('same') ? 'same' : ''}`; Object.assign(e.style, { left: at.x + 'px', top: at.y + 'px' });
   Object.assign(n.style, side ? { left: '', top: Math.max(14, Math.min(h - 14, cy - at.y)) + 'px' } : { top: '', left: Math.max(18, Math.min(w - 18, cx - at.x)) + 'px' });
@@ -275,7 +275,7 @@ function moves() {
   if (h === 'ward') return h2('Set a ward') + (u.c === undefined ? '<p>Pick a ward from your hand.</p>' : `<p>Tap <b>Here</b> to put ${esc(S.name[u.c])} in your ward zone. It goes face down, so ${rv} can’t see which ward it is.</p>`) + back;
   if (h === 'clash') {
     const s = u.fs.map((i) => fam(S, i)), def = fams(S, 1 - p).filter(canBlock), sum = s.reduce((a, f) => a + power(S, f, s, false).n, 0) + (s.length ? heroPower(S, p, s, []) : 0), dn = def.reduce((a, f) => a + power(S, f, def, true).n, 0) + heroPower(S, 1 - p, def, s);
-    return h2(s.length ? `Attack with ${sum} Power` : 'Attack') + `<p>${!s.length ? 'Tap the familiars you’re attacking with.' : !u.sin ? 'Now tap a motive. That’s your prize if you win.' : `If you win: ${esc(MOTIVES[u.sin])}${S.sins[u.sin].pips ? ` You also get its ${plural(S.sins[u.sin].pips, 'favour')}.` : ''}`}</p><p class="dim foe">${def.length ? `${rv} can block with up to ${dn}, and can add cards.` : `${rv} can’t block, but can still add cards.`}</p>` + (s.length && u.sin ? btn(`Fight for ${u.sin}`, 'go', { cls: 'main' }) : '') + back;
+    return h2(s.length ? `Attack with ${sum} Power` : 'Attack') + `<p>${!s.length ? 'Tap the familiars you’re attacking with.' : !u.sin ? 'Now tap a motive. That’s your prize if you win.' : `If you win: ${esc(MOTIVES[u.sin])}${S.sins[u.sin].pips ? ` You also get its ${plural(S.sins[u.sin].pips, 'favour')}.` : ''}`}</p><p class="dim foe">${def.length ? `${rv} can block with up to ${dn}, and can add cards.` : `${rv} can’t block, but can still add cards.`}</p>` + (s.length && u.sin ? btn(`Attack for ${u.sin}`, 'go', { cls: 'main' }) : '') + back;
   }
   if (h === 'brood') return h2('Take a card back') + back;
   if (h === 'use') return usePanel(back);
@@ -297,22 +297,23 @@ function moves() {
 // Before round 1, the table is laid out one thing at a time, the way you would by hand. Then nothing happens until you say you're ready.
 const SETUP = [
   ['Your heroes', (S, p) => `You’re playing ${esc(S.p[p].hero)}. ${twins() ? `So is ${esc(S.p[1 - p].name)}` : `Your rival is ${esc(S.p[1 - p].name)}${S.p[1 - p].name === S.p[1 - p].hero ? '' : `, playing ${esc(S.p[1 - p].hero)}`}`}.`],
-  ['Your decks', () => 'You each have a spell deck, which you draw from, and a familiar deck, which you choose from.'],
+  ['Your decks', () => 'You draw runes and spells from your spell deck. Runes bring familiars out of your familiar deck.'],
   ['Your lives', () => `You each start with ${PRIZES} lives and ${RITUALS} actions a round. They’re on the left.`],
   ['The track and the motives', () => 'The marker starts in the middle of the track. The five motives are what you’ll fight over.'],
   ['Your hands', (S, p) => `You draw ${plural(S.p[p].hand.length, 'card')}. Your rival’s cards stay hidden.`],
 ];
 function setupPanel() {
   const m = st.match, S = m.g.S, p = m.seat, x = SETUP[st.setup - 1];
-  if (x) return h2(x[0]) + `<p>${x[1](S, p)}</p>` + btn('Skip the setup', 'skipsetup', { cls: 'quiet' });
+  if (x) return h2(x[0]) + `<p>${x[1](S, p)}</p>` + (known() ? '' : btn('Next', 'laynext', { cls: 'main' })) + btn('Skip the setup', 'skipsetup', { cls: 'quiet' });
   const mine = S.log[0]?.p === p, rv = esc(S.p[1 - p].name);
   return h2(mine ? 'You go first' : `${rv} goes first`) + `<p>${mine ? 'Take your time and look around the table.' : `Take your time. When you’re ready, ${rv} takes one action, and then it’s your turn.`}</p>` + btn('I’m ready', 'ready', { cls: 'main' });
 }
 // What your rival just did, in words, above what you can do now.
 const didLast = (S, p) => { const i = S.log.findLastIndex((l) => l.p === p && !/coin flip/.test(l.t)), l = S.log.slice(i + 1).filter((x) => x.p === 1 - p && !/coin flip/.test(x.t)).slice(0, 2); return l.length && !S.result ? `<p class="theirs">${l.map((x) => named(tell(x))).join(' ')}</p>` : ''; };
+const known = () => store.get('setups', 0) > 1;      // after two games it goes by itself, quickly
 function setTable(n) {
-  clearTimeout(st.laying); const m = st.match; st.setup = n; draw(); if (n > SETUP.length) return;
-  st.laying = setTimeout(() => st.match === m && st.setup === n && setTable(n + 1), store.get('setups', 0) > 1 ? 1100 : 2600);
+  clearTimeout(st.laying); const m = st.match; st.setup = n; draw(); if (n > SETUP.length || !known()) return;
+  st.laying = setTimeout(() => st.match === m && st.setup === n && setTable(n + 1), 1300);
 }
 function hint(q, S, fight) {
   const p = st.match.seat; if (!q.circ.length) return q.hand.some((i) => card(S, i).t === 'rune') ? 'Play a rune first. It lets you summon from your familiar deck.' : 'You have no rune yet. They’re in your spell deck, so draw a card to look for one.';
@@ -710,6 +711,7 @@ const act = {
   flipbot(c) { st.view = 'waiting'; startBot(c); },
   again() { shut(); act.startbot(); },
   sit() { holding = false; st.view = 'table'; if (st.match.g.S.day > 1) return draw(); setTable(motion.off ? SETUP.length + 1 : 1); },
+  laynext() { if (st.setup && Date.now() - (st.nextAt || 0) > 350) { st.nextAt = Date.now(); setTable(st.setup + 1); } },
   skipsetup() { setTable(SETUP.length + 1); },
   ready() { store.set('setups', store.get('setups', 0) + 1); st.setup = 0; st.readyAt = Date.now(); st.un = -1; draw(); banner('Round 1', ''); },
   resume,

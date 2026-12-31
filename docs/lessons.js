@@ -27,7 +27,7 @@ const summon = { keys: (k, l, keep = [], fav) => (x) => (x.u.i === undefined ? [
   a: (k, n, keep = [], fav) => (x) => { const f = x.u.f ?? x.home(n); return { do: 'use', i: x.S.p[0].circ.findIndex((c) => c.k === k && c.up), f, pay: x.pay(x.price(f), keep), pip: 0, bind: [], bpip: fav ? 1 : 0 }; } };
 const attack = { keys: (l) => (x) => { const f = l.map((n) => x.up(n)).filter(Boolean).map((q) => q.id), left = f.filter((i) => !x.u.fs.includes(i)).map((i) => 'fam' + i), sins = Object.keys(x.S.sins).filter((k) => x.S.sins[k].up).map((k) => 's' + k);
     return x.u.mode !== 'clash' ? [...left, ...(x.free ? sins : [])] : left.length && l.length > 1 && !l.any ? left : x.u.fs.length ? (x.u.sin ? ['go'] : sins) : left; },
-  hint: (what) => (x) => (!x.u.fs.length ? what : !x.u.sin ? 'Now tap a motive. That’s your prize.' : 'Now start the fight.'),
+  hint: (what) => (x) => (!x.u.fs.length ? what : !x.u.sin ? 'Now tap a motive. That’s your prize.' : 'Now attack.'),
   a: (l) => (x) => ({ do: 'clash', f: l.map((n) => x.up(n)?.id).filter((i) => i !== undefined), sin: Object.keys(x.S.sins).find((k) => x.S.sins[k].up) }) };
 const block = { keys: (n) => (x) => (x.u.fs.length ? ['go'] : ['fam' + x.fam(n)]), a: (n) => (x) => ({ f: [x.fam(n)] }) };
 const cast = { keys: (n) => (x) => (x.u.mode !== 'cast' ? x.all(n).map((i) => 'hd' + i) : x.u.pay.length < 2 ? x.res() : ['go']), a: (n) => (x) => ({ do: 'hex', c: x.hand(n), pay: x.S.p[0].gr.slice(0, 2), pip: 0 }) };
@@ -35,7 +35,7 @@ const trap = { keys: (x) => (x.u.mode !== 'flip' ? ['w' + x.wi] : x.u.pay.length
 const set = (n) => ({ keys: (x) => (x.u.mode !== 'ward' ? ['hd' + x.hand(n)] : ['w-1']), a: (x) => ({ do: 'ward', c: x.hand(n) }) });
 const charm = { keys: (l) => (x) => (x.u.mode !== 'charm' ? x.all('Road Flare').map((i) => 'hd' + i) : x.u.f === undefined ? l.map((n) => 'fam' + x.fam(n)) : x.u.pay.length < 1 ? x.spare(['Beast Rune']).filter((k) => k !== 'hd' + x.u.c) : ['go']),
   a: (n) => (x) => { const c = x.hand('Road Flare'); return { do: 'charm', c, f: x.fam(n), pay: x.pay(99, ['Beast Rune']).filter((i) => i !== c).slice(0, 1), pip: 0 }; } };
-const finish = (part, say = 'Finish it.') => own(part, say, () => ['pass'], () => 'You have the most Power, so pass.', () => ({ do: 'pass' }), () => '.strip');
+const finish = (part, say = 'You’re ahead. End the clash.') => own(part, say, () => ['pass'], () => 'You have the most Power, so pass.', () => ({ do: 'pass' }), () => '.strip');
 const score = (x) => `You have ${x.sum(0)}, and Sorrel has ${x.sum(1)}.`;
 const beasts = ['Furnace Hound', 'Somebody’s Bear'], pair = ['Furnace Hound', 'Moss’s Dog'], either = Object.assign([...beasts, 'House Cat'], { any: true });
 
@@ -45,7 +45,7 @@ export const LESSONS = [
   you: { hand: ['Beast Rune', 'Road Flare', 'Road Flare', 'Fan the Flames'], fdeck: [...beasts, 'Pilot Light', 'Toaster', 'The Intern'] },
   rival: { hand: ['Evil Eye', 'Spit', 'Water It Down'], fdeck: ['Lab Rat'], fams: [['Moss’s Dog', 3]] }, track: 1,
   steps: [
-    { part: 0, look: () => '[data-k="plfdeck"]', say: '**Familiars** fight for you. A **rune** brings one out of this deck.', next: 'Next' },
+    { part: 0, look: () => '[data-k="plfdeck"]', say: '**Familiars** fight for you. You draw **runes** from your spell deck, and a rune brings a familiar out of this one, your **familiar deck**.', next: 'Next' },
     { part: 0, say: (x) => (x.u.mode === 'chalk' ? '' : 'Tap your **Beast Rune**.'), keys: (x) => (x.u.mode === 'chalk' ? ['go'] : ['hd' + x.hand('Beast Rune')]), a: (x) => ({ do: 'chalk', c: x.hand('Beast Rune') }) },
     drew,
     { also: '[data-k="plgr"]', part: 1, say: (x) => (x.u.i === undefined ? 'Tap the rune to choose a Beast.' : x.u.f === undefined ? 'Tap the Beast you want.' : x.u.pay.length < 3 ? 'It costs 3 cards. Tap any 3 in your hand.' : ''), keys: summon.keys('Beast', beasts), a: summon.a('Beast', 'Furnace Hound') },
@@ -56,9 +56,9 @@ export const LESSONS = [
     { part: 2, say: 'You’re ahead. **Pass** to end the clash and win.', keys: () => ['pass'], a: () => ({ do: 'pass' }) },
     { part: 2, look: () => '.track', say: 'You won, so the marker moved toward your end. One more win and it gets there.', next: 'Next' },
     drew, drew,
-    own(3, 'It’s a new round. Your familiar went back to its deck, but your rune stays. **You try:** summon a Beast.', summon.keys('Beast', beasts), summon.hint('Beast'), summon.a('Beast', 'Furnace Hound'), () => '.arena.me'),
+    own(3, 'It’s a new round. Your familiar went back to its deck, but your rune stays. **You try:** summon a Beast.', summon.keys('Beast', beasts), summon.hint('Beast'), summon.a('Beast', 'Furnace Hound'), () => '.line.me .runes'),
     drew,
-    own(3, 'Now attack.', attack.keys(beasts.length ? Object.assign([...beasts], { any: true }) : []), attack.hint('Tap your familiar.'), attack.a(beasts), () => '.arena.me'),
+    own(3, 'Now attack with it.', attack.keys(beasts.length ? Object.assign([...beasts], { any: true }) : []), attack.hint('Tap your familiar.'), attack.a(beasts), () => '.arena.me'),
     { auto: (x) => ({ f: [x.fam('Moss’s Dog')] }) }, passed,
     finish(3),
   ] },
@@ -75,14 +75,14 @@ export const LESSONS = [
     passed,
     { part: 2, say: (x) => `${score(x)} **Pass** to finish.`, keys: () => ['pass'], a: () => ({ do: 'pass' }) },
     { part: 2, look: () => '.who.rv .lives', say: 'You stopped the attack, so Sorrel lost a **life**. That was the last one, so beat them once more and you win.', next: 'Next' },
-    own(3, 'You won a favour too. **You try:** summon your Shade, and make sure it stays.', summon.keys('Shade', ['Nosy Neighbour'], ['Chalk Dust'], true), summon.hint('Shade', true), summon.a('Shade', 'Nosy Neighbour', ['Chalk Dust'], true), () => '.arena.me'),
+    own(3, 'You also won the favour on Money. **You try:** summon your Shade, and make sure it stays.', summon.keys('Shade', ['Nosy Neighbour'], ['Chalk Dust'], true), summon.hint('Shade', true), summon.a('Shade', 'Nosy Neighbour', ['Chalk Dust'], true), () => '.line.me .runes'),
     strikes('Golden Goose', 'Jealousy'),
-    own(3, 'Sorrel is attacking again. Stop it.', block.keys('Nosy Neighbour'), (x) => (x.u.fs.length ? 'Now block with it.' : 'Tap Nosy Neighbour to block.'), block.a('Nosy Neighbour'), () => '.arena.me'),
+    own(3, 'Sorrel is attacking again. Block it.', block.keys('Nosy Neighbour'), (x) => (x.u.fs.length ? 'Now block with it.' : 'Tap Nosy Neighbour to block.'), block.a('Nosy Neighbour'), () => '.arena.me'),
     own(3, (x) => `${score(x)} You need more Power.`, cast.keys('Chalk Dust'), (x) => (x.u.mode !== 'cast' ? 'Tap Chalk Dust, your hex.' : x.u.pay.length < 2 ? 'Tap 2 cards in your reserve to pay.' : 'Now cast it.'), cast.a('Chalk Dust'), () => '.strip'),
     passed,
     finish(3),
   ] },
-{ id: 'wards', level: 3, name: 'Wards', line: 'Set a trap for your rival, then spring it.', hero: 'Vesper', parts: ['Set a ward', 'Use it when you’re attacked', 'Do it on your own'],
+{ id: 'wards', level: 3, name: 'Wards', line: 'Set a ward, then use it when you’re attacked.', hero: 'Vesper', parts: ['Set a ward', 'Use it when you’re attacked', 'Do it on your own'],
   done: 'You stopped both attacks without a single familiar. Your rival can see how many wards you have, but not what they are.',
   you: { hand: ['Do Not Enter', 'Deadbolt', 'Beast Rune'], gr: ['Chalk Dust', 'Road Flare', 'Evil Eye', 'Cross My Heart', 'Shade Rune', 'Add Fuel'], fdeck: ['Pigeon'] },
   rival: { hand: ['Evil Eye', 'Spit', 'Water It Down'], fdeck: ['Lab Rat'], fams: [['Old Roommate', 3], ['Short Fuse', 3]], prizes: 1 },
@@ -92,9 +92,9 @@ export const LESSONS = [
     { part: 1, say: (x) => (x.u.mode !== 'flip' ? `Sorrel is attacking with ${x.sum(1)} Power, and you have nobody to block. Tap your ward to use it.` : x.u.pay.length < 3 ? 'You pay for wards from your **reserve**. Tap 3 cards.' : ''), keys: trap.keys, a: trap.a },
     passed,
     { part: 1, say: (x) => `${score(x)} **Pass** to finish.`, keys: () => ['pass'], a: () => ({ do: 'pass' }) },
-    own(2, 'Sorrel has no lives left. **You try:** set another trap.', set('Deadbolt').keys, (x) => (x.u.mode !== 'ward' ? 'Tap Deadbolt.' : 'Tap Here to set it.'), set('Deadbolt').a, () => '.zone.wards'),
+    own(2, 'Sorrel has no lives left. **You try:** set another ward.', set('Deadbolt').keys, (x) => (x.u.mode !== 'ward' ? 'Tap Deadbolt.' : 'Tap Here to set it.'), set('Deadbolt').a, () => '.zone.wards'),
     strikes('Short Fuse', 'Love'),
-    own(2, 'Sorrel is attacking again. Spring your trap.', trap.keys, (x) => (x.u.mode !== 'flip' ? 'Tap your ward.' : x.u.pay.length < 3 ? 'Tap 3 cards in your reserve to pay.' : 'Now use it.'), trap.a, () => '.strip'),
+    own(2, 'Sorrel is attacking again. Use your ward.', trap.keys, (x) => (x.u.mode !== 'flip' ? 'Tap your ward.' : x.u.pay.length < 3 ? 'Tap 3 cards in your reserve to pay.' : 'Now use it.'), trap.a, () => '.strip'),
     passed,
     finish(2),
   ] },
@@ -112,7 +112,7 @@ export const LESSONS = [
     { part: 1, say: (x) => (x.u.mode !== 'chalk' ? 'You have one Beast Rune out. Play your second one.' : ''), keys: (x) => (x.u.mode === 'chalk' ? ['go'] : x.all('Beast Rune').map((i) => 'hd' + i)), a: (x) => ({ do: 'chalk', c: x.hand('Beast Rune') }) },
     { part: 1, look: () => '.line.me .circle', say: 'Two runes of the same kind mean every Beast you summon arrives **boosted**, with 2 more Power.', next: 'Next' },
     drew, drew,
-    own(2, 'It’s a new round, and one more win ends it. **You try:** summon a boosted Beast.', summon.keys('Beast', ['Furnace Hound', 'House Cat'], ['Road Flare', 'Beast Rune']), summon.hint('Beast'), summon.a('Beast', 'Furnace Hound', ['Road Flare', 'Beast Rune']), () => '.arena.me'),
+    own(2, 'It’s a new round, and one more win ends it. **You try:** summon a boosted Beast.', summon.keys('Beast', ['Furnace Hound', 'House Cat'], ['Road Flare', 'Beast Rune']), summon.hint('Beast'), summon.a('Beast', 'Furnace Hound', ['Road Flare', 'Beast Rune']), () => '.line.me .runes'),
     drew,
     own(2, 'Make it even stronger.', (x) => charm.keys([x.new.n])(x), (x) => (x.u.mode !== 'charm' ? 'Tap Road Flare, your charm.' : x.u.f === undefined ? `Tap ${x.new.n}.` : x.u.pay.length < 1 ? 'Tap 1 card to pay.' : 'Now play it.'), (x) => charm.a(x.new.n)(x), () => '.arena.me'),
     drew,
@@ -132,13 +132,13 @@ export const LESSONS = [
     strikes('Old Roommate', 'Money'),
     { part: 1, say: (x) => (x.u.fs.length ? '' : 'Sorrel is attacking. Nosy Neighbour is resting, but it has **guard**, so it can still block. Tap it.'), keys: block.keys('Nosy Neighbour'), a: block.a('Nosy Neighbour') },
     { part: 1, say: (x) => `${score(x)} **Pass** to finish.`, keys: () => ['pass'], a: () => ({ do: 'pass' }) }, passed,
-    own(2, '**You try:** attack with backup again.', attack.keys(pair), (x) => (x.u.fs.length < 2 ? 'Tap Furnace Hound and Moss’s Dog.' : !x.u.sin ? 'Now tap a motive.' : 'Now start the fight.'), attack.a(pair), () => '.arena.me'),
+    own(2, '**You try:** attack with backup again.', attack.keys(pair), (x) => (x.u.fs.length < 2 ? 'Tap Furnace Hound and Moss’s Dog.' : !x.u.sin ? 'Now tap a motive.' : 'Now attack.'), attack.a(pair), () => '.arena.me'),
     nobody, passed,
     finish(2),
     strikes('The Intern', 'any'),
     own(2, 'Sorrel is attacking. Block without using your attackers.', block.keys('Nosy Neighbour'), (x) => (x.u.fs.length ? 'Now block with it.' : 'Tap Nosy Neighbour. It has guard.'), block.a('Nosy Neighbour'), () => '.arena.me'),
     finish(2), passed,
-    own(2, 'One more win takes it. Attack.', attack.keys(pair), (x) => (x.u.fs.length < 2 ? 'Tap Furnace Hound and Moss’s Dog.' : !x.u.sin ? 'Now tap a motive.' : 'Now start the fight.'), attack.a(pair), () => '.arena.me'),
+    own(2, 'One more win takes it. Attack.', attack.keys(pair), (x) => (x.u.fs.length < 2 ? 'Tap Furnace Hound and Moss’s Dog.' : !x.u.sin ? 'Now tap a motive.' : 'Now attack.'), attack.a(pair), () => '.arena.me'),
     nobody, passed,
     finish(2),
   ] },
