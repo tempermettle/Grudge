@@ -39,3 +39,9 @@ test('an easier rival plays by the same rules, and never attacks in round 1', ()
     for (let n = 0; g.d && n < 4000; n++) { const easy = g.d.who === 0, x = botMove(g, rnd, W0, easy ? LEVELS.Easy : LEVELS.Medium); assert.ok(!(easy && g.S.day === 1 && x.do === 'clash')); assert.equal(g.submit(x).error ?? null, null); }
     assert.notEqual(g.S.win, null); }
 });
+import { readFileSync } from 'node:fs'; import { POS, SYM } from '../docs/cards.js';
+test('the picture sheets are as big as the style sheet thinks, so no picture shows a piece of its neighbour', () => {
+  const css = readFileSync(new URL('../docs/style.css', import.meta.url), 'utf8'), webp = (f) => { const b = readFileSync(new URL('../docs/' + f, import.meta.url)), k = b.toString('latin1', 12, 16); return k === 'VP8X' ? [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)] : [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff]; };
+  const [, a, b] = /thumbs\.webp[^)]*\) 0 0\/(\d+)00% (\d+)00%/.exec(css), [w, h] = webp('thumbs.webp'), [, n] = /symbols\.webp[^)]*\) 0 0\/(\d+)00% 100%/.exec(css), [sw, sh] = webp('symbols.webp');
+  assert.deepEqual([w / 160, h / 160], [+a, +b]); assert.equal(sw / sh, +n); assert.equal(Object.keys(POS).length, Object.keys(CARDS).length); assert.equal(new Set(Object.values(SYM)).size, +n);
+});
