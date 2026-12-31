@@ -27,7 +27,7 @@ export const SCENES = {
     { on: ['vesper', 'sorrel'], who: 'vesper', mood: 'calm', t: 'Then we’ll fight you for it. Whoever wins is the one the city will believe, and they get to ask the questions. But fighting here will end the truce, and we won’t be able to take that back.' },
     { on: ['wick', 'sorrel'], who: 'wick', mood: 'glad', t: 'We don’t fight with our hands. We draw runes, and the runes call creatures that fight for us. I’ll stand beside you and explain each step. Are you ready?' },
   ] },
-  short: { then: 'basics', last: 'Show me how', lines: [
+  short: { then: 'fundamentals', last: 'Show me how', lines: [
     { at: 'city', on: [], t: 'Moss got along with every school in the city. Three nights ago, somebody killed Moss.' },
     { at: 'street', on: ['wick', 'sorrel'], t: 'You think your rival, Sorrel, did it. Sorrel thinks you did.' },
     { t: 'Send your familiars into the arena and fight over why: Revenge, Love, Money, Jealousy or Fear. Win enough fights and the city believes you. Lose too many and you’re finished.' },

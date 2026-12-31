@@ -6,7 +6,7 @@ import { Match, VERSION } from './match.js';
 import { pair, practice, findTable, newCode, cleanCode } from './pipes.js';
 import { secret } from './rand.js';
 import { LEVELS } from './rules.js';
-import { Lesson, PARTS, TIPS } from './lessons.js';
+import { Lesson, LESSONS, TIPS } from './lessons.js';
 import { CAST, person, PLACES, heroIn, castOf, colour } from './cast.js';
 import { SCENES, frame } from './story.js';
 import { BUILD } from './build.js';
@@ -78,7 +78,7 @@ function tell(l) {
 // ---------- the table
 const phase = () => {
   const m = st.match, g = m.g, d = g?.d; if (!d) return 'none';
-  if (d.who !== m.seat || m.talking || m.asking || m.asked || alarm()) return 'wait'; if (d.k !== 'ritual' && d.k !== 'act') return d.k; return st.u.mode || d.k;
+  if (st.setup || d.who !== m.seat || m.talking || m.asking || m.asked || alarm()) return 'wait'; if (d.k !== 'ritual' && d.k !== 'act') return d.k; return st.u.mode || d.k;
 };
 // When the rival attacks, everything stops until you've seen it.
 const attacks = (S) => S.log.filter((l) => / attacked for /.test(l.t)).length;
@@ -229,37 +229,39 @@ const h2 = (t) => `<h2>${t}</h2>`;
 function panel() {
   const m = st.match; if (st.kind !== 'lesson' || m.stuck) return moves();
   if (m.done) return btn('See what’s next', 'showover', { cls: 'main' });
-  return `<ol class="parts">${PARTS.map((t, i) => `<li class="${i < m.part ? 'did' : i === m.part ? 'now' : ''}">${t}</li>`).join('')}</ol>` + (m.g.S.clash ? clashScore() : '');
+  return `<ol class="parts">${m.L.parts.map((t, i) => `<li class="${i < m.part ? 'did' : i === m.part ? 'now' : ''}">${t}</li>`).join('')}</ol>` + (m.g.S.clash ? clashScore() : '');
 }
 // Words on the table, beside the thing they're about: every step of the short version, and first-time tips in the practice game after it.
 let said = '';
 const tipBox = (say, b) => { const same = said === say; said = say; return `<div class="tip ${same ? 'same' : ''}" role="status"><i></i><p>${rich(say.replaceAll('**', '*'))}</p>${b}</div>`; };
 function tip() {
   const m = st.match; if (m.stuck) return '';
-  if (st.kind === 'lesson') return m.n !== 'basics' || m.done ? '' : tipBox(m.say, m.talking ? btn(m.button, 'next', { cls: 'main' }) : m.keys[0] === 'pass' ? btn('Pass', 'pass', { cls: 'main' }) : m.keys[0] === 'go' ? btn({ chalk: 'Play it', use: 'Summon it', cast: 'Cast it', clash: `Fight for ${st.u.sin}` }[st.u.mode], 'go', { cls: 'main' }) : '');
+  if (st.kind === 'lesson') { const k = m.done ? '' : m.keys[0]; return m.done ? '' : tipBox(m.say, m.talking ? btn(m.button, 'next', { cls: 'main' }) : k === 'pass' ? btn('Pass', 'pass', { cls: 'main' }) : k === 'bpip:1' ? btn('Use your favour', k, { cls: 'main' }) : k === 'go' ? btn({ chalk: 'Play it', use: 'Summon it', cast: 'Cast it', flip: 'Use it', charm: 'Play it', block: 'Block', clash: `Fight for ${st.u.sin}` }[phase()], 'go', { cls: 'main' }) : ''); }
   st.tip = null; if (st.kind !== 'bot' || m.over || !store.get('basics', false) || st.u.mode) return '';
   const S = m.g.S, h = phase(), seen = store.get('tips', []); if (st.tipped === S.n) return '';
-  const t = TIPS.find((x) => x.on === h && !seen.includes(x.id) && (!x.if || x.if(S, m.seat, canCast))); if (!t) return '';
+  const know = stages(), t = TIPS.find((x) => x.on === h && !seen.includes(x.id) && !know.includes(x.taught) && (!x.if || x.if(S, m.seat, canCast))); if (!t) return '';
   st.tip = { id: t.id, n: S.n, at: t.at(S, m.seat) }; return tipBox(typeof t.say === 'function' ? t.say(S, m.seat) : t.say, btn('Got it', 'gotit'));
 }
 // Beside the thing, never on it: tries each side and keeps the one that covers least.
 function placeTip() {
   const e = $('.tip', app); if (!e) return; const m = st.match, all = (s) => (s ? [...app.querySelectorAll(s)] : []).filter((x) => x.offsetWidth);
-  const lit = all('.glow').filter((x) => !e.contains(x)), about = st.tip ? all(st.tip.at) : all(m.look), on = about.length ? about : lit.filter((x) => !x.closest('.panel')).length ? lit.filter((x) => !x.closest('.panel')) : lit;
-  if (st.kind === 'lesson') [...about, ...(m.u().f === undefined ? [] : all(m.step?.also))].forEach((x) => x.classList.add('seen'));
+  const lit = all('.glow').filter((x) => !e.contains(x)), about = st.tip ? all(st.tip.at) : m.own ? all(m.at) : all(m.look), on = about.length ? about : lit.filter((x) => !x.closest('.panel')).length ? lit.filter((x) => !x.closest('.panel')) : lit;
+  if (st.kind === 'lesson') [...(m.own ? [] : about), ...(m.u().f === undefined ? [] : all(m.step?.also))].forEach((x) => x.classList.add('seen'));
   const box = (l) => l.map((x) => x.getBoundingClientRect()).reduce((a, r) => ({ l: Math.min(a.l, r.left), t: Math.min(a.t, r.top), r: Math.max(a.r, r.right), b: Math.max(a.b, r.bottom) }), { l: 1e5, t: 1e5, r: -1e5, b: -1e5 });
   const w = e.offsetWidth, h = e.offsetHeight, W = innerWidth, H = innerHeight, show = all('.show'), u = show.length ? { ...box(show), ay: (box([on[0]]).t + box([on[0]]).b) / 2, ax: (box([on[0]]).l + box([on[0]]).r) / 2 } : on.length ? box(on) : { l: W / 2, r: W / 2, t: H / 2, b: H / 2 }, cx = u.ax ?? (u.l + u.r) / 2, cy = u.ay ?? (u.t + u.b) / 2, gap = 16, keep = (v, n, max) => Math.max(8, Math.min(max - n - 8, v));
-  const no = [...on, ...lit, ...all('.show'), ...all('.shelf .card')].map((x) => x.getBoundingClientRect()), pr = $('.panel', app).getBoundingClientRect(), over = (x, y, r) => Math.max(0, Math.min(x + w, r.right) - Math.max(x, r.left)) * Math.max(0, Math.min(y + h, r.bottom) - Math.max(y, r.top));
-  const at = [['up', cx - w / 2, u.t - h - gap], ['down', cx - w / 2, u.b + gap], ['left', u.l - w - gap, cy - h / 2], ['right', u.r + gap, cy - h / 2], ...all('.shelf').map((x) => x.getBoundingClientRect()).flatMap((r) => [['down', cx - w / 2, r.bottom - h - 14], ['down', cx - w / 2, r.bottom + gap]])].map(([s, x, y]) => { x = keep(x, w, W); y = keep(y, h, H); return { s, x, y, bad: no.reduce((a, r) => a + over(x, y, r), 0) * 10 + over(x, y, pr) }; }).sort((a, b) => a.bad - b.bad)[0];
+  const no = [...on, ...lit, ...(m.own ? m.keys.flatMap((k) => all(`[data-k="${CSS.escape(k)}"]`)).filter((x) => !e.contains(x)) : []), ...all('.show'), ...all('.seen'), ...all('.shelf .card'), ...(m.own ? all('.board .lit') : [])].map((x) => { const q = x.getBoundingClientRect(), f = x.closest('.sg')?.getBoundingClientRect(); return f ? { left: q.left, right: q.right, top: Math.max(q.top, f.top), bottom: Math.min(q.bottom, f.bottom) } : q; }), pr = $('.panel', app).getBoundingClientRect(), over = (x, y, r) => Math.max(0, Math.min(x + w, r.right) - Math.max(x, r.left)) * Math.max(0, Math.min(y + h, r.bottom) - Math.max(y, r.top));
+  const at = [['up', cx - w / 2, u.t - h - gap], ['down', cx - w / 2, u.b + gap], ['left', u.l - w - gap, cy - h / 2], ['right', u.r + gap, cy - h / 2], ...all('.shelf').map((x) => x.getBoundingClientRect()).flatMap((r) => [['down', cx - w / 2, r.bottom - h - 14], ['down', cx - w / 2, r.bottom + gap]]), ...(st.kind === 'lesson' ? [['plain', pr.left + (pr.width - w) / 2, pr.top + 42]] : [])].map(([s, x, y]) => { x = keep(x, w, W); y = keep(y, h, H); return { s, x, y, bad: no.reduce((a, r) => a + over(x, y, r), 0) * 10 + all('.unit,.hand .card').reduce((a, q) => a + over(x, y, q.getBoundingClientRect()), 0) + over(x, y, pr) * (st.kind === 'lesson' ? 0.1 : 1) }; }).sort((a, b) => a.bad - b.bad)[0];
   const n = $('i', e), side = at.s === 'left' || at.s === 'right'; e.className = `tip ${at.s} ${e.classList.contains('same') ? 'same' : ''}`; Object.assign(e.style, { left: at.x + 'px', top: at.y + 'px' });
   Object.assign(n.style, side ? { left: '', top: Math.max(14, Math.min(h - 14, cy - at.y)) + 'px' } : { top: '', left: Math.max(18, Math.min(w - 18, cx - at.x)) + 'px' });
 }
 addEventListener('resize', () => { if (st.view === 'table') placeTip(); });
+app.addEventListener('animationend', (e) => { if (e.target.closest?.('.shelf')) placeTip(); });
 let settle = 0;
 function moves() {
   const m = st.match, g = m.g, S = g.S, p = m.seat, q = S.p[p], d = g.d, h = phase(), u = st.u, rv = esc(S.p[1 - p].name);
   if (m.asking && !m.stuck) return h2(`Asking ${rv}`) + `<p>You’ve asked to take back your last move. ${rv} gets to say yes or no.</p><p class="dots" aria-hidden="true"><i></i><i></i><i></i></p>`;
   if (m.asked && !m.stuck) { const l = m.since; return h2(`${rv} wants to undo`) + `<p>Say yes and all of this is taken back:</p><ul class="since">${l.slice(0, 4).map((x) => `<li>${named(tell(x))}</li>`).join('') || '<li>Their last choice</li>'}${l.length > 4 ? `<li>And ${plural(l.length - 4, 'more thing')} after that</li>` : ''}</ul><div class="acts">${btn('Yes, take it back', 'answer:yes')}${btn('No, play on', 'answer:no')}</div>`; }
+  if (st.setup && !m.stuck) return setupPanel();
   if (m.stuck) return h2('The game stopped') + `<p>${esc(m.stuck)}</p>` + btn('Back to the start', 'home', { cls: 'main' });
   if (!d) return h2(S.win === p ? 'You won' : 'You lost') + btn('See how it ended', 'showover', { cls: 'main' });
   const back = btn('<span class="wide">Do something else</span><span class="phone">Back</span>', 'back'), res = S.result ? result() : '';
@@ -267,7 +269,7 @@ function moves() {
   if (h === 'wait') return (S.clash ? clashScore() : res) + h2(S.clash ? { block: `${rv} is choosing blockers`, act: `${rv}’s go` }[d.k] || `${rv} is choosing` : d.k === 'pick' ? `${rv} is choosing` : `${rv}’s turn`) + `<p class="dim">${S.clash && d.k === 'act' ? 'They can cast a hex, use a ward or pass.' : ''}</p><p class="dots" aria-hidden="true"><i></i><i></i><i></i></p>`;
   if (h === 'ritual') {
     const fight = fams(S, p).some((f) => f.up) && Object.values(S.sins).some((s) => s.up);
-    return h2(`Your turn. ${q.rit === 1 ? 'Last action' : `${q.rit} actions left`}.`) + `<p>${hint(q, S, fight)}</p><p class="dim">To draw, tap your spell deck. To take a card back, tap your reserve.</p>`;
+    return h2(`Your turn. ${q.rit === 1 ? 'Last action' : `${q.rit} actions left`}.`) + didLast(S, p) + `<p>${hint(q, S, fight)}</p><p class="dim">To draw, tap your spell deck. To take a card back, tap your reserve.</p>`;
   }
   if (h === 'chalk') return h2('Play a rune') + (u.c === undefined ? '<p>Pick a rune from your hand.</p>' : `<p>${esc(S.name[u.c])}. It’s free, and you can use it right away.</p>${q.circ.some((c) => c.k === card(S, u.c).kind) ? `<p>This is your second one, so your ${card(S, u.c).kind}s will arrive boosted, with +2 Power.</p>` : ''}` + btn('Play it', 'go', { cls: 'main' })) + back;
   if (h === 'ward') return h2('Set a ward') + (u.c === undefined ? '<p>Pick a ward from your hand.</p>' : `<p>Tap <b>Here</b> to put ${esc(S.name[u.c])} in your ward zone. It goes face down, so ${rv} can’t see which ward it is.</p>`) + back;
@@ -291,6 +293,26 @@ function moves() {
   }
   if (h === 'cast' || h === 'flip') { const n = h === 'cast' ? S.name[u.c] : S.name[myWards()[u.h]]; return score + h2(`${esc(n)}, for ${spellPower(S, p, n, u.pay.length, u.h)}`) + `<p>${textOf(n)}</p>` + payLine('gr') + btn(h === 'cast' ? 'Cast it' : 'Use it', 'go', { cls: 'main', off: paid() !== need() }) + btn('Don’t', 'back'); }
   return score + pickPanel(d);
+}
+// Before round 1, the table is laid out one thing at a time, the way you would by hand. Then nothing happens until you say you're ready.
+const SETUP = [
+  ['Your heroes', (S, p) => `You’re playing ${esc(S.p[p].hero)}. ${twins() ? `So is ${esc(S.p[1 - p].name)}` : `Your rival is ${esc(S.p[1 - p].name)}${S.p[1 - p].name === S.p[1 - p].hero ? '' : `, playing ${esc(S.p[1 - p].hero)}`}`}.`],
+  ['Your decks', () => 'You each have a spell deck, which you draw from, and a familiar deck, which you choose from.'],
+  ['Your lives', () => `You each start with ${PRIZES} lives and ${RITUALS} actions a round. They’re on the left.`],
+  ['The track and the motives', () => 'The marker starts in the middle of the track. The five motives are what you’ll fight over.'],
+  ['Your hands', (S, p) => `You draw ${plural(S.p[p].hand.length, 'card')}. Your rival’s cards stay hidden.`],
+];
+function setupPanel() {
+  const m = st.match, S = m.g.S, p = m.seat, x = SETUP[st.setup - 1];
+  if (x) return h2(x[0]) + `<p>${x[1](S, p)}</p>` + btn('Skip the setup', 'skipsetup', { cls: 'quiet' });
+  const mine = S.log[0]?.p === p, rv = esc(S.p[1 - p].name);
+  return h2(mine ? 'You go first' : `${rv} goes first`) + `<p>${mine ? 'Take your time and look around the table.' : `Take your time. When you’re ready, ${rv} takes one action, and then it’s your turn.`}</p>` + btn('I’m ready', 'ready', { cls: 'main' });
+}
+// What your rival just did, in words, above what you can do now.
+const didLast = (S, p) => { const i = S.log.findLastIndex((l) => l.p === p && !/coin flip/.test(l.t)), l = S.log.slice(i + 1).filter((x) => x.p === 1 - p && !/coin flip/.test(x.t)).slice(0, 2); return l.length && !S.result ? `<p class="theirs">${l.map((x) => named(tell(x))).join(' ')}</p>` : ''; };
+function setTable(n) {
+  clearTimeout(st.laying); const m = st.match; st.setup = n; draw(); if (n > SETUP.length) return;
+  st.laying = setTimeout(() => st.match === m && st.setup === n && setTable(n + 1), store.get('setups', 0) > 1 ? 1100 : 2600);
 }
 function hint(q, S, fight) {
   const p = st.match.seat; if (!q.circ.length) return q.hand.some((i) => card(S, i).t === 'rune') ? 'Play a rune first. It lets you summon from your familiar deck.' : 'You have no rune yet. They’re in your spell deck, so draw a card to look for one.';
@@ -343,7 +365,7 @@ const onBoard = () => wide.matches && st.kind !== 'lesson';
 const doBox = () => `<div class="do ${onBoard() ? 'ask' : ''} ${st.un + phase() !== st.panel ? 'fresh' : ''}" aria-live="polite" data-scroll="do">${panel()}${st.note ? `<p class="warn">${esc(st.note)}</p>` : ''}</div>`;
 function tableView() {
   const m = st.match, S = m.g.S, p = m.seat, r = 1 - p, q = S.p[p];
-  return `<div class="table ${onBoard() ? 'asks' : ''} ${twins() ? 'twins' : ''} ${S.clash ? 'clashing' : ''} ${m.g.d ? (m.g.d.who === p ? 'mine' : 'theirs') : ''}"><h1 class="vh">Grudge, the table</h1>
+  return `<div class="table ${onBoard() ? 'asks' : ''} ${twins() ? 'twins' : ''} ${st.setup ? 'setting ' + SETUP.map((_, i) => (i < st.setup ? 's' + (i + 1) : '')).join(' ') + ' n' + st.setup : ''} ${S.clash ? 'clashing' : ''} ${m.g.d ? (m.g.d.who === p ? 'mine' : 'theirs') : ''}"><h1 class="vh">Grudge, the table</h1>
   <aside class="rail">${who(r)}${track()}${who(p)}</aside>
   <section class="board">
     ${base(r)}
@@ -374,8 +396,15 @@ const fillRules = (h) => h.replace(/\{\{(.+?)\}\}/g, (_, n) => ic(n)).replace('<
 function learn(inGame) {
   const i = Math.max(0, LEVELS.findIndex((l) => l.id === st.level)), l = LEVELS[i], next = LEVELS[i + 1];
   return `<div class="learn"><h1>How to play</h1><nav class="lv" aria-label="Levels">${LEVELS.map((x, n) => btn(`<span><b>${n + 1}. ${x.name}</b><small>${x.line}</small></span>`, 'level:' + x.id, { on: x === l })).join('')}</nav>
-    ${inGame ? '' : `<div class="tryit"><p><b>Learn by playing</b><small>One short game that teaches the basics.</small></p>${btn('Start', 'lesson:basics', { cls: 'main' })}</div>`}
+    ${inGame ? '' : `<div class="tryit"><p><b>Learn by playing</b><small>Short guided games. You can’t lose them.</small></p>${stageList()}</div>`}
     <div class="rules">${fillRules(l.html)}</div><div class="bb">${next ? btn(`Next: ${next.name}`, 'level:' + next.id, { k: 'nextlv' }) : ''}${inGame ? btn('Back to the game', 'close', { cls: 'main' }) : btn('Play the computer', 'practice') + btn('Back to the start', 'home')}</div></div>`;
+}
+// The stages of learning by playing. You can stop after any of them and come back.
+const stages = () => store.get('stages', store.get('basics', false) ? ['fundamentals'] : []);
+const nextStage = () => LESSONS.find((l) => !stages().includes(l.id));
+function stageList() {
+  const did = stages(), up = nextStage()?.id, row = (l) => btn(`<span><b>${l.level < 3 ? `${l.level}. ` : ''}${l.name}</b><small>${l.line}</small></span><em>${did.includes(l.id) ? 'Done' : l.id === up ? 'Next' : ''}</em>`, l.id === 'fundamentals' && !did.length ? 'story:short' : 'lesson:' + l.id, { k: 'stage:' + l.id, cls: `lsn ${l.id === up ? 'up' : ''}` });
+  return `<div class="stages">${LESSONS.filter((l) => l.level < 3).map(row).join('')}<h3>3. Advanced <small>If you want more. Pick any.</small></h3>${LESSONS.filter((l) => l.level === 3).map(row).join('')}</div>`;
 }
 // ---------- the story, one line at a time
 const saw = () => store.get('saw', 'Oathbinding');
@@ -390,8 +419,8 @@ function storyView() {
 const views = {
   story: storyView,
   learn: () => learn(false),
-  home: () => { const s = store.get('match', null), nl = !store.get('basics', false); return `<div class="home"><div class="sky" aria-hidden="true">${PLACES.city()}</div><div class="hero"><h1>Grudge</h1><p class="lead">A card game for two players.</p>${BUILD.includes('preview') ? '<p class="dim">This is a preview of the new tutorial, rules and wording.</p>' : ''}<p>Somebody killed Moss. You think your rival did it, and they think you did. Fight it out until the city believes one of you.</p><p class="dim">${s ? 'You have a game in progress.' : store.get('basics', false) ? 'Play the computer, or play a friend online.' : 'New here? Learn the basics first. It’s one short game.'}</p>
-    <div class="bb">${s ? btn('Back to your game', 'resume', { cls: 'main big' }) : ''}${btn('Learn the basics', 'story:short', { k: 'learnplay', cls: s || !nl ? 'big' : 'main big' })}${btn('Play the computer', 'practice', { cls: s || nl ? 'big' : 'main big' })}${btn('Play a friend', 'online', { cls: 'big' })}${btn('Build a deck', 'build', { cls: 'big' })}${btn('How to play', 'help', { cls: 'big' })}${btn('Read the story', 'story:intro', { cls: 'big' })}</div></div>
+  home: () => { const s = store.get('match', null), nl = !store.get('basics', false); return `<div class="home"><div class="sky" aria-hidden="true">${PLACES.city()}</div><div class="hero"><h1>Grudge</h1><p class="lead">A card game for two players.</p>${BUILD.includes('preview') ? '<p class="dim">This is a preview of the new tutorial, rules and wording.</p>' : ''}<p>Somebody killed Moss. You think your rival did it, and they think you did. Fight it out until the city believes one of you.</p><p class="dim">${s ? 'You have a game in progress.' : store.get('basics', false) ? 'Play the computer, or play a friend online.' : 'New here? Learn to play first. It’s one short game, and you can’t lose it.'}</p>
+    <div class="bb">${s ? btn('Back to your game', 'resume', { cls: 'main big' }) : ''}${btn('Learn to play', stages().length ? 'stages' : 'story:short', { k: 'learnplay', cls: s || !nl ? 'big' : 'main big' })}${btn('Play the computer', 'practice', { cls: s || nl ? 'big' : 'main big' })}${btn('Play a friend', 'online', { cls: 'big' })}${btn('Build a deck', 'build', { cls: 'big' })}${btn('How to play', 'help', { cls: 'big' })}${btn('Read the story', 'story:intro', { cls: 'big' })}</div></div>
     <div class="gang" aria-hidden="true">${['vesper', 'wick', 'sorrel'].map((k) => `<span>${person(k, k === 'sorrel' ? 'glad' : 'calm')}</span>`).join('')}</div>${credit}</div>`; },
   practice: () => `<div class="set"><h1>Play the computer</h1><p>Choose a deck to play, then choose your rival. The computer can’t see your hand.</p>
     <fieldset class="dp hard"><legend>How hard</legend>${STEPS.map((k) => btn(`<span><b>${k}</b><small>${HARD[k]}</small></span>`, 'hard:' + k, { on: st.hard === k, cls: 'dk' })).join('')}</fieldset>${deckPick()}
@@ -442,7 +471,10 @@ function lesson1(S, me) {
   return `<div class="why"><p>${esc(rv)} won ${plural(a.won, 'attack')}, and you won ${t.won || 'none'}.</p><p><b>Try this next time</b></p><p>${try1}</p></div>`;
 }
 function overSheet() {
-  if (st.match.n === 'basics') return `<div class="over"><h1>You win</h1><p>${esc(st.match.L.done)}</p><div class="bb">${btn('Play your first full game', 'firstgame', { k: 'nextnight', cls: 'main big' })}${btn('Play the basics again', 'lesson:basics', { cls: 'big' })}${btn('Read the full story', 'story:intro', { cls: 'big' })}${btn('Back to the start', 'home', { cls: 'big' })}</div></div>`;
+  if (st.kind === 'lesson') {
+    const L = st.match.L, n = nextStage(), first = L.level === 1, play = btn(store.get('played', false) ? 'Play the computer' : 'Play your first full game', store.get('played', false) ? 'practice' : 'firstgame', { k: 'nextnight', cls: n && first ? 'big' : 'main big' }), more = n ? btn(`Learn more: ${n.name}`, 'lesson:' + n.id, { k: 'morestage', cls: first ? 'main big' : 'big' }) : '';
+    return `<div class="over"><h1>You win</h1><p>${esc(L.done)}</p><div class="bb">${first ? more + play : play + more}${btn('Play this one again', 'lesson:' + L.id, { cls: 'big' })}${btn('Pick a lesson', 'stages', { cls: 'big' })}${btn('Back to the start', 'home', { cls: 'big' })}</div></div>`;
+  }
   const m = st.match, S = m.g.S, won = S.win === m.seat, rv = S.p[1 - m.seat].name;
   const how = { track: won ? 'You moved the marker to your end of the track.' : `${rv} moved the marker to their end of the track.`, prize: won ? `${rv} lost a clash with no lives left.` : 'You lost a clash with no lives left.', concede: won ? `${rv} gave up.` : 'You gave up.' }[S.how];
   return `<div class="over"><h1>${won ? 'You win' : `${esc(rv)} wins`}</h1><p>${esc(how)}</p>${st.kind === 'bot' ? quote(foe(), esc(CAST[foe()][won ? 'lose' : 'win']), won ? 'cross' : 'glad') + (won || S.how === 'concede' ? '' : lesson1(S, m.seat)) : ''}${st.kind === 'bot' && st.up ? `<p><b>That’s two wins, so your next rival plays on ${st.up}.</b></p>` : ''}<p class="dim">Round ${S.day}. ${st.kind === 'bot' ? (st.up ? '' : `Your rival was on ${st.hard}.`) : m.checked === null ? 'Waiting for their deck so we can check it.' : m.checked === '' ? 'Both decks opened and checked. Every card was real.' : `Their deck didn’t check out. ${esc(m.checked)}`}</p><div class="bb">${st.kind === 'bot' ? btn('Play again', 'again', { cls: 'main big' }) + (st.up ? btn(`Stay on ${STEPS[STEPS.indexOf(st.up) - 1]}`, 'easier', { cls: 'big' }) : !won && st.hard !== 'Easy' ? btn('Play an easier rival', 'easier', { cls: 'big' }) : '') + (st.undo.length ? btn('Take back your last move', 'undo', { cls: 'big' }) : '') : btn('Another game', 'online', { cls: 'main big' })}${btn('Look at the table', 'close', { cls: 'big' })}${btn('Back to the start', 'home', { cls: 'big' })}</div></div>`;
@@ -456,7 +488,7 @@ function draw() {
   if (m?.g && st.view === 'table' && st.un !== m.g.S.n) { fresh(); }
   const k = document.activeElement?.dataset?.k, id = document.activeElement?.id, sel = document.activeElement?.selectionStart, sc = {};
   app.querySelectorAll('[data-scroll]').forEach((e) => { sc[e.dataset.scroll] = [e.scrollLeft, e.scrollTop, e.scrollHeight - e.clientHeight - e.scrollTop < 40]; });
-  const was = before(app); app.className = 'v-' + st.view + (st.kind === 'lesson' ? ' lesson' + (m?.n === 'basics' ? ' basics' : '') : '') + (st.drawn !== st.view ? ' enter' : ''); st.drawn = st.view; app.innerHTML = views[st.view]();
+  const was = before(app); app.className = 'v-' + st.view + (st.kind === 'lesson' ? ' lesson' + (m?.own && !m.done ? ' basics own' : ' basics') : '') + (st.drawn !== st.view ? ' enter' : ''); st.drawn = st.view; app.innerHTML = views[st.view]();
   app.querySelectorAll('[data-scroll]').forEach((e) => { const s = sc[e.dataset.scroll]; if (e.dataset.scroll === 'log') e.scrollTop = !s || s[2] || st.logged !== m?.g?.S.log.length ? 1e6 : s[1]; else if (s && e.dataset.scroll !== 'do') { e.scrollLeft = s[0]; e.scrollTop = s[1]; } else if (s && st.un === st.lastDo) e.scrollTop = s[1]; });
   if (st.view === 'table' && m?.g) { const S = m.g.S, n = S.log.length; if (st.sung !== null && n > st.sung) play(heardIn(S, m.seat, st.sung)); st.sung = n; }
   st.lastDo = st.un; if (st.view === 'table' && m?.g) { st.panel = st.un + phase(); st.logged = m.g.S.log.length; } else st.logged = Infinity;
@@ -476,13 +508,14 @@ function watch() {
 // In a lesson, light up what to tap.
 function point() {
   const m = st.match; if (st.view !== 'table' || !m || m.done) return;
-  const l = m.keys.flatMap((k) => [...app.querySelectorAll(`[data-k="${CSS.escape(k)}"]`)]); l.forEach((e) => e.classList.add('glow'));
+  const l = m.keys.flatMap((k) => [...app.querySelectorAll(`[data-k="${CSS.escape(k)}"]`)]); if (!m.own) l.forEach((e) => e.classList.add('glow'));
+  clearTimeout(st.idle); if (m.own) st.idle = setTimeout(() => st.match === m && m.help(), 15000);
   const e = l.find((x) => x.closest('.do')), key = m.i + (e?.dataset.k || ''); if (e && st.aim !== key) e.scrollIntoView({ block: 'nearest' }); st.aim = key;
 }
 // A new decision: forget half-made choices, set sensible starting ones, and answer the questions that have only one answer.
 function fresh() {
   const m = st.match, S = m.g.S, d = m.g.d; st.un = S.n; st.at = performance.now(); st.note = ''; st.u = { mode: null, v: [], fs: [], pay: [], pip: 0, bind: [], bpip: 0 };
-  const days = S.log.filter((l) => l.day > st.seen); if (S.day > st.seen) { if (st.seen && m.n !== 'basics') st.newDay = true; st.seen = S.day; } void days;
+  const days = S.log.filter((l) => l.day > st.seen); if (S.day > st.seen) { if (st.seen) st.newDay = true; st.seen = S.day; } void days;
   if (!S.clash) st.auto = false; if (!d || d.who !== m.seat || st.kind === 'lesson' || m.asking || m.asked || alarm()) return;
   if (st.auto && d.k === 'act') { setTimeout(() => { if (m.g.d === d && st.auto) send({ do: 'pass' }, true); }, 900); return; }
   if (d.k === 'pick') {
@@ -603,7 +636,7 @@ async function flip() {
 // ---------- starting and saving
 function changed() {
   const m = st.match; if (!m) return;
-  if (st.kind === 'lesson') { if (m.done) store.set('basics', true); return draw(); }
+  if (st.kind === 'lesson') { if (m.done) { store.set('stages', [...new Set([...stages(), m.n])]); store.set('basics', true); } return draw(); }
   if (st.kind === 'bot' && m.over && m.g.S.how !== 'concede') { if (st.counted !== m) { st.counted = m; scored(m.g.S.win === m.seat); } store.set('played', true); }
   if (m.g || st.kind !== 'bot') store.set('match', m.over && m.checked !== null ? null : saved());
   if (st.view === 'waiting' && m.g) { flip(); return; }
@@ -616,9 +649,9 @@ function changed() {
   draw();
 }
 const saved = () => ({ kind: st.kind, code: st.code, key: st.key, me: st.match.save(), bot: st.bot?.m.save(), hard: st.hard, undo: st.undo });
-function clear() { st.match?.close(); st.bot?.close(); st.match = st.bot = null; st.over = st.auto = false; motion.slow = 1; motion.clear(); st.un = -1; st.seen = 0; st.heard = 0; st.rang = -1; st.warned = -1; st.sung = null; st.status = ''; st.note = ''; holding = false; }
-const ready = () => st.view === 'table' && !motion.busy;
-const pace = (m) => { const d = m.g.d; return d.k === 'pick' ? 700 : d.k === 'act' ? 1300 : d.k === 'block' ? 1300 : 1100; };
+function clear() { st.match?.close(); st.bot?.close(); st.match = st.bot = null; st.over = st.auto = false; motion.slow = 1; motion.clear(); st.un = -1; st.seen = 0; st.heard = 0; st.rang = -1; st.warned = -1; st.sung = null; st.status = ''; st.note = ''; holding = false; st.setup = 0; clearTimeout(st.laying); }
+const ready = () => st.view === 'table' && !st.setup && !motion.busy && Date.now() > (st.readyAt || 0) + 2200;
+const pace = (m) => { const d = m.g.d; return d.k === 'pick' ? 700 : d.k === 'act' ? 1300 : d.k === 'block' ? 1300 : m.g.S.day === 1 ? 2200 : 1100; };      // round 1 goes slower, so you can see each move
 // Until somebody has finished a full game against the computer, they get a rune to start with and a rival who isn't their own hero.
 // How hard the computer plays. It starts on Easy, goes up a step after two wins, and never comes down unless you ask.
 const HARD = { Easy: 'It attacks less and makes mistakes.', Medium: 'It attacks every round, and still slips up.', Hard: 'It makes the best move it can find.' }, STEPS = Object.keys(HARD);
@@ -663,19 +696,22 @@ const mode = (m, o = {}) => { st.u = { mode: m, v: [], fs: [], pay: [], pip: 0, 
 const act = {
   home() { shut(); clear(); st.view = 'home'; draw(); newer(); },
   lesson(n) { startLesson(n); },
+  stages() { open(() => `<h2>Learn to play</h2><p>Short guided games. You can’t lose them, and you can stop after any one.</p>${stageList()}${btn('Back', 'close')}`, 'stages'); },
   gotit() { if (st.tip) { store.set('tips', [...store.get('tips', []), st.tip.id]); st.tipped = st.tip.n; } draw(); },
   story(id) { shut(); clear(); st.story = { id, i: 0 }; st.view = 'story'; draw(); $('.vn [data-k=say]')?.focus({ preventScroll: true }); },
   say() { if (Date.now() - (st.nextAt || 0) < 250) return; st.nextAt = Date.now(); if (st.story.i + 1 >= SCENES[st.story.id].lines.length) { const t = SCENES[st.story.id].then; return SCENES[t] ? act.story(t) : act.skip(); } st.story.i++; draw(); $('.vn [data-k=say]')?.focus({ preventScroll: true }); },
   unsay() { if (st.story.i) { st.story.i--; draw(); } },
   saw(s) { store.set('saw', s); const d = STARTERS.find((x) => castOf(x.deck.hero) === heroIn(s)); if (d) act.rdeck(d.id); st.nextAt = 0; act.say(); },
-  skip() { if (st.story.id === 'short') startLesson('basics'); else act.home(); },
+  skip() { if (st.story.id === 'short') startLesson('fundamentals'); else act.home(); },
   next() { if (Date.now() - (st.nextAt || 0) < 350) return; st.nextAt = Date.now(); st.match.next(); },   // a double click shouldn't skip a page
   read(id) { shut(); clear(); st.level = id; st.view = 'learn'; draw(); scrollTo(0, 0); },
   practice() { shut(); clear(); st.rdeck = st.rdeck || store.get('rdeck', 's3'); goodDeck(); notMe(); st.view = 'practice'; draw(); },
   startbot() { clear(); st.rdeck = st.rdeck || store.get('rdeck', 's3'); goodDeck(); notMe(); st.view = 'coin'; draw(); },
   flipbot(c) { st.view = 'waiting'; startBot(c); },
   again() { shut(); act.startbot(); },
-  sit() { holding = false; st.view = 'table'; draw(); },
+  sit() { holding = false; st.view = 'table'; if (st.match.g.S.day > 1) return draw(); setTable(motion.off ? SETUP.length + 1 : 1); },
+  skipsetup() { setTable(SETUP.length + 1); },
+  ready() { store.set('setups', store.get('setups', 0) + 1); st.setup = 0; st.readyAt = Date.now(); st.un = -1; draw(); banner('Round 1', ''); },
   resume,
   online() { shut(); clear(); goodDeck(); st.view = 'online'; draw(); line(); },
   call(c) { st.call = c; draw(); },
@@ -783,7 +819,7 @@ addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]'); if (!b || (!app.contains(b) && !sheet.contains(b))) return;
   if (b.getAttribute('aria-disabled') === 'true') { shake(b); return; }
   if (st.kind === 'lesson' && app.classList.contains('watch') && app.contains(b) && !['menu', 'undo', 'leave'].includes(b.dataset.a.split(':')[0])) return;      // still showing the last move
-  if (st.kind === 'lesson' && st.view === 'table' && app.contains(b) && !['help', 'leave', 'showover', 'pile', 'speed', 'menu', 'happened', 'undo', 'hero'].includes(b.dataset.a.split(':')[0]) && !st.match.keys.includes(b.dataset.k) && !(!st.match.talking && [...st.u.pay, ...st.u.bind].some((i) => ['hd' + i, 'pay:' + i].includes(b.dataset.k)))) { st.note = st.match.talking ? 'Read this first, then press the button.' : 'Not that one yet. Tap what’s glowing.'; draw(); shake($(`[data-k="${CSS.escape(b.dataset.k)}"]`)); return; }
+  if (st.kind === 'lesson' && st.view === 'table' && app.contains(b) && !['help', 'leave', 'showover', 'pile', 'speed', 'menu', 'happened', 'undo', 'hero'].includes(b.dataset.a.split(':')[0]) && !st.match.keys.includes(b.dataset.k) && !(!st.match.talking && [...st.u.pay, ...st.u.bind].some((i) => ['hd' + i, 'pay:' + i].includes(b.dataset.k)))) { if (st.match.own) { st.match.help(); shake($(`[data-k="${CSS.escape(b.dataset.k)}"]`)); return; } st.note = st.match.talking ? 'Read this first, then press the button.' : 'Not that one yet. Tap what’s glowing.'; draw(); shake($(`[data-k="${CSS.escape(b.dataset.k)}"]`)); return; }
   const i = b.dataset.a.indexOf(':'), k = i < 0 ? b.dataset.a : b.dataset.a.slice(0, i); act[k]?.(i < 0 ? undefined : b.dataset.a.slice(i + 1));
 });
 addEventListener('input', (e) => { const v = e.target.value; if (e.target.id === 'name') { st.name = v; store.set('name', v); } if (e.target.id === 'code') st.code = v; if (e.target.id === 'dname') st.edit.name = v; });

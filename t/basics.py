@@ -14,6 +14,6 @@ try:
       waited=time.time()-w0; g.wait_for_timeout(450)
       if g.locator('.over').count(): break
       if not g.locator('.glow').count(): g.wait_for_timeout(800); n+=1; continue
-      n+=1; t=g.locator('.tip p').inner_text(); words+=len(t.split()); print(n,f'{waited:.1f}s',g.evaluate(OVER) or 'ok',t[:70]); g.screenshot(path=f't/s/b{w}_{n:02}.png'); g.locator('.tip .glow:visible, .shelf .glow:visible, .glow:visible').first.click()
+      n+=1; t=g.locator('.tip p').inner_text(); words+=len(t.split()); print(n,f'{waited:.1f}s',g.evaluate(OVER) or 'ok',t[:70]); g.screenshot(path=f't/s/b{w}_{n:02}.png'); e=g.locator('.tip .glow:visible, .shelf .glow:visible, .glow:visible').first; e.click(**({'position':{'x':12,'y':60}} if e.evaluate("e=>!!e.closest('.hand')") else {}))
     g.wait_for_timeout(500); g.screenshot(path=f't/s/b{w}_end.png'); print('taps',n,'words',words,g.locator('.over').inner_text()[:60] if g.locator('.over').count() else 'STUCK',er); b.close()
 finally: s.terminate()
