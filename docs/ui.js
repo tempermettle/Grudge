@@ -421,9 +421,11 @@ function paintPeek() {
 // It waits a moment, so nothing jumps up while the mouse is only passing by.
 let soon = null, mouse = null;
 function look(t) { const p = (t && spot(t)) || null; clearTimeout(soon); if (p && peeked && p.e === peeked.e) return; const had = !!peeked; peeked = null; paintPeek(); if (p) soon = setTimeout(() => { if (p.e.isConnected) { peeked = p; paintPeek(); } }, had ? 120 : 350); }
-function relook() { if (peeked?.e.isConnected) return paintPeek(); peeked = null; clearTimeout(soon); look(mouse && document.elementFromPoint(mouse.x, mouse.y)); }
+// After a redraw, keep showing the same card if the mouse is still on it. Never bring up a new one until the mouse moves.
+function relook() { if (peeked?.e.isConnected) return paintPeek(); const n = peeked?.n, t = n && mouse && document.elementFromPoint(mouse.x, mouse.y), p = t && spot(t); peeked = p?.n === n ? p : null; clearTimeout(soon); paintPeek(); }
 const spot = (t) => { const e = t.closest?.('[data-card]'); return e && { e, n: e.dataset.card, f: e.dataset.fam ? Number(e.dataset.fam) : undefined }; };
-app.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; mouse = { x: e.clientX, y: e.clientY }; look(e.target); });
+app.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; if (mouse && mouse.x === e.clientX && mouse.y === e.clientY) return; mouse = { x: e.clientX, y: e.clientY }; look(e.target); });
+addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') mouse = { x: e.clientX, y: e.clientY }; });
 app.addEventListener('pointerleave', () => { mouse = null; look(null); });
 app.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) { clearTimeout(soon); peeked = spot(e.target) || null; paintPeek(); } });
 // Hold a finger on anything to read it.

@@ -1,0 +1,11 @@
+{
+  "name": "Grudge",
+  "short_name": "Grudge",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#22262D",
+  "theme_color": "#22262D",
+  "icons": [{ "src": "../icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }, { "src": "../icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }]
+}
