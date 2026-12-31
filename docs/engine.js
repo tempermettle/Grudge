@@ -7,7 +7,7 @@
 import { CARDS, MOTIVES, KINDS, HEROES } from './cards.js';
 import { stream, shuffle } from './rand.js';
 
-export const PRIZES = 5, HAND = 6, DRAW = 4, RITUALS = 3, JAR = 4;
+export const PRIZES = 5, HAND = 6, DRAW = 4, RITUALS = 3, JAR = 4, BOOST = 1;      // BOOST: the extra cards for winning a motive with two copies out
 const C = CARDS;
 export const RUNES_MIN = 8;
 // Each card has its own copy limit. A card from a school that isn't your hero's gets one fewer; a card with no school doesn't.
@@ -581,7 +581,7 @@ export class Game {
     const S = this.S, r = 1 - p, sin = S.sins[a.sin]; sin.up = false;
     const cl = S.clash = { by: p, sin: a.sin, atk: a.f.slice(), def: [], cards: [[], []], stay: [], turn: r, step: 'declare', passes: 0,
       hexes: [], next: [0, 0], tax: [0, 0], shut: [false, false], nul: [], plus: {}, flips: 0, cons: [], ends: [], dare: false, tie: false, casting: false };
-    S.tally[p].atk++; this.say(p, `{P} attacked for ${a.sin} with ${a.f.map((id) => fam(S, id).n).join(' and ')}${sin.n > 1 ? ', and it’s doubled' : ''}.`);
+    S.tally[p].atk++; this.say(p, `{P} attacked for ${a.sin} with ${a.f.map((id) => fam(S, id).n).join(' and ')}${sin.n > 1 ? ', and it’s boosted' : ''}.`);
     for (let i = 0; i < cl.atk.length; i++) yield* this.attacks(p, fam(S, cl.atk[i]));      // the list can grow
     if (cl.atk.length > 1 && this.once(p, 'Marlo')) { this.draw(p, 2); this.say(p, 'Marlo: {P} drew 2 cards.'); }
     cl.step = 'block';
@@ -765,10 +765,10 @@ export class Game {
   }
   // The prize, once for each copy of the motive. Drawing and taking back come to the same in one go; the others ask each time.
   *reward(p, sin, n = 1) {
-    if (n > 1) this.say(p, `{P} {get} ${sin}’s prize twice, because it was doubled.`);
-    if (sin === 'Love') { this.draw(p, 3 * n); this.say(p, `Love: {P} drew ${3 * n} cards.`); }
-    else if (sin === 'Money') { this.draw(p, 2 * n); this.say(p, `Money: {P} drew ${2 * n} cards.`); yield* this.fromGrudge(p, 2 * n, sin); }
-    else for (; n > 0; n--) yield* this.prize(p, sin);
+    if (sin === 'Love') { this.draw(p, 3); this.say(p, 'Love: {P} drew 3 cards.'); }
+    else if (sin === 'Money') { this.draw(p, 2); this.say(p, 'Money: {P} drew 2 cards.'); yield* this.fromGrudge(p, 2, sin); }
+    else yield* this.prize(p, sin);
+    if (n > 1) { this.draw(p, BOOST); this.say(p, `{P} drew ${BOOST === 1 ? '1 more card' : BOOST + ' more cards'}, because ${sin} was boosted.`); }
   }
   *prize(p, sin) {
     const S = this.S, why = sin;

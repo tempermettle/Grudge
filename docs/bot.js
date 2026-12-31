@@ -146,13 +146,13 @@ export function botMove(g, rnd = Math.random, q = W0, lv = LEVELS.Hard) {
       }
     });
     const up = fams(S, p).filter((f) => f.up).sort((a, b) => val(b) - val(a)).slice(0, 5), sins = Object.keys(MOTIVES).filter((s) => S.sins[s].up);
-    const twice = (s) => 1 + 0.8 * (S.sins[s].n - 1);
+    const more = (s) => 0.9 * (S.sins[s].n - 1);
     const been = S.log.filter((l) => l.day === S.day && l.p === p && l.t.startsWith('{P} attacked for')).length;
     if (up.length && sins.length && S.day >= lv.wait && (!lv.off || S.day % lv.off) && been < lv.atk) {
       const dv = fams(S, 1 - p).filter(canBlock), dn = dv.reduce((a, f) => a + power(S, f, dv, true).n, 0), wards = rv.wards.filter((w) => w !== null).length;
       const hex = me.hand.filter((c) => card(S, c).t === 'hex' && cost(S, p, nm(c)) <= me.gr.length).map((c) => card(S, c).power).sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0);
-      const theirs = Math.min(5, 0.35 * rv.hand.length) + Math.min(3, 0.3 * rv.gr.length), sin = top(sins, (s) => worth(s) * twice(s) + rnd() * q.noise);
-      const prize = worth(sin) * twice(sin);
+      const theirs = Math.min(5, 0.35 * rv.hand.length) + Math.min(3, 0.3 * rv.gr.length), sin = top(sins, (s) => worth(s) + more(s) + rnd() * q.noise);
+      const prize = worth(sin) + more(sin);
       for (let m = 1; m < 1 << up.length; m++) {
         const t = up.filter((_, i) => (m >> i) & 1); if (t.length > lv.crew) continue;
         const tot = t.reduce((a, f) => a + power(S, f, t, false).n + rush(f), 0) + heroPower(S, p, t, dv) - heroPower(S, 1 - p, dv, t), chance = 1 / (1 + Math.exp(-(tot + hex - dn - q.ward0 * Math.sqrt(wards) - theirs + q.clBold) / q.clS));

@@ -9,7 +9,7 @@ a{color:var(--p1)}button,input{font:inherit;color:inherit}button{cursor:pointer;
 button[aria-disabled=true]{cursor:default}
 :focus-visible{outline:3px solid var(--pip);outline-offset:2px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.ic{display:inline-block;flex:none;width:24px;height:24px;background:url(thumbs.webp?v=31u) 0 0/1800% 1600% no-repeat;border-radius:14%;box-shadow:0 0 0 1px #070506,0 0 0 2px #C9A968}
+.ic{display:inline-block;flex:none;width:24px;height:24px;background:url(thumbs.webp?v=31v) 0 0/1800% 1600% no-repeat;border-radius:14%;box-shadow:0 0 0 1px #070506,0 0 0 2px #C9A968}
 .b{background:transparent;border:2px solid #6D7480;border-radius:var(--w);font-size:19px;line-height:1.1;min-height:46px;padding:7px 13px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
 .b{transition:scale .12s,background .15s,border-color .15s,translate .15s}.b:not([aria-disabled=true]):hover{translate:0 -1px}.b:not([aria-disabled=true]):active{scale:.95;translate:0 1px}.b:hover{border-color:var(--cream)}.b.main{background:var(--p1);border-color:var(--p1);color:var(--dark)}.b.main:hover{background:#FFA284}.b.big{font-size:22px;min-height:54px;padding:9px 20px}
 .b[aria-pressed=true]{background:var(--cream);color:var(--dark);border-color:var(--cream)}.b[aria-disabled=true]{opacity:.42;border-color:#6D7480}
@@ -239,7 +239,7 @@ li>.orb{display:inline-grid;vertical-align:-6px;margin-right:2px}
 
 
 /* the painted look, the same as the printed cards (grudge-pnp/build.py). Pictures come from look.py */
-.sy{display:inline-block;flex:none;width:24px;height:24px;background:url(symbols.webp?v=31u) 0 0/2900% 100% no-repeat;font-style:normal;vertical-align:-6px}
+.sy{display:inline-block;flex:none;width:24px;height:24px;background:url(symbols.webp?v=31v) 0 0/2900% 100% no-repeat;font-style:normal;vertical-align:-6px}
 .sy.ic2{width:42px;height:42px}.sy.cn1{vertical-align:middle;display:inline-grid;place-items:center;color:#1B1512;font:800 15px/1 "Alegreya SC",Georgia,serif;font-variant-numeric:lining-nums}.sy.tk{width:22px;height:22px;margin:0 -2px}
 .see{gap:1px}.card .tag strong,.pw b{font-variant-numeric:lining-nums}
 .face{width:min(340px,100%);margin:0 auto;container-type:inline-size;text-align:left}.fi{--u:calc(100cqw/180);position:relative;width:100%;aspect-ratio:180/252;border-radius:calc(var(--u)*7);overflow:hidden;color:#17130F;background-color:#070506;background-repeat:no-repeat;background-position:0 0,50% calc(var(--u)*6.6);background-size:100% 100%,calc(var(--u)*166.8) auto}
@@ -296,7 +296,7 @@ li>.sy{margin-right:3px}
 @media(min-width:1000px){}
 /* the same hero on both sides: the rival's picture is turned around and in the rival's colour */
 .twins .who.rv .mug,.twins .rv .hm .mug{scale:-1 1;filter:grayscale(1) sepia(.5) hue-rotate(210deg) saturate(2)}
-.over .why{text-align:left;border-left:4px solid var(--pip);padding:2px 0 2px 14px;margin:12px 0}.over .why p{margin:0 0 4px}
+.over .advice{text-align:left;border-left:4px solid var(--pip);padding:2px 0 2px 14px;margin:12px 0}.over .advice p{margin:0 0 4px}
 
 /* what a card costs: a pale fan is your hand, a dark pile is your reserve. Sized by its font. */
 .pay{display:inline-grid;place-items:center;flex:none;width:1.887em;height:1.51em;background:url(cost-hand.webp) center/100% 100% no-repeat;font:800 17px/1 "Alegreya SC",Georgia,serif;font-variant-numeric:lining-nums;color:#1B1512;vertical-align:middle}.pay>span{translate:0 .127em}.pay.p-reserve{background-image:url(cost-reserve.webp);color:#FFF6DC}.pay.p-reserve>span{translate:-.123em .156em}
@@ -383,8 +383,8 @@ li>.sy{margin-right:3px}
 .tip.plain>i{display:none}
 /* laying out the table before round 1 */
 .setting:not(.s1) .hero1,.setting:not(.s2) :is(.pile),.setting:not(.s3) :is(.lives,.rits),.setting:not(.s4) :is(.mid,.goal,.first),.setting:not(.s5) :is(.hand .card,.fan){opacity:0!important;visibility:hidden}
-.setting.n1 .hero1,.setting.n2 .pile,.setting.n3 :is(.lives,.rits),.setting.n4 :is(.sin,.goal,.first),.setting.n5 :is(.hand .card,.fan){animation:place .55s both cubic-bezier(.2,.8,.3,1)}@keyframes place{from{opacity:0;translate:0 26px;scale:.94}}
-.setting.n4 .sin:nth-child(2),.setting.n5 .card:nth-child(2){animation-delay:.12s}.setting.n4 .sin:nth-child(3),.setting.n5 .card:nth-child(3){animation-delay:.24s}.setting.n4 .sin:nth-child(4),.setting.n5 .card:nth-child(4){animation-delay:.36s}.setting.n4 .sin:nth-child(5),.setting.n5 .card:nth-child(5){animation-delay:.48s}.setting.n5 .card:nth-child(n+6){animation-delay:.6s}
+.setting.n1 .hero1,.setting.n2 .pile,.setting.n4 :is(.goal,.first){animation:place .55s both cubic-bezier(.2,.8,.3,1)}@keyframes place{from{opacity:0;translate:0 26px;scale:.94}}
+
 .setting .hand .card{filter:none}.do .theirs{color:var(--p2);border-left:3px solid var(--p2);padding-left:8px}
 @media(max-width:999px){.base.rv .pile{gap:5px}}
 @media(max-width:999px) and (max-height:700px){.theirs~.dim{display:none}}
@@ -397,3 +397,6 @@ li>.sy{margin-right:3px}
 @media(min-width:1000px){.mid:not(.fight){grid-template-columns:minmax(0,1fr) 118px}}
 @media(max-width:999px){.mdk,.goal{display:none}.bk{width:18px!important;height:25px;font-size:15px}.sin.dub{box-shadow:3px -3px 0 -1px var(--dark),3px -3px 0 0 var(--pip)}.sin .dbl{font-size:10.5px;line-height:13px;padding:0 4px;top:-8px;right:-2px}}
 .mid{grid-template-rows:minmax(0,1fr)}.sin .dbl{font-style:normal;margin:0}
+.sin .dbl var{font-style:normal}@media(max-height:900px){.base.rv .rsv small{display:none}}.base.rv .rsv .lb{align-self:center}
+.sin .dbl{white-space:nowrap}.clashing .sin .dbl var{display:none}.pile .lb .pay{margin-right:8px}
+@media(min-width:1000px) and (max-width:1220px){.mid .sin span:first-child{zoom:.8}.mid .sin{padding:2px 5px}.mid .sin b{font-size:17px}.mid .sin small{font-size:12.5px;line-height:1.05}.runes .rt em{display:none}.runes .pair .rs i+i{margin-left:-24px}}

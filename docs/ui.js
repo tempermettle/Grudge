@@ -1,6 +1,6 @@
 // The page: draws whatever the match says and turns taps into moves.
 import { CARDS as C, FLAVOUR, SCHOOLS, MOTIVES, POS, HEROES, SYM, FIT } from './cards.js';
-import { card, fam, fams, canBlock, cost, power, sideOf, total, spellPower, deckProblems, forRival, heroPower, findType, RUNES_MIN, limitOf, extras, PRIZES, RITUALS } from './engine.js';
+import { card, fam, fams, canBlock, cost, power, sideOf, total, spellPower, deckProblems, forRival, heroPower, findType, RUNES_MIN, limitOf, extras, PRIZES, RITUALS, HAND, BOOST } from './engine.js';
 import { STARTERS, starter, mixed, upToDate } from './decks.js';
 import { Match, VERSION } from './match.js';
 import { pair, practice, findTable, newCode, cleanCode } from './pipes.js';
@@ -165,7 +165,7 @@ function sins() {
   const piles = `<div class="mdk"><span data-say="The motive deck. Each of you brought one of every motive. When a round ends, new ones come out until all five are here again." tabindex="0"><b>${S.mdeck.length}</b> in the deck</span><span data-say="${S.mdisc.length ? `Used: ${esc(usedSins(S))}. ` : ''}These get shuffled back in when the motive deck runs out." tabindex="0"><b>${S.mdisc.length}</b> used</span></div>`;
   return `<div class="sins">${Object.keys(MOTIVES).map((s) => {
     const x = S.sins[s], can = x.up && (h === 'clash' || (h === 'ritual' && fams(S, st.match.seat).some((f) => f.up))), hot = S.clash?.sin === s;
-    return `<button class="sin ${x.up ? '' : 'down'} ${x.n > 1 ? 'dub' : ''} ${can ? 'lit' : ''} ${(h === 'clash' && st.u.sin === s) || hot ? 'on' : ''}" data-m="s:${s}" data-n="${x.n}" data-a="sin:${s}" data-k="s${s}" ${can ? '' : 'aria-disabled="true"'} aria-pressed="${st.u.sin === s || hot}" aria-label="${s}, ${x.up ? x.n > 1 ? 'doubled, so you get the prize twice' : 'one card' : 'used this round'}. ${esc(MOTIVES[s])}"><span>${ic(s)}<b>${s}</b></span><small>${hot ? 'Fighting for this' : x.up ? esc(shortSin[s]) : 'Used this round'}</small>${x.n > 1 ? '<em class="dbl">Doubled</em>' : ''}</button>`;
+    return `<button class="sin ${x.up ? '' : 'down'} ${x.n > 1 ? 'dub' : ''} ${can ? 'lit' : ''} ${(h === 'clash' && st.u.sin === s) || hot ? 'on' : ''}" data-m="s:${s}" data-n="${x.n}" data-a="sin:${s}" data-k="s${s}" ${can ? '' : 'aria-disabled="true"'} aria-pressed="${st.u.sin === s || hot}" aria-label="${s}, ${x.up ? x.n > 1 ? `boosted, so you also draw ${BOOST}` : 'one card' : 'used this round'}. ${esc(MOTIVES[s])}"><span>${ic(s)}<b>${s}</b></span><small>${hot ? 'Fighting for this' : x.up ? esc(shortSin[s]) : 'Used this round'}</small>${x.n > 1 ? `<em class="dbl"><var class="wide">Boosted: </var>+${BOOST} card</em>` : ''}</button>`;
   }).join('')}</div>${S.clash ? '' : piles}`;
 }
 const usedSins = (S) => Object.keys(MOTIVES).map((k) => [k, S.mdisc.filter((x) => x === k).length]).filter((x) => x[1]).map(([k, n]) => (n > 1 ? `${k} twice` : k)).join(', ');
@@ -275,7 +275,7 @@ function moves() {
   if (h === 'ward') return h2('Set a ward') + (u.c === undefined ? '<p>Pick a ward from your hand.</p>' : `<p>Tap <b>Here</b> to put ${esc(S.name[u.c])} in your ward zone. It goes face down, so ${rv} can’t see which ward it is.</p>`) + back;
   if (h === 'clash') {
     const s = u.fs.map((i) => fam(S, i)), def = fams(S, 1 - p).filter(canBlock), sum = s.reduce((a, f) => a + power(S, f, s, false).n, 0) + (s.length ? heroPower(S, p, s, []) : 0), dn = def.reduce((a, f) => a + power(S, f, def, true).n, 0) + heroPower(S, 1 - p, def, s);
-    return h2(s.length ? `Attack with ${sum} Power` : 'Attack') + `<p>${!s.length ? 'Tap the familiars you’re attacking with.' : !u.sin ? 'Now tap a motive. That’s your prize if you win.' : `If you win: ${esc(MOTIVES[u.sin])}${S.sins[u.sin].n > 1 ? ' It’s <b>doubled</b>, so you do that twice.' : ''}`}</p><p class="dim foe">${def.length ? `${rv} can block with up to ${dn}, and can add cards.` : `${rv} can’t block, but can still add cards.`}</p>` + (s.length && u.sin ? btn(`Attack for ${u.sin}`, 'go', { cls: 'main' }) : '') + back;
+    return h2(s.length ? `Attack with ${sum} Power` : 'Attack') + `<p>${!s.length ? 'Tap the familiars you’re attacking with.' : !u.sin ? 'Now tap a motive. That’s your prize if you win.' : `If you win: ${esc(MOTIVES[u.sin])}${S.sins[u.sin].n > 1 ? ` It’s <b>boosted</b>, so you also draw ${BOOST} card.` : ''}`}</p><p class="dim foe">${def.length ? `${rv} can block with up to ${dn}, and can add cards.` : `${rv} can’t block, but can still add cards.`}</p>` + (s.length && u.sin ? btn(`Attack for ${u.sin}`, 'go', { cls: 'main' }) : '') + back;
   }
   if (h === 'brood') return h2('Take a card back') + back;
   if (h === 'use') return usePanel(back);
@@ -294,26 +294,17 @@ function moves() {
   if (h === 'cast' || h === 'flip') { const n = h === 'cast' ? S.name[u.c] : S.name[myWards()[u.h]]; return score + h2(`${esc(n)}, for ${spellPower(S, p, n, u.pay.length, u.h)}`) + `<p>${textOf(n)}</p>` + payLine('gr') + btn(h === 'cast' ? 'Cast it' : 'Use it', 'go', { cls: 'main', off: paid() !== need() }) + btn('Don’t', 'back'); }
   return score + pickPanel(d);
 }
-// Before round 1, the table is laid out one thing at a time, the way you would by hand. Then nothing happens until you say you're ready.
-const SETUP = [
-  ['Your heroes', (S, p) => `You’re playing ${esc(S.p[p].hero)}. ${twins() ? `So is ${esc(S.p[1 - p].name)}` : `Your rival is ${esc(S.p[1 - p].name)}${S.p[1 - p].name === S.p[1 - p].hero ? '' : `, playing ${esc(S.p[1 - p].hero)}`}`}.`],
-  ['Your decks', () => 'You draw runes and spells from your spell deck. Runes bring familiars out of your familiar deck.'],
-  ['Your lives', () => `You each start with ${PRIZES} lives and ${RITUALS} actions a round. They’re on the left. Run your rival out of lives and you win.`],
-  ['The motives', () => 'You fight over the five motives in the middle. Attack for one, and if you win, you get its prize. Whoever loses a clash also loses a life.'],
-  ['Your hands', (S, p) => `You draw ${plural(S.p[p].hand.length, 'card')}. Your rival’s cards stay hidden.`],
-];
+// Before round 1, the table lays itself out the way you would by hand. A short label says what's being put down. Then there's a pause before anybody moves.
+const SETUP = [['Your heroes', 900], ['Two decks each', 1100], [`${PRIZES} lives each`, 1500], ['Five motives', 1800], [`${HAND} cards each`, 1800]];
 function setupPanel() {
-  const m = st.match, S = m.g.S, p = m.seat, x = SETUP[st.setup - 1];
-  if (x) return h2(x[0]) + `<p>${x[1](S, p)}</p>` + (known() ? '' : btn('Next', 'laynext', { cls: 'main' })) + btn('Skip the setup', 'skipsetup', { cls: 'quiet' });
-  const mine = S.log[0]?.p === p, rv = esc(S.p[1 - p].name);
-  return h2(mine ? 'You go first' : `${rv} goes first`) + `<p>${mine ? 'Take your time and look around the table.' : `Take your time. When you’re ready, ${rv} takes one action, and then it’s your turn.`}</p>` + btn('I’m ready', 'ready', { cls: 'main' });
+  const S = st.match.g.S, p = st.match.seat, x = SETUP[st.setup - 1]; if (x) return h2(x[0]) + btn('Skip', 'skipsetup', { cls: 'quiet' });
+  return h2(S.log[0]?.p === p ? 'You go first' : `${esc(S.p[1 - p].name)} goes first`);
 }
 // What your rival just did, in words, above what you can do now.
 const didLast = (S, p) => { const i = S.log.findLastIndex((l) => l.p === p && !/coin flip/.test(l.t)), l = S.log.slice(i + 1).filter((x) => x.p === 1 - p && !/coin flip/.test(x.t)).slice(0, 2); return l.length && !S.result ? `<p class="theirs">${l.map((x) => named(tell(x))).join(' ')}</p>` : ''; };
-const known = () => store.get('setups', 0) > 1;      // after two games it goes by itself, quickly
 function setTable(n) {
-  clearTimeout(st.laying); const m = st.match; st.setup = n; draw(); if (n > SETUP.length || !known()) return;
-  st.laying = setTimeout(() => st.match === m && st.setup === n && setTable(n + 1), 1300);
+  clearTimeout(st.laying); const m = st.match; st.setup = n; st.placing = true; draw(); st.placing = false; if (n <= SETUP.length) motion.deal(n);
+  st.laying = setTimeout(() => { if (st.match !== m || st.setup !== n) return; if (n <= SETUP.length) setTable(n + 1); else act.begin(); }, n > SETUP.length ? 1500 : SETUP[n - 1][1] * (motion.level === 'quick' ? 0.6 : 1));
 }
 function hint(q, S, fight) {
   const p = st.match.seat; if (!q.circ.length) return q.hand.some((i) => card(S, i).t === 'rune') ? 'Play a rune first. It lets you summon from your familiar deck.' : 'You have no rune yet. They’re in your spell deck, so draw a card to look for one.';
@@ -365,7 +356,7 @@ const onBoard = () => wide.matches && st.kind !== 'lesson';
 const doBox = () => `<div class="do ${onBoard() ? 'ask' : ''} ${st.un + phase() !== st.panel ? 'fresh' : ''}" aria-live="polite" data-scroll="do">${panel()}${st.note ? `<p class="warn">${esc(st.note)}</p>` : ''}</div>`;
 function tableView() {
   const m = st.match, S = m.g.S, p = m.seat, r = 1 - p, q = S.p[p];
-  return `<div class="table ${onBoard() ? 'asks' : ''} ${twins() ? 'twins' : ''} ${st.setup ? 'setting ' + SETUP.map((_, i) => (i < st.setup ? 's' + (i + 1) : '')).join(' ') + ' n' + st.setup : ''} ${S.clash ? 'clashing' : ''} ${m.g.d ? (m.g.d.who === p ? 'mine' : 'theirs') : ''}"><h1 class="vh">Grudge, the table</h1>
+  return `<div class="table ${onBoard() ? 'asks' : ''} ${twins() ? 'twins' : ''} ${st.setup ? 'setting ' + SETUP.map((_, i) => (i < st.setup ? 's' + (i + 1) : '')).join(' ') + (st.placing ? ' n' + st.setup : '') : ''} ${S.clash ? 'clashing' : ''} ${m.g.d ? (m.g.d.who === p ? 'mine' : 'theirs') : ''}"><h1 class="vh">Grudge, the table</h1>
   <aside class="rail">${who(r)}${goal()}${who(p)}</aside>
   <section class="board">
     ${base(r)}
@@ -468,7 +459,7 @@ function lesson1(S, me) {
     : t.won < t.atk ? `You attacked ${times(t.atk)} and won ${t.won ? `${t.won} of them` : 'none of them'}. Before you attack, look at how much Power ${esc(rv)} can block with, and keep cards in your reserve to pay for a hex.`
     : `You won every attack you made, but only made ${t.atk}. Next time, attack more often, so your rival runs out of lives before you do.`;
   const a = S.tally[1 - me];
-  return `<div class="why"><p>${esc(rv)} won ${plural(a.won, 'attack')}, and you won ${t.won || 'none'}.</p><p><b>Try this next time</b></p><p>${try1}</p></div>`;
+  return `<div class="advice"><p>${esc(rv)} won ${plural(a.won, 'attack')}, and you won ${t.won || 'none'}.</p><p><b>Try this next time</b></p><p>${try1}</p></div>`;
 }
 function overSheet() {
   if (st.kind === 'lesson') {
@@ -570,7 +561,7 @@ app.addEventListener('pointerleave', () => { mouse = null; look(null); });
 app.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) { clearTimeout(soon); peeked = spot(e.target) || null; paintPeek(); } });
 // Hold a finger on anything to read it.
 let press = null, held = 0;
-const openSin = (s) => open(() => `<h2>${s}</h2><p>If you attack for ${s} and win: ${esc(MOTIVES[s])}</p>${st.match?.g?.S.sins[s].n > 1 ? '<p><b>It’s doubled.</b> There are two cards here, so you get the prize twice.</p>' : ''}${st.match?.g ? `<p class="dim">The motive deck has ${plural(st.match.g.S.mdeck.length, 'card')} left.${st.match.g.S.mdisc.length ? ` Used: ${esc(usedSins(st.match.g.S))}.` : ''}</p>` : ''}${btn('Close', 'close', { cls: 'main' })}`, 'card');
+const openSin = (s) => open(() => `<h2>${s}</h2><p>If you attack for ${s} and win: ${esc(MOTIVES[s])}</p>${st.match?.g?.S.sins[s].n > 1 ? `<p><b>It’s boosted.</b> There are two cards here, so you get the prize and then draw ${BOOST} card.</p>` : ''}${st.match?.g ? `<p class="dim">The motive deck has ${plural(st.match.g.S.mdeck.length, 'card')} left.${st.match.g.S.mdisc.length ? ` Used: ${esc(usedSins(st.match.g.S))}.` : ''}</p>` : ''}${btn('Close', 'close', { cls: 'main' })}`, 'card');
 // Right-click does the same with a mouse. On the table the browser's own menu never opens.
 addEventListener('contextmenu', (e) => {
   const p = spot(e.target), s = e.target.closest?.('.sin')?.dataset.k?.slice(1); if (!p && !s && st.view !== 'table') return; e.preventDefault();
@@ -713,9 +704,8 @@ const act = {
   flipbot(c) { st.view = 'waiting'; startBot(c); },
   again() { shut(); act.startbot(); },
   sit() { holding = false; st.view = 'table'; if (st.match.g.S.day > 1) return draw(); setTable(motion.off ? SETUP.length + 1 : 1); },
-  laynext() { if (st.setup && Date.now() - (st.nextAt || 0) > 350) { st.nextAt = Date.now(); setTable(st.setup + 1); } },
   skipsetup() { setTable(SETUP.length + 1); },
-  ready() { store.set('setups', store.get('setups', 0) + 1); st.setup = 0; st.readyAt = Date.now(); st.un = -1; draw(); banner('Round 1', ''); },
+  begin() { st.setup = 0; st.readyAt = Date.now(); st.un = -1; draw(); banner('Round 1', ''); },
   resume,
   online() { shut(); clear(); goodDeck(); st.view = 'online'; draw(); line(); },
   call(c) { st.call = c; draw(); },

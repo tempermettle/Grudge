@@ -82,7 +82,7 @@ test('the rules doc’s “Watch one” clash, 13 to 12', () => {
   go({ do: 'ward', h: 0, pay: gr.slice(2, 4), pip: 0 }); assert.equal(total(S, 1), 12);
   go({ do: 'hex', c: spit, pay: [], pip: 0 }); go({ do: 'pass' }); go({ do: 'pass' });
   assert.equal(S.sins.Jealousy.up, false); assert.equal(S.p[1].prize.length, 4); assert.equal(g.d.why, 'Jealousy'); go({ v: [repo.id] });
-  assert.equal(repo.bind.length, 0); assert.equal(g.d.why, 'Jealousy'); go({ v: [fuse.id] }); go({ v: [mine] }); assert.deepEqual(fuse.bind, [mine]); assert.equal(g.d.why, 'Short Fuse'); go({ v: [wall.id] });
+  assert.equal(repo.bind.length, 0); assert.equal(S.p[0].hand.length, 1); assert.ok(S.p[0].gr.includes(mine)); assert.equal(g.d.why, 'Short Fuse'); go({ v: [wall.id] });
   assert.ok(fuse.up && wall.up && !repo.up); assert.equal(wall.tok, 1); assert.equal(g.d.who, 1); assert.equal(g.d.k, 'ritual');
 });
 test('put as many of your cards under it as you like: they stay hidden, and one comes off to your reserve each round', () => {

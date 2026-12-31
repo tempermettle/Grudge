@@ -19,6 +19,7 @@ export const motion = {
   get left() { return Math.max(0, until - performance.now()); },      // how long until everything on the table has stopped moving
   set slow(v) { slow = v; },                                          // the tutorial runs slower
   wait(ms) { until = Math.max(until, performance.now() + ms); },
+  deal,
   use(k) { kit = k; document.body.append(layer); this.level = k.level; os.addEventListener?.('change', () => root.classList.toggle('still', this.off)); },
   clear() { layer.replaceChildren(); landing.clear(); until = 0; },
 };
@@ -29,7 +30,8 @@ const hold = (ms) => { waits++; setTimeout(() => { waits--; }, ms); };          
 const run = (e, frames, ms, o = {}) => (motion.off || !e ? null : motion.wait((ms + (o.delay || 0)) * k()), motion.off || !e ? null : e.animate(frames, { duration: ms * k(), easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'backwards', ...o, delay: (o.delay || 0) * k() }));
 
 // ---------- small reactions
-export const pop = (e, big = 1.12, delay = 0) => run(e, [{ scale: 1 }, { scale: big, offset: 0.35 }, { scale: 0.98, offset: 0.7 }, { scale: 1 }], 300, { delay });
+// Something wide grows only a little, or it would cover what's beside it.
+export const pop = (e, big = 1.12, delay = 0) => { if (!e) return; big = big > 1 ? Math.min(big, 1 + 14 / Math.max(1, e.offsetWidth)) : Math.max(big, 1 - 14 / Math.max(1, e.offsetWidth)); return run(e, [{ scale: 1 }, { scale: big, offset: 0.35 }, { scale: 0.98, offset: 0.7 }, { scale: 1 }], 300, { delay }); };
 export const shake = (e) => run(e, [0, -7, 6, -4, 3, 0].map((x) => ({ translate: x + 'px 0' })), 320, { easing: 'ease-out' });
 const at = (e) => { const r = e.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }; };
 const put = (html, cls) => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; layer.append(e); return e; };
@@ -41,6 +43,19 @@ function float(r, text, tone, delay = 0) {
 function flash(r, delay = 0) {
   if (motion.off || !r) return; const e = put('', 'ring'); Object.assign(e.style, { left: r.x + r.w / 2 + 'px', top: r.y + r.h / 2 + 'px' });
   run(e, [{ opacity: 0, scale: 0.2 }, { opacity: 0.95, scale: 0.35, offset: 0.1 }, { opacity: 0, scale: 1.9 }], 520, { delay, fill: 'both', easing: 'ease-out' }); setTimeout(() => e.remove(), (delay + 560) * k());
+}
+
+// Setting the table before round 1: lives, motives and hands are dealt from their decks, one card at a time.
+function deal(step) {
+  if (motion.off) return; const $$ = (q) => [...document.querySelectorAll(q)].filter((e) => e.offsetWidth), one = (q) => $$(q)[0], mid = one('.mid');
+  const from = (l, src, gap, flip) => l.forEach((e, i) => {
+    const r = e.getBoundingClientRect(), b = (src || mid).getBoundingClientRect(), x = b.left + b.width / 2 - r.left - r.width / 2, y = b.top + b.height / 2 - r.top - r.height / 2;
+    run(e, [{ translate: `${x}px ${y}px`, scale: 0.5, opacity: 0 }, { translate: `${x}px ${y}px`, scale: 0.6, opacity: 1, offset: 0.1 }, { translate: '0 0', scale: 1, opacity: 1 }], 480, { delay: i * gap }); if (flip) run(e, [{ transform: 'rotateY(90deg)' }, { transform: 'rotateY(90deg)', offset: 0.45 }, { transform: 'none' }], 480, { delay: i * gap }); sound('drop', i * gap + 380);
+  });
+  const mine = one('.base.me .deck'), rv = one('.base.rv .deck');
+  if (step === 3) { from($$('.who.me .prizes i'), mine, 130); from($$('.who.rv .prizes i'), rv, 130); }
+  else if (step === 4) from($$('.sin'), one('.mdk span'), 220, true);
+  else if (step === 5) { from($$('.hand .card'), mine, 180); from($$('.base.rv .fan i'), rv, 180); }
 }
 
 // ---------- reading the table

@@ -1,5 +1,5 @@
 // How to play, in three levels. {{Name}} becomes that card's or symbol's drawing. The page fills in <!--sins-->.
-import { PRIZES, DRAW, HAND } from './engine.js';
+import { PRIZES, DRAW, HAND, BOOST } from './engine.js';
 export const LEVELS = [
 { id: 'fundamental', name: 'Fundamentals', line: 'Enough to play your first game.', html: `
 <p>Moss got along with every school in the city. Three nights ago, somebody killed Moss. You think your rival did it. They think you did.</p>
@@ -72,7 +72,7 @@ export const LEVELS = [
 <li>{{Naming}}<span><b>Naming.</b> The basement of city hall. They saw Signwork. “They spelled our name wrong on the biggest wall in the city.”</span></li>
 <li>{{Signwork}}<span><b>Signwork.</b> A sign shop with no sign. They saw Kindling. “They burned the wall down.”</span></li></ul>
 <h2>What each motive gives you</h2><!--sins-->
-<p>You each bring one of every motive, shuffled into one deck of 10. They come out until five different ones are on the table. If a second copy of one turns up, it goes on top of the first and that motive is <b>doubled</b>: whoever wins it gets the prize twice. When the motive deck runs out, the used ones get shuffled back in.</p>
+<p>You each bring one of every motive, shuffled into one deck of 10. They come out until five different ones are on the table. If a second copy of one turns up, it goes on top of the first and that motive is <b>boosted</b>: an attacker who wins it takes the prize, then draws ${BOOST} card. When the motive deck runs out, the used ones get shuffled back in.</p>
 <h2>Wards and charms</h2>
 <ul class="pics"><li>{{The Small Print}}<span><b>A ward</b> is a card you use when you’re attacked. It’s free to put face down. You pay its cost from your reserve when you turn it over and use it. It works in any clash you’re defending, even if nobody blocks. Your rival can see you have one, but not which.</span></li>
 <li>{{Promise Ring}}<span><b>A charm</b> changes a familiar’s Power, and most do something else too. It stays on until that familiar leaves.</span></li></ul>
@@ -113,7 +113,7 @@ export const LEVELS = [
 <li><b>My spell deck ran out.</b> Your discard pile gets shuffled into a new one.</li></ul>
 <h2>Things to think about</h2>
 <ul><li><b>Attacking rests your fighters.</b> Look at who’s left to block before you send everybody.</li>
-<li><b>Watch for doubled motives.</b> Your rival wants them too. Tap a motive to see which ones have been used.</li>
+<li><b>Watch for boosted motives.</b> Your rival wants them too. Tap a motive to see which ones have been used.</li>
 <li><b>Your reserve pays for your hexes.</b> Summoning fills it and hexes empty it. Your rival can see it, so they know what you can afford.</li>
 <li><b>Don’t lose a clash just for the card.</b> You also give up the motive’s prize, and the Draw action gets you a card without losing a life.</li></ul>
 <h2>Building a deck</h2>

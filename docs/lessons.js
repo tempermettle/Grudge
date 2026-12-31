@@ -105,11 +105,11 @@ export const LESSONS = [
   steps: [
     { part: 0, say: (x) => (x.u.mode !== 'charm' ? 'A **charm** goes on a familiar and stays there. Tap Road Flare.' : x.u.f === undefined ? 'Tap your familiar to put it on.' : x.u.pay.length < 1 ? 'It costs 1 card from your hand. Tap one.' : ''), keys: charm.keys(['Somebody’s Bear']), a: charm.a('Somebody’s Bear') },
     drew,
-    { part: 0, say: (x) => (!x.u.fs.length ? 'That’s 2 more Power. Tap your familiar to attack.' : !x.u.sin ? 'There are two Love cards, so Love is **doubled**. You’d get its prize twice. Tap it.' : ''), keys: attack.keys(['Somebody’s Bear'], 'Love'), a: attack.a(['Somebody’s Bear'], 'Love') },
+    { part: 0, say: (x) => (!x.u.fs.length ? 'That’s 2 more Power. Tap your familiar to attack.' : !x.u.sin ? 'There are two Love cards, so Love is **boosted**. Win it and you also draw 1 more card. Tap it.' : ''), keys: attack.keys(['Somebody’s Bear'], 'Love'), a: attack.a(['Somebody’s Bear'], 'Love') },
     { auto: (x) => ({ f: [x.fam('Golden Goose')] }) }, passed,
     { part: 0, say: (x) => `${score(x)} The charm made the difference. **Pass** to win.`, keys: () => ['pass'], a: () => ({ do: 'pass' }) },
     drew,
-    { part: 1, say: (x) => (x.u.mode !== 'chalk' ? 'You won Love’s prize twice, so you drew 6 cards. Now play your second Beast Rune.' : ''), keys: (x) => (x.u.mode === 'chalk' ? ['go'] : x.all('Beast Rune').map((i) => 'hd' + i)), a: (x) => ({ do: 'chalk', c: x.hand('Beast Rune') }) },
+    { part: 1, say: (x) => (x.u.mode !== 'chalk' ? 'You drew 3 cards for Love, and 1 more because it was boosted. Now play your second Beast Rune.' : ''), keys: (x) => (x.u.mode === 'chalk' ? ['go'] : x.all('Beast Rune').map((i) => 'hd' + i)), a: (x) => ({ do: 'chalk', c: x.hand('Beast Rune') }) },
     { part: 1, look: () => '.line.me .circle', say: 'Two runes of the same kind mean every Beast you summon arrives **boosted**, with 2 more Power.', next: 'Next' },
     drew, drew,
     own(2, 'It’s a new round, and one more win ends it. **You try:** summon a boosted Beast.', summon.keys('Beast', ['Furnace Hound', 'House Cat'], ['Road Flare', 'Beast Rune']), summon.hint('Beast'), summon.a('Beast', 'Furnace Hound', ['Road Flare', 'Beast Rune']), () => '.line.me .runes'),
@@ -158,7 +158,7 @@ export const TIPS = [
   { id: 'ward', taught: 'wards', on: 'ritual', if: (S, p) => held(S, p, 'ward').length > 0, at: (S, p) => `[data-k="hd${held(S, p, 'ward')[0]}"]`, say: 'This card is a **ward**. Set it face down beside your hero for free. You can set as many as you like. When you’re attacked, you can pay its cost to use it.' },
   { id: 'charm', taught: 'boosts', on: 'ritual', if: (S, p) => held(S, p, 'charm').length && mine(S, p).length, at: (S, p) => `[data-k="hd${held(S, p, 'charm')[0]}"]`, say: 'This card is a **charm**. You put it on a familiar, and it stays there until that familiar leaves.' },
   { id: 'motive', on: 'ritual', if: (S, p) => S.day > 1 && mine(S, p).some((f) => f.up), at: () => '.sins', say: 'These are the **motives** you can fight for. Attack for one and win, and you get its prize. Used ones go away, and new ones come out until there are five different ones again.' },
-  { id: 'double', taught: 'boosts', on: 'ritual', if: (S, p) => S.day > 1 && Object.values(S.sins).some((x) => x.up && x.n > 1), at: (S) => `[data-k="s${Object.keys(S.sins).find((s) => S.sins[s].up && S.sins[s].n > 1)}"]`, say: 'This motive is **doubled**, because both copies of it came out. Attack for it and win, and you get its prize twice.' },
+  { id: 'boost', taught: 'boosts', on: 'ritual', if: (S, p) => S.day > 1 && Object.values(S.sins).some((x) => x.up && x.n > 1), at: (S) => `[data-k="s${Object.keys(S.sins).find((s) => S.sins[s].up && S.sins[s].n > 1)}"]`, say: 'This motive is **boosted**, because both copies of it came out. Attack for it and win, and you get its prize, then draw 1 more card.' },
   { id: 'pair', taught: 'boosts', on: 'ritual', if: (S, p) => S.p[p].circ.some((c, i, l) => l.findIndex((o) => o.k === c.k) !== i), at: () => '.line.me .circle.pair', say: 'You have two runes of the same kind, so familiars of that kind arrive **boosted**, with 2 more Power.' },
   { id: 'back', on: 'ritual', if: (S, p) => S.day > 1 && S.p[p].gr.length > 3, at: () => '[data-k="plgr"]', say: 'Your **reserve** pays for hexes and wards. You can also use an action to take a card back from it. Tap it to look.' },
 ];
