@@ -1,9 +1,10 @@
 // How to play, in three levels. {{Name}} becomes that card's or symbol's drawing. The page fills in <!--sins--> and <!--haunts-->.
 export const LEVELS = [
 { id: 'fundamental', name: 'Fundamentals', line: 'Enough to play your first game.', html: `
+<p>Moss got along with every school in the city. Three nights ago, somebody killed Moss. You think your rival did it. They think you did.</p>
 <h2>How to win</h2>
 <p>You and your rival attack each other in fights called <b>clashes</b>. There are two ways to win the game:</p>
-<ul><li><b>Win the track.</b> The marker starts in the middle. It moves one spot toward your end each time you attack and win. Three spots from the middle wins the game.</li>
+<ul><li><b>Win the track.</b> The track shows who the city believes. The marker starts in the middle. It moves one spot toward your end each time you attack and win. Three spots from the middle wins the game.</li>
 <li><b>Run your rival out of lives.</b> You each start with 6. Whoever loses a clash loses a life, and it goes into their hand as a card. A player who loses a clash with no lives left loses the game.</li></ul>
 <h2>Three cards to know first</h2>
 <ul class="pics"><li>{{Beast Rune}}<span><b>A summoning rune</b> lets you summon one familiar each round. It’s free, and it stays on the table all game.</span></li>
