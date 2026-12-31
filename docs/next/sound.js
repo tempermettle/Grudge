@@ -20,6 +20,6 @@ const SOUNDS = {
 };
 export const heardIn = (S, me, from) => {                     // which sound the newest lines call for: the biggest one wins
   if (S.win !== null) return S.win === me ? 'victory' : 'defeat'; const l = S.log.slice(from), has = (r) => l.find((x) => r.test(x.t)), won = has(/(won|lost) the .+ clash/);
-  return won ? ((won.p === me) === / won the /.test(won.t) ? 'win' : 'lose') : has(/ started a /) ? 'attack' : has(/The sun came up/) ? 'night' : has(/\} summoned /) ? 'summon' : has(/\} (cast|flipped|used) /) ? 'hex' : l.length ? 'card' : null;
+  return won ? ((won.p === me) === / won the /.test(won.t) ? 'win' : 'lose') : has(/ attacked for /) ? 'attack' : has(/The round ended/) ? 'night' : has(/\} summoned /) ? 'summon' : has(/\} (cast|used) /) ? 'hex' : l.length ? 'card' : null;
 };
 export const play = (n) => { if (on && ctx?.state === 'running' && SOUNDS[n]) SOUNDS[n](); };
