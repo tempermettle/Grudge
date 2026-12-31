@@ -12,8 +12,8 @@ export const LEVELS = [
 <h2>Your turn</h2>
 <p>You take one <b>action</b>, then your rival takes one. You get three each a night. Here’s a good first night:</p>
 <ol><li><b>Play a rune</b> from your hand.</li>
-<li><b>Summon a familiar</b> with it. It lands on one of your <b>hideouts</b>, the three places in front of you. You pay with cards from your hand, as many as the number at the top right of its card.</li>
-<li><b>Send it into the street.</b> Familiars can attack and block from the street, but not from a hideout.</li></ol>
+<li><b>Summon a familiar</b> with it. Put it in the <b>street</b>, where it can attack or block right away. You pay with cards from your hand, as many as the number at the top right of its card.</li>
+<li><b>Attack with it</b>, or save it to block. You can also summon to a <b>hideout</b>, one of the three places in front of you. A familiar there can’t attack, but it can earn a reward when the next night starts.</li></ol>
 <h2>A clash</h2>
 <ol><li>Choose which of your familiars in the street will attack. Then choose a <b>motive</b> from the row in the middle. That’s your prize if you win, and each motive gives a different one.</li>
 <li>Your rival chooses which of their familiars will block.</li>
@@ -21,17 +21,17 @@ export const LEVELS = [
 <li>The side with more Power wins.</li></ol>
 <p>Every familiar that fought <b>rests</b> until the next night starts. A resting familiar can’t attack or block.</p>
 <h2>Keeping a familiar overnight</h2>
-<p>A familiar <b>goes home</b> to your familiar deck when the night ends, unless it has a <b>binding</b>. A binding is a coin sitting on the familiar, and each one keeps it here for one more night.</p>
-<p>You add bindings when you summon a familiar, as many as you like. For each one, put a card from your hand into your <b>Grudge</b>, the face-up pile beside your deck, and take a coin from the pile for the familiar. If you have coins of your own, you can use those instead.</p>
+<p>A familiar <b>goes home</b> to your familiar deck when the night ends, unless it has a <b>favour</b> on it. Each favour keeps it here for one more night.</p>
+<p>You add favours when you summon a familiar, as many as you like. For each one, put a card from your hand into your <b>Grudge</b>, the face-up pile beside your deck, and put a favour on the familiar. If you have favours of your own, you can use those too.</p>
 <p>That’s enough to play your first game.</p>` },
 { id: 'basic', name: 'Basics', line: 'All the everyday rules.', html: `
 <h2>A night has three parts</h2>
 <ol><li><b>Dusk.</b> This is the start of the night. Every resting familiar and used rune is ready again, and all five motives turn face up. You both draw until you have 6 cards. Then each of your hideouts with a familiar on it gives you its reward, and anything else that says “at dusk” happens.</li>
 <li><b>The night.</b> You take turns doing one action each, until you’ve both used three.</li>
-<li><b>Dawn.</b> This is the end of the night. Every motive nobody fought over gets a <b>coin</b>. Each familiar loses a binding, and that coin goes back to the pile. A familiar with no binding to lose <b>goes home</b>, back to your familiar deck. The other player goes first tomorrow night.</li></ol>
+<li><b>Dawn.</b> This is the end of the night. Every motive nobody fought over gets a <b>favour</b>. Each familiar loses a favour. A familiar with no favour to lose <b>goes home</b>, back to your familiar deck. The other player goes first tomorrow night.</li></ol>
 <h2>The eight actions</h2>
 <ul><li><b>Play a rune.</b> It’s free, and you can use it straight away.</li>
-<li><b>Summon a familiar</b> with a rune of its kind. It lands at an empty hideout, and you can bind it as often as you like. Each rune works once a night.</li>
+<li><b>Summon a familiar</b> with a rune of its kind. Put it in the street or at an empty hideout, and put as many favours on it as you like. Each rune works once a night.</li>
 <li><b>Send into the street.</b> Move any of your familiars there from your hideouts, together.</li>
 <li><b>Start a clash</b> with standing familiars in the street.</li>
 <li><b>Set a ward</b> face down at a hideout. Each hideout holds one.</li>
@@ -42,7 +42,8 @@ export const LEVELS = [
 <p>The symbols at the top right of a card are its cost. Their shape says which pile pays, and a 0 means it’s free.</p>
 <ul><li><!--ball--> <b>A number in a circle is that many cards from your hand.</b> Any cards will do. Put them into your <b>Grudge</b>, the face-up pile beside your deck. Familiars and charms cost these.</li>
 <li><!--take--> <b>A card with a down arrow is a card from your Grudge.</b> For each one, put a card from it on the bottom of your spell deck. Hexes and wards cost these.</li>
-<li><b>A coin</b> pays for 1 of either. It can be a binding too. You can keep coins all game.</li></ul>
+</ul>
+<p><b>Favours</b> don’t pay costs. They keep familiars on the table. When you summon a familiar, you can put any of your favours on it. Favours you haven’t used are yours to keep all game.</p>
 <p>So the cards that pay for a familiar are the ones that pay for your hexes later.</p>
 <h2>Your hero</h2>
 <p>Your hero has one school, or none, and an ability that works all game. You can use cards from any school. Cards from other schools cost the same, but you get 1 fewer copy of each in your deck. A card with no school is <b>generic</b>, and any hero can have all its copies.</p>
@@ -53,8 +54,8 @@ export const LEVELS = [
 <li><b>Butt in.</b> The defender may move standing familiars with <b>Butt in</b> from their hideouts into the street, free.</li>
 <li><b>Block.</b> The defender picks from their standing familiars in the street. All, some or none. Butting in doesn’t mean you have to block.</li>
 <li><b>Fight.</b> Starting with the defender, take turns casting a hex, flipping a ward (defender only) or passing. Two passes in a row end it.</li>
-<li><b>Finish.</b> Everyone in the clash rests. More Power wins, and the loser loses a life. <b>The winner takes any coins on the motive,</b> attacker or defender. If the attack won, the attacker moves the track one spot and takes the motive’s reward.</li></ol>
-<p>A <b>tie</b> costs nobody anything. The motive turns face up again. Its coins stay, and it gets one more.</p>
+<li><b>Finish.</b> Everyone in the clash rests. More Power wins, and the loser loses a life. <b>The winner takes any favours on the motive,</b> attacker or defender. If the attack won, the attacker moves the track one spot and takes the motive’s reward.</li></ol>
+<p>A <b>tie</b> costs nobody anything. The motive turns face up again. Its favours stay, and it gets one more.</p>
 <h2>The nine schools</h2>
 <p>This part is story. You don’t need it to play.</p>
 <ul class="pics"><li>{{Kindling}}<span><b>Kindling.</b> A condemned fire hall. They saw Oathbinding. “They made us swear never to light the big one. It was a cold winter.”</span></li>
@@ -72,9 +73,9 @@ export const LEVELS = [
 <li>{{Promise Ring}}<span><b>A charm</b> changes a familiar’s Power, and most do something else too. It stays on until that familiar goes home.</span></li></ul>
 <h2>With backup</h2>
 <p>A line that starts <b>With backup</b> counts when that familiar is in a clash beside another of yours. <b>It stays standing</b> means it doesn’t rest after, win or lose.</p>
-<h2>Bindings</h2>
-<p><b>Bind</b> means put a coin from the pile on that familiar. Each binding keeps it here one more night, and a familiar can have any number. When a binding is discarded, the coin goes back to the pile, not to a player.</p>
-<p>Some cards ask for a card first. Jealousy and Cross My Heart, for example, have you put a card from your Grudge on the bottom of your spell deck before you bind.</p>
+<h2>Favours</h2>
+<p>Each favour on a familiar keeps it here one more night, and a familiar can have any number. When a favour comes off a familiar, nobody gets it.</p>
+<p>Some cards ask for a card first. Jealousy and Cross My Heart, for example, have you put a card from your Grudge on the bottom of your spell deck before you add the favour.</p>
 <h2>Boosted and weakened</h2>
 <p>These are the two sides of one token. <b>Boosted</b> is +2 Power. <b>Weakened</b> is −2, but never below 0. The token stays until the familiar goes home.</p>` },
 { id: 'advanced', name: 'Advanced', line: 'Boosts, timing, odd questions and building a deck.', html: `
@@ -82,7 +83,7 @@ export const LEVELS = [
 <p>Every familiar has a <b>When boosted</b> line. It happens once, each time that familiar becomes boosted. Six have their own, and the rest go by kind:</p>
 <ul class="pics"><li>{{Beast Rune}}<span><b>Beast.</b> You may move it into the street.</span></li>
 <li>{{Shade Rune}}<span><b>Shade.</b> Move a rival familiar out of the street to an empty hideout, unless it’s in the clash.</span></li>
-<li>{{Golem Rune}}<span><b>Golem.</b> Bind it.</span></li>
+<li>{{Golem Rune}}<span><b>Golem.</b> Put a favour on it.</span></li>
 <li>{{Devil Rune}}<span><b>Devil.</b> Rest a rival familiar in the street.</span></li></ul>
 <ul><li><b>The two sides cancel.</b> Boost a weakened familiar and its token comes off. It isn’t boosted yet, so its line doesn’t happen. It works the same the other way around.</li>
 <li><b>A familiar never holds two tokens.</b> Boosting one that’s already boosted does nothing.</li>
@@ -92,18 +93,18 @@ export const LEVELS = [
 <h2>Timing in a clash</h2>
 <ul><li><b>A familiar made to rest in the middle of a clash</b> keeps fighting. If it’s moved to a hideout, it’s out.</li>
 <li><b>You can defend with nobody.</b> You can still cast hexes and flip wards.</li>
-<li><b>A failed attack counts as a loss.</b> The attacker loses a life, and the defender takes the motive’s coins.</li>
+<li><b>A failed attack counts as a loss.</b> The attacker loses a life, and the defender takes the motive’s favours.</li>
 <li><b>Passing doesn’t lock you out.</b> If your rival casts something after you pass, you get another go.</li>
 <li><b>The attacker’s reward comes first.</b> Then anything that happens when the clash ends or when a side wins, attacker’s side first. Everyone’s already resting by then, so a card that stands somebody up works.</li></ul>
 <h2>Words on the cards</h2>
 <ul><li><b>When it attacks</b> happens as soon as you start the clash, before anyone blocks.</li>
 <li><b>Goes home</b> means back to its owner’s familiar deck. A hideout isn’t home.</li>
-<li><b>At dawn</b> happens after the motives get their coins and before anyone loses a binding.</li>
+<li><b>At dawn</b> happens after the motives get their favours and before anyone loses one.</li>
 <li><b>Printed Power</b> is the number on the card. Tokens, charms and bonuses don’t count.</li>
 <li><b>Join the clash</b> means it fights on your side from now on, and its Power counts.</li>
 <li><b>Doesn’t stand up at dusk</b> means it sits out one more night.</li></ul>
 <h2>If it comes up</h2>
-<ul><li><b>Can I summon, send and clash with the same familiar in one night?</b> Yes. That’s all three actions.</li>
+<ul><li><b>Can a familiar attack on the night I summon it?</b> Yes, if you summon it into the street.</li>
 <li><b>Can a familiar go back from the street to a hideout?</b> Only when a card or Fear moves it.</li>
 <li><b>Does a ward only guard its own hideout?</b> No. Flip any of your wards when you’re attacked.</li>
 <li><b>Does a familiar’s school have to match the motive?</b> No. Schools and motives have nothing to do with each other.</li>
@@ -111,7 +112,7 @@ export const LEVELS = [
 <li><b>My spell deck ran out.</b> Your discard pile gets shuffled into a new one.</li></ul>
 <h2>Things to think about</h2>
 <ul><li><b>Attacking rests your fighters.</b> Look at who’s left to block before you send everybody.</li>
-<li><b>Watch the motives nobody picks.</b> They gain a coin every night, and whoever wins the clash takes them all.</li>
+<li><b>Watch the motives nobody picks.</b> They gain a favour every night, and whoever wins the clash takes them all.</li>
 <li><b>Your Grudge pays for your hexes.</b> Summoning fills it and hexes empty it. Your rival can see it, so they know what you can afford.</li>
 <li><b>Losing a clash gives you a card.</b> You can lose a few on purpose. Count your lives first.</li>
 <li><b>Hideout or street?</b> A familiar at a hideout gets paid at dusk. One in the street can fight.</li></ul>

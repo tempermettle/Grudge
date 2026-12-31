@@ -7,7 +7,7 @@
 const REPLY = { Kindling: ['wick', 'cross', 'Kindling is my school. I know my people, and I don’t believe any of them did this. I just can’t prove it to you yet.'], Oathbinding: ['vesper', 'sad', 'Oathbinding is my school. I didn’t see one of mine on that tape, but I believe that you did.'] };
 
 export const SCENES = {
-  intro: { then: 'basics', last: 'Play the first rune', lines: [
+  intro: { then: 'two', last: 'Keep reading', lines: [
     { at: 'city', on: [], t: 'In this city, magic is real. Nine schools of it share the streets, and they have never liked each other.' },
     { t: 'They kept a truce anyway, because of one person. Moss didn’t belong to any school, and was a friend to all nine.' },
     { at: 'tape', t: 'Three nights ago, Moss was killed on somebody’s front step. A doorbell camera recorded it, and a copy of the tape was sent to every school. Nobody knows whose door it was.' },
@@ -32,13 +32,13 @@ export const SCENES = {
     { at: 'city', on: [], t: 'Nine schools of magic share this city. Their friend Moss was killed, and each school blames another.' },
     { at: 'street', on: ['wick', 'sorrel'], who: 'wick', mood: 'calm', t: 'I’m Wick. Sorrel controls this street, and somebody here saw what happened. Beat Sorrel, and we can ask them.' },
   ] },
-  two: { then: 1, last: 'Get ready', lines: [
+  two: { then: 'three', last: 'Keep reading', lines: [
     { at: 'street', on: ['wick', 'sorrel'], t: 'You won your first fight. High above the pharmacy, one of the six ropes holding up Sorrel’s grudge snaps, and the whole street hears it.' },
     { who: 'sorrel', mood: 'cross', t: 'I still have five ropes left. You won because I wasn’t ready for you, and that won’t happen again.' },
     { t: 'Sorrel is right. You attack again before dawn, and this time you lose. One of the ropes on your own grudge snaps too.' },
     { on: ['vesper', 'sorrel'], who: 'vesper', mood: 'calm', t: 'Sorrel has started hiding traps along the street, so being stronger won’t be enough tomorrow. You’ll play as me, and I’ll show you how to set traps of our own.' },
   ] },
-  three: { then: 2, last: 'Finish the fight', lines: [
+  three: { then: 'end', last: 'Keep reading', lines: [
     { at: 'roof', ropes: 2, on: ['wick', 'vesper'], who: 'wick', mood: 'sad', t: 'We’ve been fighting for five nights now, and there are only two ropes left holding up your grudge. I can hear it creaking when I try to sleep.' },
     { who: 'vesper', mood: 'calm', t: 'Sorrel is in trouble too, with three ropes left. We’ve also taken most of the street. If we win one more attack, the rest of it is ours and the fight is over.' },
     { at: 'street', on: ['sorrel'], sprite: 'Dumpster', who: 'sorrel', mood: 'glad', t: 'You’ll have to get past my Dumpster first. I brought it to life, it’s very strong, and it isn’t going to move for you.' },
