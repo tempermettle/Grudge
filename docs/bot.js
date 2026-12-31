@@ -1,6 +1,6 @@
 // The practice rival. It scores what it could do and takes the best one. It only looks at what a player in its seat could see.
 import { CARDS as C, MOTIVES, KINDS } from './cards.js';
-import { card, fam, fams, cost, power, kinds, company, sideOf, total, spellPower, base, forRival, hasKind, sameKind, canBlock, generic, heroPower, findType } from './engine.js';
+import { card, fam, fams, cost, power, kinds, company, sideOf, total, spellPower, base, forRival, hasKind, sameKind, canBlock, generic, heroPower, findType, DOT } from './engine.js';
 
 const top = (l, f) => l.reduce((b, x) => (b === undefined || f(x) > f(b) ? x : b), undefined);
 const EXTRA = { 'Crossing Guard': 1.5, 'Short Fuse': 0.8, 'Quicksilver': 0.8, 'Mosquito': 1, 'Corner Spider': 1.5, 'Bin Raccoon': 1.2, 'Sleepwalker': 2.5, 'Furnace Hound': 0.5, 'Fire Inspector': 1, 'Monster Under the Bed': 1.5, 'Slot Machine': 1 };
@@ -10,7 +10,7 @@ const rush = (f) => (f.n === 'Toaster' && f.tok < 1 ? 2 : f.n === 'Something Bor
 const val = (f) => base(f) + 2 * f.tok + (f.charm !== null ? C[f.charmName].power : 0) + 3.75 * (1 - 0.6 ** f.bind.length);
 
 // What the bot thinks things are worth. Found by playing sets of numbers against each other.
-export const W0 = { draw: 0.9, rune: 2.6, runeB: 0.875, rune2: 0.8, ward: 2.1, wardB: 0.3, chA: -0.2, chP: 0.5, chB: 0.625, chR: 1, brood: 0.8, sP: 0.62, sC: 0.75, sPip: 0.3, sCard: 0.312, sB: 1.12, sQ: 0.6, sTwo: 2.7, cl0: 5, clLose: 3, clBold: 5, clS: 1.172, tired: 0.15, ward0: 1.8, arr: 1, ex: 1, mRevenge: 1, mLove: 1, mMoney: 0.625, mJealousy: 1.6, mFear: 1, noise: 1.2, hx: 0.35, track: 8 };
+export const W0 = { draw: 0.9, rune: 2.6, runeB: 0.875, rune2: 0.8, ward: 2.1, wardB: 0.3, chA: -0.2, chP: 0.5, chB: 0.625, chR: 1, brood: 0.4, sP: 0.62, sC: 0.75, sCard: 0.312, sB: 1.12, sQ: 0.6, sTwo: 2.7, cl0: 5, clLose: 3, clBold: 4, clS: 1.172, tired: 0.15, ward0: 1.8, arr: 1, ex: 1, mRevenge: 0.85, mLove: 1.38, mMoney: 1.4, mJealousy: 1.2, mFear: 1.25, noise: 1.2, hx: 0.35 };
 // How well the rival plays. The rules never change: an easier rival attacks less, brings fewer familiars, adds fewer cards and picks its second-best move more often.
 //   shake  how often it picks something other than its best move    atk, crew  attacks a round, and familiars in each
 //   wait   the first round it attacks in    off  it never attacks in every third round    cards  hexes and wards in one clash    miss  how often it lets a clash go    favs  favours it adds to a new familiar
@@ -20,9 +20,10 @@ export function botMove(g, rnd = Math.random, q = W0, lv = LEVELS.Hard) {
   const nm = (id) => S.name[id], have = (k) => me.circ.filter((c) => c.k === k).length;
   const keep = (id) => { const c = C[nm(id)]; if (c.t === 'rune') return have(c.kind) === 0 ? 2.5 : have(c.kind) === 1 ? 2 : 0.5; return c.t === 'hex' ? 1 + c.power * 0.35 : 2.2; };
   const cheap = (l) => l.slice().sort((a, b) => keep(a) - keep(b));
-  const payWith = (l, n) => { const c = cheap(l); return n > c.length ? null : { pip: 0, pay: c.slice(0, n) }; };
+  const payWith = (l, n) => { const c = cheap(l); return n > c.length ? null : { pay: c.slice(0, n) }; };
 
   if (d.k === 'pick') return { v: pick() };
+  if (d.k === 'redraw') return { yes: !d.runes() };
   if (d.k === 'block') return { f: block() };
   if (d.k === 'act') return act();
   return ritual();
@@ -40,7 +41,7 @@ export function botMove(g, rnd = Math.random, q = W0, lv = LEVELS.Hard) {
         if (d.why === 'Imaginary Friend') return base(f);
         if (d.why === 'Fear') return (mine(id) ? me.rit > 0 : f.up) ? v : v * 0.3;
         if (d.why === 'Lead into Gold') return (mine(id) ? -f.tok : f.tok) * 100 + v;
-        if (/binding from a rival/.test(d.text)) return base(f) + (f.bind.length === 1 ? 10 : 0);
+        if (/favour from a rival/.test(d.text)) return base(f) + (f.bind.length === 1 ? 10 : 0);
         if (d.why === 'Something Borrowed') return f.bind.length > 1 ? 1 : -1;
         return v;
       };
@@ -99,7 +100,7 @@ export function botMove(g, rnd = Math.random, q = W0, lv = LEVELS.Hard) {
       if (n === 'Road Closed') v = need;
       if (n === 'Tripwire') v += mx(me.wards.map((w, h) => (w === null || h === a.h ? 0 : spellPower(S, p, nm(w), 0, h))));
       if (n === 'Clothesline') v += Math.max(0, ...theirs.map((f) => power(S, f, theirs, false).n));
-      if (me.hero === 'Aunt Dot') v -= Math.min(2, Math.floor(me.gr.length / 4)) - Math.min(2, Math.floor((me.gr.length - pay.pay.length) / 4));      // spending the Grudge costs Dot Power
+      if (me.hero === 'Aunt Dot') v -= Math.min(2, Math.floor(me.gr.length / DOT.per)) - Math.min(2, Math.floor((me.gr.length - pay.pay.length) / DOT.per));      // spending the Grudge costs Dot Power
       if (v > 0) o.push({ v, c: k * q.hx + (a.do === 'hex' ? keep(id) : 1), a: { ...a, ...pay } });
     };
     if (!cl.shut[p]) for (const id of me.hand) if (card(S, id).t === 'hex') add(id, { do: 'hex', c: id });
@@ -115,7 +116,7 @@ export function botMove(g, rnd = Math.random, q = W0, lv = LEVELS.Hard) {
   function worth1(s) {
     const mine = fams(S, p), rf = fams(S, 1 - p), P = (f) => base(f), mx = (l) => Math.max(0, ...l);
     return { Revenge: () => 2.2 + 0.6 * mx([...mine, ...rf].map((f) => f.bind.length)), Love: () => 2.4,
-      Money: () => 0.85 * Math.min(4, me.gr.length), Jealousy: () => mx([me.gr.length && mine.length ? 2.8 : 0, ...rf.filter((f) => f.bind.length === 1).map((f) => 0.4 * P(f)), rf.some((f) => f.bind.length) ? 1.2 : 0]),
+      Money: () => 1.7 + 0.35 * Math.min(2, me.gr.length), Jealousy: () => mx([me.gr.length && mine.length ? 2.8 : 0, ...rf.filter((f) => f.bind.length === 1).map((f) => 0.4 * P(f)), rf.some((f) => f.bind.length) ? 1.2 : 0]),
       Fear: () => mx([...mine.filter((f) => !f.up && me.rit > 1).map((f) => 0.4 * P(f)), ...rf.filter((f) => f.up).map((f) => 0.4 * P(f))]) }[s]();
   }
 
@@ -136,25 +137,26 @@ export function botMove(g, rnd = Math.random, q = W0, lv = LEVELS.Hard) {
       if (!c.up) return; const two = have(c.k) > 1;
       for (const f of me.fdeck) {
         const x = C[nm(f)]; if (x.kind !== c.k) continue;
-        const k = cost(S, p, nm(f)), pip = 0; if (k > me.hand.length) continue; const pay = { pip, pay: cheap(me.hand).slice(0, k) };      // cards first, because they come back as hexes
+        const k = cost(S, p, nm(f)); if (k > me.hand.length) continue; const pay = { pay: cheap(me.hand).slice(0, k) };      // cards first, because they come back as hexes
         const rest = cheap(me.hand.filter((h) => !pay.pay.includes(h)));
-        for (let nb = 0; nb <= Math.min(lv.favs, rest.length + me.pips - pip); nb++) {
-          const bpip = Math.min(nb, me.pips - pip), bonus = (two ? q.sTwo : 0) + 0.45 * x.power + q.arr * (ARRIVE[nm(f)] || 0) + (['The Dog Walker', 'Getaway Car', 'Night Nurse'].includes(nm(f)) ? 0.35 * best : nm(f) === 'The Bus Driver' ? 0.35 * tired.reduce((a, y) => a + base(y), 0) : 0) + 0.35 * mx(tired.filter((y) => y.n === 'Tailgater' || y.charmName === 'Carpool').map(base)) + (nm(f) === 'Imaginary Friend' ? 0.15 * (Math.max(1, ...fams(S, p).map(base)) - 1) : 0) + (me.hu ? 0 : me.hero === 'Gil' && !x.school ? 0.6 : me.hero === 'Vesper' && nb ? 0.8 : me.hero === 'Wick' && two ? 0.8 : 0);
-          o.push([q.sP * x.power - q.sC * (k - pip) - q.sPip * (pip + bpip) - q.sCard * (nb - bpip) + q.sB * x.power * (1 - q.sQ ** nb) + bonus + 0.8, { do: 'use', i, f, ...pay, bpip, bind: rest.slice(0, nb - bpip) }]);
+        for (let nb = 0; nb <= Math.min(lv.favs, rest.length); nb++) {
+          const bonus = (two ? q.sTwo : 0) + 0.45 * x.power + q.arr * (ARRIVE[nm(f)] || 0) + (['The Dog Walker', 'Getaway Car', 'Night Nurse'].includes(nm(f)) ? 0.35 * best : nm(f) === 'The Bus Driver' ? 0.35 * tired.reduce((a, y) => a + base(y), 0) : 0) + 0.35 * mx(tired.filter((y) => y.n === 'Tailgater' || y.charmName === 'Carpool').map(base)) + (nm(f) === 'Imaginary Friend' ? 0.15 * (Math.max(1, ...fams(S, p).map(base)) - 1) : 0) + (me.hu ? 0 : me.hero === 'Gil' && !x.school ? 0.6 : me.hero === 'Vesper' && nb ? 0.8 : me.hero === 'Wick' && two ? 0.8 : 0);
+          o.push([q.sP * x.power - q.sC * k - q.sCard * nb + q.sB * x.power * (1 - q.sQ ** nb) + bonus + 0.8, { do: 'use', i, f, ...pay, bind: rest.slice(0, nb) }]);
         }
       }
     });
     const up = fams(S, p).filter((f) => f.up).sort((a, b) => val(b) - val(a)).slice(0, 5), sins = Object.keys(MOTIVES).filter((s) => S.sins[s].up);
+    const twice = (s) => 1 + 0.8 * (S.sins[s].n - 1);
     const been = S.log.filter((l) => l.day === S.day && l.p === p && l.t.startsWith('{P} attacked for')).length;
     if (up.length && sins.length && S.day >= lv.wait && (!lv.off || S.day % lv.off) && been < lv.atk) {
       const dv = fams(S, 1 - p).filter(canBlock), dn = dv.reduce((a, f) => a + power(S, f, dv, true).n, 0), wards = rv.wards.filter((w) => w !== null).length;
       const hex = me.hand.filter((c) => card(S, c).t === 'hex' && cost(S, p, nm(c)) <= me.gr.length).map((c) => card(S, c).power).sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0);
-      const theirs = Math.min(5, 0.35 * rv.hand.length) + Math.min(3, 0.3 * rv.gr.length), sin = top(sins, (s) => worth(s) + 0.9 * S.sins[s].pips + rnd() * q.noise);
-      const lead = p === 0 ? S.track : -S.track, pips = 0.9 * S.sins[sin].pips;
+      const theirs = Math.min(5, 0.35 * rv.hand.length) + Math.min(3, 0.3 * rv.gr.length), sin = top(sins, (s) => worth(s) * twice(s) + rnd() * q.noise);
+      const prize = worth(sin) * twice(sin);
       for (let m = 1; m < 1 << up.length; m++) {
         const t = up.filter((_, i) => (m >> i) & 1); if (t.length > lv.crew) continue;
         const tot = t.reduce((a, f) => a + power(S, f, t, false).n + rush(f), 0) + heroPower(S, p, t, dv) - heroPower(S, 1 - p, dv, t), chance = 1 / (1 + Math.exp(-(tot + hex - dn - q.ward0 * Math.sqrt(wards) - theirs + q.clBold) / q.clS));
-        const win = q.cl0 + worth(sin) + pips + (lead >= 2 ? q.track : 0) + (rv.prize.length ? 0 : 8), lose = q.clLose + pips + (me.prize.length ? 0 : 9);
+        const win = q.cl0 + prize + (rv.prize.length ? 0 : 8), lose = q.clLose + (me.prize.length ? 0 : 9);
         const spent = t.slice(1).filter((f) => !company(f)).reduce((a, f) => a + q.tired * base(f), 0), ex = t.length > 1 ? q.ex * t.reduce((a, f) => a + (EXTRA[f.n] || 0), 0) : 0;
         o.push([chance * win - (1 - chance) * lose - spent + ex + (t.length > 1 && me.hero === 'Marlo' && !me.hu ? q.draw : 0) + (t.some((f) => f.n === 'Hitchhiker') ? 0.4 * mx(fams(S, p).filter((f) => !f.up).map(base)) : 0), { do: 'clash', f: t.map((f) => f.id), sin }]);
       }

@@ -52,7 +52,7 @@ function zones(S, me) {
     for (const c of q.circ) z.set(c.id, `o:${p}:${c.k}`);
     q.wards.forEach((id, i) => { if (id !== null) z.set(id, `w:${p}:${i}`); });
   });
-  for (const f of S.f) { z.set(f.id, 'u:' + f.id); if (f.charm !== null) z.set(f.charm, `u:${f.id}:worn`); }
+  for (const f of S.f) { z.set(f.id, 'u:' + f.id); if (f.charm !== null) z.set(f.charm, `u:${f.id}:worn`); for (const id of f.bind) z.set(id, `u:${f.id}:under`); }
   return z;
 }
 const spotOf = (key) => (key.startsWith('u:') ? key.split(':').slice(0, 2).join(':') : key);
@@ -69,7 +69,7 @@ export function before(app) {
 // ---------- showing it
 export function after(app, was, o) {                         // o = { S, me, d, view, key }
   const els = new Map(); for (const e of app.querySelectorAll('[data-m]')) if (e.offsetWidth) els.set(e.dataset.m, e);      // some piles have no place on a phone
-  const S = o.S, had = last && S && last.S === S ? last : null, now = S ? { S, z: zones(S, o.me), n: S.n, day: S.day, clash: S.clash, plays: S.clash ? S.clash.cards.map((l) => l.length) : [0, 0], result: S.result, in: S.clash ? [...S.clash.atk, ...S.clash.def] : [], track: S.track, hash: o.d ? o.d.k + o.d.who : '', win: S.win, fams: new Set(S.f.map((f) => f.id)) } : null;
+  const S = o.S, had = last && S && last.S === S ? last : null, now = S ? { S, z: zones(S, o.me), n: S.n, day: S.day, clash: S.clash, plays: S.clash ? S.clash.cards.map((l) => l.length) : [0, 0], result: S.result, in: S.clash ? [...S.clash.atk, ...S.clash.def] : [], hash: o.d ? o.d.k + o.d.who : '', win: S.win, fams: new Set(S.f.map((f) => f.id)) } : null;
   last = now; const t = performance.now();
   if (!S) { landing.clear(); bumps(els, was, 0); picked(app, was); return; }
   if (!had) { landing.clear(); return; }
@@ -89,7 +89,7 @@ export function after(app, was, o) {                         // o = { S, me, d, 
       const fromHand = a === 'c:' + id || a === `z:${p}:hand`;
       let kind = null, to = b;
       if (plays && !hidden && ((fromHand && (!b || b.endsWith(':disc')) && kit.type(S.name[id]) === 'hex') || a.startsWith('w:')) && !used.has('x' + p)) { kind = 'play'; to = `x:${p}:${now.plays[p] - 1}`; used.add('x' + p); }
-      else if (b?.startsWith('u:' + id) && !had.fams.has(id)) kind = 'play';
+      else if (b === 'u:' + id && !had.fams.has(id)) kind = 'play';
       else if (fromHand && (b?.startsWith('o:') || b?.endsWith(':worn'))) kind = 'play';
       else if (fromHand && b?.startsWith('w:')) kind = 'ward';
       if (!to || (a.endsWith(':deck') && to.endsWith(':deck'))) continue; if (o.quiet && hidden && p !== o.me && !kind) continue;
@@ -103,15 +103,15 @@ export function after(app, was, o) {                         // o = { S, me, d, 
       land(spotOf(f.to), end + ms); const e = els.get(spotOf(f.to)); pop(e, 1.14, end + ms); flash(r1, end + ms - 60); end += ms;
     }
     // 2. everything it cost and caused
-    const toll = flights.filter((f) => !f.kind && newDay && (f.a.startsWith('u:') || f.a.startsWith('z:') && f.to.endsWith(':fdeck'))), rest = flights.filter((f) => !f.kind && !toll.includes(f));
+    const toll = flights.filter((f) => !f.kind && newDay && ((f.a.startsWith('u:') && !f.a.endsWith(':under')) || f.a.startsWith('z:') && f.to.endsWith(':fdeck'))), rest = flights.filter((f) => !f.kind && !toll.includes(f));
     // The round ends: a favour comes off each familiar in turn, and whoever has none to give walks off.
     if (newDay) {
       for (const f of S.f) { const e = els.get('u:' + f.id), a = was.m.get('u:' + f.id); if (!e || !a || f.bind.length >= Number(a.b || 0)) continue; float(at(e), '−1 favour', 'cold', end); pop(e, 0.94, end); sound('drop', end); end += 420; }
       for (const f of toll) { const r0 = from(spotOf(f.a)), r1 = place(spotOf(f.to)); if (!r0 || !r1) continue; if (f.a.startsWith('u:')) { float({ ...r0, y: r0.y - 26 }, 'No favours, so it leaves', 'cold', end); sound('leave', end + 350); fly(f, r0, r1, end, 1300); end += 1150; } else { fly(f, r0, r1, end, 480); end += 60; } }
       end += 350;
     }
-    const pays = rest.filter((f) => /:(gr|deck)$/.test(f.to) && !over), others = rest.filter((f) => !pays.includes(f)), t0 = end, gap = o.quiet && pays[0]?.p === o.me ? 260 : 130;
-    pays.slice(0, 8).forEach((f, i) => { const r0 = from(spotOf(f.a)), r1 = place(spotOf(f.to)); if (r0 && r1) { fly(f, r0, r1, t0 + i * gap, 420); pop(els.get(f.to), 1.1, t0 + i * gap + 400); sound('drop', t0 + i * gap + 380); } });
+    const pays = rest.filter((f) => /:(gr|deck|under)$/.test(f.to) && !over), others = rest.filter((f) => !pays.includes(f)), t0 = end, gap = o.quiet && pays[0]?.p === o.me ? 260 : 130;
+    pays.slice(0, 8).forEach((f, i) => { const r0 = from(spotOf(f.a)), r1 = place(spotOf(f.to)); if (r0 && r1) { fly(f, r0, r1, t0 + i * gap, 420); pop(els.get(spotOf(f.to)), 1.1, t0 + i * gap + 400); sound('drop', t0 + i * gap + 380); } });
     if (pays.some((f) => f.p === o.me) && flights.some((f) => f.kind)) end += Math.min(8, pays.length) * gap + 300;
     others.slice(0, 14).forEach((f, i) => { const r0 = from(spotOf(f.a)), r1 = place(spotOf(f.to)); if (!r0 || !r1) return; const d = end + i * 90; fly(f, r0, r1, d, 460); if (f.to.startsWith('c:') || f.to.startsWith('w:')) land(f.to, d + 440); else pop(els.get(spotOf(f.to)), 1.06, d + 440); });
     // a new rune: its light runs to the familiar deck, because that's what it opens
@@ -129,8 +129,6 @@ export function after(app, was, o) {                         // o = { S, me, d, 
       if (b && had.fams.has(f.id) && !newDay) { float(r, `${b > 0 ? '+' : '−'}${Math.abs(b)} favour${Math.abs(b) > 1 ? 's' : ''}`, b > 0 ? 'good' : 'cold', d); if (b > 0) sound('favour', d); d += 260; }
       if (a.up !== undefined && (a.up === '1') !== f.up) run(e.querySelector('.ic'), [{ rotate: f.up ? '90deg' : '-90deg' }, { rotate: '0deg' }], 420, { delay: end, easing: 'cubic-bezier(.4,1.5,.5,1)' });
     }
-    // 4. the tracker
-    if (now.track !== had.track) { const e = els.get('track'), a = was.m.get('track')?.r; if (e && a) { const r = at(e); run(e, [{ translate: `${a.x - r.x}px ${a.y - r.y}px`, scale: 1 }, { translate: `${(a.x - r.x) / 2}px ${(a.y - r.y) / 2}px`, scale: 1.5 }, { translate: '0 0', scale: 1 }], 800, { delay: Math.max(0, end - 500) }); flash(r, end + 250); } }
     // 5. whose go it is
     if (o.d && o.d.who === o.me && o.d.k === 'ritual' && had.hash !== now.hash && !o.quiet) banner('Your turn', 'me', end);
     if (S.clash && !had.clash) { const e = els.get('strip'); run(e, [{ opacity: 0, scale: '.7 .4' }, { opacity: 1, scale: '1.03 1.08', offset: 0.6 }, { opacity: 1, scale: '1 1' }], 420); hold(700 * k()); }
@@ -138,7 +136,7 @@ export function after(app, was, o) {                         // o = { S, me, d, 
   }
   // slide whatever stayed on the table but sits somewhere new
   for (const [key, e] of els) {
-    const a = was.m.get(key); if (!a || key === 'track' || key === 'strip' || key.startsWith('z:')) continue;
+    const a = was.m.get(key); if (!a || key === 'strip' || key.startsWith('z:')) continue;
     const r = at(e), dx = a.r.x - r.x, dy = a.r.y - r.y; if (Math.hypot(dx, dy) < 4 || Math.hypot(dx, dy) > 1600) continue;
     const far = key.startsWith('u:') && Math.hypot(dx, dy) > 60;
     run(e, far ? [{ translate: `${dx}px ${dy}px`, scale: 1, zIndex: 4 }, { translate: `${dx * 0.45}px ${dy * 0.45 - 18}px`, scale: 1.16, zIndex: 4 }, { translate: '0 0', scale: 1, zIndex: 4 }] : [{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], far ? 520 : 260);
@@ -211,7 +209,7 @@ function clashEnd(had, S, o, els, was) {
   }
   const s = was.m.get('strip')?.r; if (s) flash({ x: s.x + s.w / 2 - 40, y: s.y, w: 80, h: s.h }, 380);
   const mine = r.by === o.me ? r.A : r.D, theirs = r.by === o.me ? r.D : r.A, m = centre(), text = won === null ? 'A tie' : won === o.me ? 'You win the clash' : `${kit.esc(S.p[1 - o.me].name)} wins the clash`;
-  const you = (p) => (p === o.me ? 'You' : kit.esc(S.p[p].name)), sub = won === null ? 'Nobody loses a life.' : `${you(1 - won)} ${won === o.me ? 'loses' : 'lose'} a life.${r.won ? ` The marker moves toward ${won === o.me ? 'your end' : 'their end'}.` : ''}`;
+  const you = (p) => (p === o.me ? 'You' : kit.esc(S.p[p].name)), sub = won === null ? 'Nobody loses a life.' : `${you(1 - won)} ${won === o.me ? 'loses' : 'lose'} a life.`;
   const e = put(`<span class="me">${mine}</span><div><b>${text}</b><small>${sub}</small></div><span class="rv">${theirs}</span>`, `outcome ${won === null ? '' : won === o.me ? 'me' : 'rv'}`); e.style.left = m.x + 'px'; e.style.top = m.y + 'px';
   run(e, [{ opacity: 0, translate: '-50% -50%', scale: 1.6 }, { opacity: 1, translate: '-50% -50%', scale: 1, offset: 0.14 }, { opacity: 1, translate: '-50% -50%', scale: 1, offset: 0.86 }, { opacity: 0, translate: '-50% -60%', scale: 0.96 }], 2500, { delay: 380, fill: 'both' });
   setTimeout(() => e.remove(), motion.off ? 2200 : 2900 * k()); hold(motion.off ? 2200 : 2900 * k()); if (motion.off) motion.wait(2200);

@@ -24,7 +24,7 @@ test('the coin is fair', async () => { const { coinOf } = await import('../docs/
 test('undo between two people: asked, answered, reloaded, asked at the same moment, and the decks still check out', async () => {
   let yes = 0, no = 0, both = 0;
   for (let s = 0; s < 8; s++) {
-    const pipes = pair(), rnd = () => Math.random(), look = (m) => JSON.stringify([m.g.S.track, m.g.S.day, m.g.S.f, m.g.S.sins, m.g.S.clash, m.g.S.log, m.g.d?.who, m.g.d?.k, m.g.history.length]);
+    const pipes = pair(), rnd = () => Math.random(), look = (m) => JSON.stringify([m.g.S.day, m.g.S.f, m.g.S.sins, m.g.S.clash, m.g.S.log, m.g.d?.who, m.g.d?.k, m.g.history.length]);
     let m = [0, 1].map((i) => new Match({ seat: i, name: 'n' + i, deck: STARTERS[i].deck, call: 'heads', pipe: pipes[i] })), snap = {};
     for (let i = 0; i < 30000 && m.some((x) => x.checked === null); i++) {
       if (rnd() < 0.7) await tick();                          // sometimes neither has heard the other yet

@@ -1,6 +1,6 @@
 // The page: draws whatever the match says and turns taps into moves.
 import { CARDS as C, FLAVOUR, SCHOOLS, MOTIVES, POS, HEROES, SYM, FIT } from './cards.js';
-import { card, fam, fams, canBlock, cost, power, sideOf, total, spellPower, deckProblems, forRival, heroPower, findType, RUNES_MIN, limitOf, extras, TRACK, PRIZES, RITUALS } from './engine.js';
+import { card, fam, fams, canBlock, cost, power, sideOf, total, spellPower, deckProblems, forRival, heroPower, findType, RUNES_MIN, limitOf, extras, PRIZES, RITUALS } from './engine.js';
 import { STARTERS, starter, mixed, upToDate } from './decks.js';
 import { Match, VERSION } from './match.js';
 import { pair, practice, findTable, newCode, cleanCode } from './pipes.js';
@@ -64,28 +64,28 @@ function face(n) {                               // the whole card, big
   const frame = `${c.t}-${(school || 'generic').toLowerCase()}`, L = (c.text || '').length, size = L > 150 ? 's' : L > 92 ? 'm' : '';
   return `<div class="face is-${c.t} ${size}"><div class="fi" style="background-image:url(look/frame/${frame}.webp),url(look/art/${slug(n)}.webp)"><h3 style="${FIT[n] ? `--fit:${FIT[n]}` : ''}"><span>${esc(n)}</span></h3>${titled ? '' : `${costBox(n)}<div class="cc" style="--bw:${BOXW(c.cost)}">${price(n)}</div>`}
     <div class="bx"><p class="ty">[${kind}]</p><p class="tx">${textOf(n)}</p></div>
-    ${FLAVOUR[n] ? `<p class="fv">${esc(FLAVOUR[n])}</p>` : ''}${c.power !== undefined ? `<p class="pw"><b>${powText(c)}</b></p>` : ''}${c.draw ? `<p class="pw dr"><b>${c.draw}</b></p>` : ''}${titled ? '' : `<p class="lim">${most(c.limit)} max</p>`}</div></div>`;
+    ${FLAVOUR[n] ? `<p class="fv">${esc(FLAVOUR[n])}</p>` : ''}${c.power !== undefined ? `<p class="pw"><b>${powText(c)}</b></p>` : ''}${titled ? '' : `<p class="lim">${most(c.limit)} max</p>`}</div></div>`;
 }
 const row = (n, act, o = {}) => btn(`${ic(n)}<span><b>${esc(n)}</b><small>${o.sub ?? textOf(n)}</small></span>${o.end ?? ''}`, act, { ...o, cls: 'row ' + (o.cls || ''), card: n });
 
 // ---------- names in the log
 function tell(l) {
   const m = st.match, you = l.p === m.seat, nm = l.p === null ? '' : m.g.S.p[l.p].name, other = m.g.S.p[1 - (l.p ?? 0)].name;
-  const w = { '{P}': you ? 'You' : nm, '{P’s}': you ? 'Your' : nm + '’s', '{their}': you ? 'your' : 'their', '{theirs}': you ? other + '’s' : 'your', '{go}': you ? 'go' : 'goes', '{they}': you ? 'you' : 'they', '{have}': 'have' };
+  const w = { '{P}': you ? 'You' : nm, '{P’s}': you ? 'Your' : nm + '’s', '{their}': you ? 'your' : 'their', '{theirs}': you ? other + '’s' : 'your', '{go}': you ? 'go' : 'goes', '{they}': you ? 'you' : 'they', '{have}': you ? 'have' : 'has', '{get}': you ? 'get' : 'gets' };
   return l.t.replace(/\{.+?\}/g, (k) => w[k] ?? k).replace(/(: )Your/, '$1your').replace(/(: )You\b/, '$1you');
 }
 
 // ---------- the table
 const phase = () => {
   const m = st.match, g = m.g, d = g?.d; if (!d) return 'none';
-  if (st.setup || d.who !== m.seat || m.talking || m.asking || m.asked || alarm()) return 'wait'; if (d.k !== 'ritual' && d.k !== 'act') return d.k; return st.u.mode || d.k;
+  if (st.setup || d.who !== m.seat || m.talking || m.asking || m.asked || alarm() || d.type === 'top') return 'wait'; if (d.k !== 'ritual' && d.k !== 'act') return d.k; return st.u.mode || d.k;
 };
 // When the rival attacks, everything stops until you've seen it.
 const attacks = (S) => S.log.filter((l) => / attacked for /.test(l.t)).length;
 const alarm = () => { const m = st.match, S = m.g.S, d = m.g.d; return st.kind !== 'lesson' && !!S.clash && S.clash.by !== m.seat && d?.who === m.seat && st.warned !== attacks(S); };
 function alarmBox() {
   if (!alarm()) return ''; const m = st.match, S = m.g.S, c = S.clash, rv = esc(S.p[1 - m.seat].name);
-  return `<div class="alarm" role="alertdialog" aria-label="You’re being attacked"><b>${rv} is attacking you</b><p>${esc(and(c.atk.map((i) => fam(S, i).n)))}, ${total(S, 1 - m.seat)} Power. The prize is ${c.sin}.</p><p>If you lose this clash, you lose a life and the marker moves toward ${rv}.</p>${btn(m.g.d.k === 'block' ? 'Choose who blocks' : 'Defend', 'heed', { cls: 'main big' })}</div>`;
+  return `<div class="alarm" role="alertdialog" aria-label="You’re being attacked"><b>${rv} is attacking you</b><p>${esc(and(c.atk.map((i) => fam(S, i).n)))}, ${total(S, 1 - m.seat)} Power. The prize is ${c.sin}.</p><p>If you lose this clash, you lose a life and ${rv} gets the prize.</p>${btn(m.g.d.k === 'block' ? 'Choose who blocks' : 'Defend', 'heed', { cls: 'main big' })}</div>`;
 }
 const need = () => { const S = st.match.g.S, p = st.match.seat, u = st.u; return cost(S, p, u.mode === 'use' ? S.name[u.f] : u.mode === 'flip' ? S.name[S.p[p].wards[u.h]] : S.name[u.c]); };
 const paid = () => st.u.pay?.length || 0;
@@ -106,12 +106,12 @@ const chosen = (f) => { const u = st.u, h = phase(); return h === 'pick' ? u.v?.
 
 // What the numbers on a familiar mean, when you point at them.
 const powSay = (f, n) => { const S = st.match.g.S, cl = S.clash, side = cl && sideOf(S, f.own).includes(f) ? sideOf(S, f.own) : [f], p = power(S, f, side, !!cl && cl.by !== f.own); return `${n} Power. This is how strong it is in a clash.${p.why.length ? ` Its card says ${p.base}${p.why.map(([v, w]) => `, ${v > 0 ? '+' : '−'}${Math.abs(v)} ${w}`).join('')}.` : ''}`; };
-const favSay = (f) => (f.bind.length ? `${plural(f.bind.length, 'favour')}. It loses one at the end of each round, so it stays for ${plural(f.bind.length, 'more round')}.` : 'It has no favours, so it leaves at the end of this round.');
+const favSay = (f) => (f.bind.length ? `${plural(f.bind.length, 'favour')}, face down under it. One comes off at the end of each round and goes to ${f.own === st.match.seat ? 'your' : 'your rival’s'} reserve, so it stays for ${plural(f.bind.length, 'more round')}.` : 'It has no favours, so it leaves at the end of this round.');
 function unit(f) {
   const S = st.match.g.S, cl = S.clash, inn = cl && [...cl.atk, ...cl.def].includes(f.id), side = inn ? sideOf(S, f.own) : phase() === 'clash' && st.u.fs?.includes(f.id) ? st.u.fs.map((i) => fam(S, i)) : phase() === 'block' && st.u.fs?.includes(f.id) ? st.u.fs.map((i) => fam(S, i)) : [f];
   const n = power(S, f, side, inn ? cl.by !== f.own : phase() === 'block' ? true : side.length > 1 || (phase() === 'clash' && side[0] === f && st.u.fs?.includes(f.id)) ? false : null).n, l = lit(f), on = chosen(f);
   return `<button class="unit tc ${f.up ? '' : 'rest'} ${inn ? 'in' : ''} ${l ? 'lit' : ''} ${on ? 'on' : ''} ${cl && !inn ? 'out' : ''}" style="${skin(f.n)}" data-a="fam:${f.id}" data-k="fam${f.id}" data-m="u:${f.id}" data-up="${+f.up}" data-tok="${f.tok}" data-b="${f.bind.length}" data-card="${esc(f.n)}" data-fam="${f.id}" ${l ? `aria-pressed="${!!on}"` : ''} aria-label="${esc(f.n)}, Power ${n}, ${f.up ? 'standing' : 'resting'}, ${plural(f.bind.length, 'favour')}${f.tok ? (f.tok > 0 ? ', boosted' : ', weakened') : ''}${f.charm !== null ? ', wearing ' + f.charmName : ''}">
-    <b>${orb(C[f.n].school)}<span>${esc(f.n)}</span></b><span class="art">${ic(f.n)}${price(f.n)}${f.up ? f.bind.length ? '' : '<em class="band">Leaves this round</em>' : `<em class="band">Resting${canBlock(f) ? ', can block' : ''}</em>`}</span><span class="tag">${C[f.n].kind}<strong class="pow" data-say="${esc(powSay(f, n))}">${n}</strong></span>${f.bind.length ? `<span class="pip bd" data-say="${esc(favSay(f))}">${f.bind.length}</span>` : ''}
+    <b>${orb(C[f.n].school)}<span>${esc(f.n)}</span></b><span class="art">${ic(f.n)}${price(f.n)}${f.up ? f.bind.length ? '' : '<em class="band">Leaves this round</em>' : `<em class="band">Resting${canBlock(f) ? ', can block' : ''}</em>`}</span><span class="tag">${C[f.n].kind}<strong class="pow" data-say="${esc(powSay(f, n))}">${n}</strong></span>${f.bind.length ? `<span class="bk" data-say="${esc(favSay(f))}">${f.bind.length}</span>` : ''}
     <span class="tags">${f.tok ? `<em class="${f.tok > 0 ? 'spark' : 'damp'}">${sy(f.tok > 0 ? 'boosted' : 'weakened')}<span>${f.tok > 0 ? 'Boosted' : 'Weakened'}</span></em>` : ''}${f.charm !== null ? `<em class="charm">${esc(f.charmName)}</em>` : ''}</span></button>`;
 }
 // Zones have no fixed spots and no limit: cards sit side by side, then close up as the zone fills.
@@ -138,11 +138,10 @@ function circleRow(p) {
 const heroChip = (q) => { const c = C[q.hero], once = c.text.startsWith('*Once a round'); return `<button class="hero1 ${once && q.hu ? 'spent' : ''}" data-a="hero:${esc(q.hero)}" data-k="hero${esc(q.hero)}" data-card="${esc(q.hero)}" aria-label="${esc(q.hero)}, ${c.school || 'no school'}. ${esc(c.text.replace(/\*/g, ''))}">${mug(q.hero)}<span><b>${esc(q.hero)}</b><small>${once && q.hu ? 'Used this round' : c.school || 'No school'}</small></span></button>`; };
 const twins = () => { const [a, b] = st.match.g.S.p; return a.hero === b.hero; };      // both players picked the same hero
 const heart = (p) => { const S = st.match.g.S, q = S.p[p], mine = p === st.match.seat; return `<div class="prizes" data-say="${mine ? 'Your' : esc(q.name) + '’s'} lives: ${q.prize.length} left. ${mine ? 'You lose' : 'They lose'} one each time ${mine ? 'you lose' : 'they lose'} a clash." tabindex="0" data-m="z:${p}:prize" data-n="${q.prize.length}" role="img" aria-label="${plural(q.prize.length, 'life', 'lives')} left">${Array.from({ length: PRIZES }, (_, i) => `<i class="${i < q.prize.length ? 'has' : ''}"></i>`).join('')}</div><p class="pl">${plural(q.prize.length, 'life', 'lives')} left</p>`; };
-// One column for the state of play. From the track out to each player: who goes first, actions, favours, lives.
+// One column for the state of play. From the middle out to each player: who goes first, actions, lives.
 function who(p) {
   const S = st.match.g.S, q = S.p[p], mine = p === st.match.seat, name = mine ? 'You' : esc(q.name) + (twins() ? ' (rival)' : '');
   const l = [`<h2>${name}</h2>`, `<div class="lives">${heart(p)}</div>`,
-    `<span class="fav" data-say="${mine ? 'You have' : esc(q.name) + ' has'} ${plural(q.pips, 'favour')} to use. A favour put on a familiar keeps it on the table for one more round." tabindex="0"><i class="num" data-m="z:${p}:pips" data-n="${q.pips}" data-loud>${pips(q.pips)}</i><small>${q.pips === 1 ? 'favour' : 'favours'}</small></span>`,
     ritTokens(p), `<span class="first ${S.first === p ? '' : 'off'}" ${S.first === p ? `data-say="${mine ? 'You go' : esc(q.name) + ' goes'} first this round. It changes every round." tabindex="0"` : 'aria-hidden="true"'}>First</span>`];
   return `<div class="who ${mine ? 'me' : 'rv'}">${(mine ? l.reverse() : l).join('')}</div>`;
 }
@@ -160,18 +159,17 @@ function kept(p) {
   const q = st.match.g.S.p[p], mine = p === st.match.seat;
   return `<div class="kept ${mine ? 'me' : 'rv'}">${mine ? pile(p, 'fdeck', '<span class="wide">Familiar deck</span><span class="phone">Familiars</span>', q.fdeck.length, plural(q.fdeck.length, 'card')) : `<div class="pile fam" data-say="Familiars left in ${esc(q.name)}’s familiar deck." data-m="z:${p}:fdeck" data-n="${q.fdeck.length}"><b>Familiar deck</b><small>${plural(q.fdeck.length, 'card')}</small></div>`}${mine ? pile(p, 'disc', 'Discard', q.disc.length, plural(q.disc.length, 'card')) : pile(p, 'disc', 'Discard', q.disc.length, plural(q.disc.length, 'card')).replace('data-k="pldisc"', 'data-k="rdi"')}</div>`;
 }
-function track() {
-  const m = st.match, t = m.seat ? -m.g.S.track : m.g.S.track;
-  return `<div class="track" data-say="Win an attack and the marker moves toward your end. Get it all the way there and you win the game." tabindex="0" role="img" aria-label="The track marker is ${t === 0 ? 'in the middle' : `${Math.abs(t)} toward ${t > 0 ? 'you' : 'your rival'}`}. ${TRACK} wins.">${[3, 2, 1, 0, -1, -2, -3].map((i) => `<i class="${i > 0 ? 'rv' : i < 0 ? 'me' : ''} ${-t === i ? 'now" data-m="track' : ''} ${Math.abs(i) === 3 ? 'end' : ''}">${Math.abs(i) === 3 && -t !== i ? (i > 0 ? 'They win' : 'You win') : ''}</i>`).join('')}</div>`;
-}
+const goal = () => '<p class="goal">Run your rival out of lives to win</p>';
 function sins() {
   const S = st.match.g.S, h = phase();
+  const piles = `<div class="mdk"><span data-say="The motive deck. Each of you brought one of every motive. When a round ends, new ones come out until all five are here again." tabindex="0"><b>${S.mdeck.length}</b> in the deck</span><span data-say="${S.mdisc.length ? `Used: ${esc(usedSins(S))}. ` : ''}These get shuffled back in when the motive deck runs out." tabindex="0"><b>${S.mdisc.length}</b> used</span></div>`;
   return `<div class="sins">${Object.keys(MOTIVES).map((s) => {
     const x = S.sins[s], can = x.up && (h === 'clash' || (h === 'ritual' && fams(S, st.match.seat).some((f) => f.up))), hot = S.clash?.sin === s;
-    return `<button class="sin ${x.up ? '' : 'down'} ${can ? 'lit' : ''} ${(h === 'clash' && st.u.sin === s) || hot ? 'on' : ''}" data-m="s:${s}" data-n="${x.pips}" data-a="sin:${s}" data-k="s${s}" ${can ? '' : 'aria-disabled="true"'} aria-pressed="${st.u.sin === s || hot}" aria-label="${s}, ${x.up ? 'face up' : 'used this round'}, ${plural(x.pips, 'favour')}. ${esc(MOTIVES[s])}"><span>${ic(s)}<b>${s}</b></span><small>${hot ? 'Fighting for this' : x.up ? esc(shortSin[s]) : 'Used this round'}</small>${x.pips ? pips(x.pips) : ''}</button>`;
-  }).join('')}</div>`;
+    return `<button class="sin ${x.up ? '' : 'down'} ${x.n > 1 ? 'dub' : ''} ${can ? 'lit' : ''} ${(h === 'clash' && st.u.sin === s) || hot ? 'on' : ''}" data-m="s:${s}" data-n="${x.n}" data-a="sin:${s}" data-k="s${s}" ${can ? '' : 'aria-disabled="true"'} aria-pressed="${st.u.sin === s || hot}" aria-label="${s}, ${x.up ? x.n > 1 ? 'doubled, so you get the prize twice' : 'one card' : 'used this round'}. ${esc(MOTIVES[s])}"><span>${ic(s)}<b>${s}</b></span><small>${hot ? 'Fighting for this' : x.up ? esc(shortSin[s]) : 'Used this round'}</small>${x.n > 1 ? '<em class="dbl">Doubled</em>' : ''}</button>`;
+  }).join('')}</div>${S.clash ? '' : piles}`;
 }
-const shortSin = { Revenge: 'Boost yours or weaken theirs', Love: 'Draw 3 cards', Money: 'Take 4 cards from your reserve', Jealousy: 'Put a favour on yours, or take one off theirs', Fear: 'Stand yours up, or rest theirs' };
+const usedSins = (S) => Object.keys(MOTIVES).map((k) => [k, S.mdisc.filter((x) => x === k).length]).filter((x) => x[1]).map(([k, n]) => (n > 1 ? `${k} twice` : k)).join(', ');
+const shortSin = { Revenge: 'Boost yours or weaken theirs', Love: 'Draw 3 cards', Money: 'Draw 2, then take 2 from your reserve', Jealousy: 'Put a favour on yours, or remove one of theirs', Fear: 'Stand yours up, or rest theirs' };
 
 const canCast = (id) => { const S = st.match.g.S, p = st.match.seat, q = S.p[p]; return card(S, id).t === 'hex' && !S.clash?.shut[p] && cost(S, p, S.name[id]) <= q.gr.length; };
 const canFlip = (id) => { const S = st.match.g.S, p = st.match.seat, q = S.p[p]; return cost(S, p, S.name[id]) <= q.gr.length; };
@@ -236,7 +234,7 @@ let said = '';
 const tipBox = (say, b) => { const same = said === say; said = say; return `<div class="tip ${same ? 'same' : ''}" role="status"><i></i><p>${rich(say.replaceAll('**', '*'))}</p>${b}</div>`; };
 function tip() {
   const m = st.match; if (m.stuck) return '';
-  if (st.kind === 'lesson') { const k = m.done ? '' : m.keys[0]; return m.done ? '' : tipBox(m.say, m.talking ? btn(m.button, 'next', { cls: 'main' }) : k === 'pass' ? btn('Pass', 'pass', { cls: 'main' }) : k === 'bpip:1' ? btn('Use your favour', k, { cls: 'main' }) : k === 'go' ? btn({ chalk: 'Play it', use: 'Summon it', cast: 'Cast it', flip: 'Use it', charm: 'Play it', block: 'Block', clash: `Attack for ${st.u.sin}` }[phase()], 'go', { cls: 'main' }) : ''); }
+  if (st.kind === 'lesson') { const k = m.done ? '' : m.keys[0]; return m.done ? '' : tipBox(m.say, m.talking ? btn(m.button, 'next', { cls: 'main' }) : k === 'pass' ? btn('Pass', 'pass', { cls: 'main' }) : k === 'go' ? btn({ chalk: 'Play it', use: 'Summon it', cast: 'Cast it', flip: 'Use it', charm: 'Play it', block: 'Block', clash: `Attack for ${st.u.sin}` }[phase()], 'go', { cls: 'main' }) : ''); }
   st.tip = null; if (st.kind !== 'bot' || m.over || !store.get('basics', false) || st.u.mode) return '';
   const S = m.g.S, h = phase(), seen = store.get('tips', []); if (st.tipped === S.n) return '';
   const know = stages(), t = TIPS.find((x) => x.on === h && !seen.includes(x.id) && !know.includes(x.taught) && (!x.if || x.if(S, m.seat, canCast))); if (!t) return '';
@@ -266,7 +264,9 @@ function moves() {
   if (!d) return h2(S.win === p ? 'You won' : 'You lost') + btn('See how it ended', 'showover', { cls: 'main' });
   const back = btn('<span class="wide">Do something else</span><span class="phone">Back</span>', 'back'), res = S.result ? result() : '';
   if (alarm()) return h2(`${rv} is attacking you`) + btn(d.k === 'block' ? 'Choose who blocks' : 'Defend', 'heed', { k: 'heed2', cls: 'main' });
-  if (h === 'wait') return (S.clash ? clashScore() : res) + h2(S.clash ? { block: `${rv} is choosing blockers`, act: `${rv}’s go` }[d.k] || `${rv} is choosing` : d.k === 'pick' ? `${rv} is choosing` : `${rv}’s turn`) + `<p class="dim">${S.clash && d.k === 'act' ? 'They can cast a hex, use a ward or pass.' : ''}</p><p class="dots" aria-hidden="true"><i></i><i></i><i></i></p>`;
+  if (h === 'redraw') return h2('You have no rune') + `<p>You need a rune to summon. You can show ${rv} this hand, shuffle it back into your spell deck and draw 6 new cards. You can only do this once.</p>` + btn('Draw 6 new cards', 'redraw:yes', { cls: 'main' }) + btn('Keep this hand', 'redraw:no');
+  if (h === 'wait' && d.who === p) return h2('One moment');
+  if (h === 'wait') return (S.clash ? clashScore() : res) + h2(S.clash ? { block: `${rv} is choosing blockers`, act: `${rv}’s go` }[d.k] || `${rv} is choosing` : d.k === 'pick' ? `${rv} is choosing` : d.k === 'redraw' ? `${rv} is looking at their hand` : `${rv}’s turn`) + `<p class="dim">${S.clash && d.k === 'act' ? 'They can cast a hex, use a ward or pass.' : ''}</p><p class="dots" aria-hidden="true"><i></i><i></i><i></i></p>`;
   if (h === 'ritual') {
     const fight = fams(S, p).some((f) => f.up) && Object.values(S.sins).some((s) => s.up);
     return h2(`Your turn. ${q.rit === 1 ? 'Last action' : `${q.rit} actions left`}.`) + didLast(S, p) + `<p>${hint(q, S, fight)}</p><p class="dim">To draw, tap your spell deck. To take a card back, tap your reserve.</p>`;
@@ -275,7 +275,7 @@ function moves() {
   if (h === 'ward') return h2('Set a ward') + (u.c === undefined ? '<p>Pick a ward from your hand.</p>' : `<p>Tap <b>Here</b> to put ${esc(S.name[u.c])} in your ward zone. It goes face down, so ${rv} can’t see which ward it is.</p>`) + back;
   if (h === 'clash') {
     const s = u.fs.map((i) => fam(S, i)), def = fams(S, 1 - p).filter(canBlock), sum = s.reduce((a, f) => a + power(S, f, s, false).n, 0) + (s.length ? heroPower(S, p, s, []) : 0), dn = def.reduce((a, f) => a + power(S, f, def, true).n, 0) + heroPower(S, 1 - p, def, s);
-    return h2(s.length ? `Attack with ${sum} Power` : 'Attack') + `<p>${!s.length ? 'Tap the familiars you’re attacking with.' : !u.sin ? 'Now tap a motive. That’s your prize if you win.' : `If you win: ${esc(MOTIVES[u.sin])}${S.sins[u.sin].pips ? ` You also get its ${plural(S.sins[u.sin].pips, 'favour')}.` : ''}`}</p><p class="dim foe">${def.length ? `${rv} can block with up to ${dn}, and can add cards.` : `${rv} can’t block, but can still add cards.`}</p>` + (s.length && u.sin ? btn(`Attack for ${u.sin}`, 'go', { cls: 'main' }) : '') + back;
+    return h2(s.length ? `Attack with ${sum} Power` : 'Attack') + `<p>${!s.length ? 'Tap the familiars you’re attacking with.' : !u.sin ? 'Now tap a motive. That’s your prize if you win.' : `If you win: ${esc(MOTIVES[u.sin])}${S.sins[u.sin].n > 1 ? ' It’s <b>doubled</b>, so you do that twice.' : ''}`}</p><p class="dim foe">${def.length ? `${rv} can block with up to ${dn}, and can add cards.` : `${rv} can’t block, but can still add cards.`}</p>` + (s.length && u.sin ? btn(`Attack for ${u.sin}`, 'go', { cls: 'main' }) : '') + back;
   }
   if (h === 'brood') return h2('Take a card back') + back;
   if (h === 'use') return usePanel(back);
@@ -298,8 +298,8 @@ function moves() {
 const SETUP = [
   ['Your heroes', (S, p) => `You’re playing ${esc(S.p[p].hero)}. ${twins() ? `So is ${esc(S.p[1 - p].name)}` : `Your rival is ${esc(S.p[1 - p].name)}${S.p[1 - p].name === S.p[1 - p].hero ? '' : `, playing ${esc(S.p[1 - p].hero)}`}`}.`],
   ['Your decks', () => 'You draw runes and spells from your spell deck. Runes bring familiars out of your familiar deck.'],
-  ['Your lives', () => `You each start with ${PRIZES} lives and ${RITUALS} actions a round. They’re on the left.`],
-  ['The track and the motives', () => 'The marker starts in the middle of the track. The five motives are what you’ll fight over.'],
+  ['Your lives', () => `You each start with ${PRIZES} lives and ${RITUALS} actions a round. They’re on the left. Run your rival out of lives and you win.`],
+  ['The motives', () => 'You fight over the five motives in the middle. Attack for one, and if you win, you get its prize. Whoever loses a clash also loses a life.'],
   ['Your hands', (S, p) => `You draw ${plural(S.p[p].hand.length, 'card')}. Your rival’s cards stay hidden.`],
 ];
 function setupPanel() {
@@ -326,15 +326,14 @@ function payLine(list) {
   return `<p><b>Costs ${n} ${n === 1 ? 'card' : 'cards'} from your ${w === 'Hand' ? 'hand' : 'reserve'}.</b> ${left > 0 ? `${list === 'gr' ? 'Choose' : 'Tap any'} ${left}${left < n ? ' more' : ''}.` : 'Paid.'}</p>`
 
 }
-const pipLine = (k, more) => { const q = st.match.g.S.p[st.match.seat], u = st.u, left = q.pips - (u.pip || 0) - (u.bpip || 0); return q.pips ? `<div class="pl2">${btn(`${pips(left)} Use a favour`, k + ':1', { off: !more || !left })}${u[k] ? btn(`Take back ${u[k]}`, k + ':0') : ''}</div>` : ''; };
 function usePanel(back) {
   const m = st.match, S = m.g.S, p = m.seat, q = S.p[p], u = st.u;
   if (u.i === undefined) return h2('Summon which kind?') + '<p>Tap one of your runes.</p>' + back;
   const k = q.circ[u.i].k;
   if (u.f === undefined) return h2(`Summon a ${k}`) + `<p>Tap one of your ${k}s on the table. They come from your familiar deck.</p>` + back;
   const n = S.name[u.f];
-  const done = paid() === need(), b = u.bind.length + u.bpip;
-  return h2(`Summon ${esc(n)}`) + payLine('hand') + (done ? `<p><b>${b ? `It stays for ${plural(b, 'more round')}.` : 'It leaves when this round ends.'}</b> Tap another card${q.pips ? ' or use a favour' : ''} to keep it one more round.</p>${pipLine('bpip', true)}` : '') + btn(done && !b && st.kind !== 'lesson' ? 'Summon it for this round only' : 'Summon it', 'go', { cls: 'main', off: !done }) + back;
+  const done = paid() === need(), b = u.bind.length;
+  return h2(`Summon ${esc(n)}`) + payLine('hand') + (done ? `<p><b>${b ? `It has ${plural(b, 'favour')}, so it stays for ${plural(b, 'more round')}.` : 'It leaves when this round ends.'}</b> ${q.hand.length > paid() + b ? `Tap ${b ? 'another' : 'a'} card to put it under ${esc(n)} as a <b>favour</b>. It stays one more round.` : ''}</p>` : '') + btn(done && !b && st.kind !== 'lesson' ? 'Summon it for this round only' : 'Summon it', 'go', { cls: 'main', off: !done }) + back;
 }
 const onTable = ['fam', 'myward', 'theirward', 'mycircle', 'theircircle', 'hand'];
 const pickGo = (d, k = 'go') => { const u = st.u; return d.max === 1 && d.min === 1 ? '' : btn(u.v.length || !d.max ? 'That’s it' : d.may ? 'Skip it' : `Pick ${d.min}`, 'go', { k, cls: 'main', off: u.v.length < d.min }); };
@@ -367,7 +366,7 @@ const doBox = () => `<div class="do ${onBoard() ? 'ask' : ''} ${st.un + phase() 
 function tableView() {
   const m = st.match, S = m.g.S, p = m.seat, r = 1 - p, q = S.p[p];
   return `<div class="table ${onBoard() ? 'asks' : ''} ${twins() ? 'twins' : ''} ${st.setup ? 'setting ' + SETUP.map((_, i) => (i < st.setup ? 's' + (i + 1) : '')).join(' ') + ' n' + st.setup : ''} ${S.clash ? 'clashing' : ''} ${m.g.d ? (m.g.d.who === p ? 'mine' : 'theirs') : ''}"><h1 class="vh">Grudge, the table</h1>
-  <aside class="rail">${who(r)}${track()}${who(p)}</aside>
+  <aside class="rail">${who(r)}${goal()}${who(p)}</aside>
   <section class="board">
     ${base(r)}
     <div class="line rv" style="--a:${Math.max(3, S.p[r].circ.length + 1)}fr;--b:${Math.max(2, S.p[r].wards.filter((x) => x !== null).length)}fr">${circleRow(r)}${wardRow(r)}${heroChip(S.p[r])}</div>
@@ -463,11 +462,11 @@ const quote = (k, t, mood = 'calm') => `<div class="quote" style="--s:${colour(C
 // After a loss to the computer: what cost them the game, and one thing to try, taken from what they did.
 function lesson1(S, me) {
   const t = S.tally[me], rv = S.p[1 - me].name, times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
-  const try1 = !t.atk ? 'You never attacked. Winning attacks is what moves the marker your way. Next time, summon a familiar and attack with it in the same round.'
+  const try1 = !t.atk ? 'You never attacked. Winning an attack gets you a prize and costs your rival a life. Next time, summon a familiar and attack with it in the same round.'
     : t.open && t.open >= t.left ? `You could have blocked but didn’t, ${times(t.open)}. Next time, keep a familiar standing and block with it. Every attack you stop saves you a life.`
-    : t.left > 1 ? `${t.left} of your familiars left because they had no favours. Next time you summon, put a favour on your strongest familiar so it can fight again.`
+    : t.left > 1 ? `${t.left} of your familiars left because they had no favours. Next time you summon, put a card under your strongest familiar as a favour, so it can fight again.`
     : t.won < t.atk ? `You attacked ${times(t.atk)} and won ${t.won ? `${t.won} of them` : 'none of them'}. Before you attack, look at how much Power ${esc(rv)} can block with, and keep cards in your reserve to pay for a hex.`
-    : `You won every attack you made, but only made ${t.atk}. Next time, attack more often, so the marker keeps moving your way.`;
+    : `You won every attack you made, but only made ${t.atk}. Next time, attack more often, so your rival runs out of lives before you do.`;
   const a = S.tally[1 - me];
   return `<div class="why"><p>${esc(rv)} won ${plural(a.won, 'attack')}, and you won ${t.won || 'none'}.</p><p><b>Try this next time</b></p><p>${try1}</p></div>`;
 }
@@ -477,7 +476,7 @@ function overSheet() {
     return `<div class="over"><h1>You win</h1><p>${esc(L.done)}</p><div class="bb">${first ? more + play : play + more}${btn('Play this one again', 'lesson:' + L.id, { cls: 'big' })}${btn('Pick a lesson', 'stages', { cls: 'big' })}${btn('Back to the start', 'home', { cls: 'big' })}</div></div>`;
   }
   const m = st.match, S = m.g.S, won = S.win === m.seat, rv = S.p[1 - m.seat].name;
-  const how = { track: won ? 'You moved the marker to your end of the track.' : `${rv} moved the marker to their end of the track.`, prize: won ? `${rv} lost a clash with no lives left.` : 'You lost a clash with no lives left.', concede: won ? `${rv} gave up.` : 'You gave up.' }[S.how];
+  const how = { prize: won ? `${rv} lost a clash with no lives left.` : 'You lost a clash with no lives left.', concede: won ? `${rv} gave up.` : 'You gave up.' }[S.how];
   return `<div class="over"><h1>${won ? 'You win' : `${esc(rv)} wins`}</h1><p>${esc(how)}</p>${st.kind === 'bot' ? quote(foe(), esc(CAST[foe()][won ? 'lose' : 'win']), won ? 'cross' : 'glad') + (won || S.how === 'concede' ? '' : lesson1(S, m.seat)) : ''}${st.kind === 'bot' && st.up ? `<p><b>That’s two wins, so your next rival plays on ${st.up}.</b></p>` : ''}<p class="dim">Round ${S.day}. ${st.kind === 'bot' ? (st.up ? '' : `Your rival was on ${st.hard}.`) : m.checked === null ? 'Waiting for their deck so we can check it.' : m.checked === '' ? 'Both decks opened and checked. Every card was real.' : `Their deck didn’t check out. ${esc(m.checked)}`}</p><div class="bb">${st.kind === 'bot' ? btn('Play again', 'again', { cls: 'main big' }) + (st.up ? btn(`Stay on ${STEPS[STEPS.indexOf(st.up) - 1]}`, 'easier', { cls: 'big' }) : !won && st.hard !== 'Easy' ? btn('Play an easier rival', 'easier', { cls: 'big' }) : '') + (st.undo.length ? btn('Take back your last move', 'undo', { cls: 'big' }) : '') : btn('Another game', 'online', { cls: 'main big' })}${btn('Look at the table', 'close', { cls: 'big' })}${btn('Back to the start', 'home', { cls: 'big' })}</div></div>`;
 }
 
@@ -515,10 +514,12 @@ function point() {
 }
 // A new decision: forget half-made choices, set sensible starting ones, and answer the questions that have only one answer.
 function fresh() {
-  const m = st.match, S = m.g.S, d = m.g.d; st.un = S.n; st.at = performance.now(); st.note = ''; st.u = { mode: null, v: [], fs: [], pay: [], pip: 0, bind: [], bpip: 0 };
+  const m = st.match, S = m.g.S, d = m.g.d; st.un = S.n; st.at = performance.now(); st.note = ''; st.u = { mode: null, v: [], fs: [], pay: [], bind: [] };
   const days = S.log.filter((l) => l.day > st.seen); if (S.day > st.seen) { if (st.seen) st.newDay = true; st.seen = S.day; } void days;
   if (!S.clash) st.auto = false; if (!d || d.who !== m.seat || st.kind === 'lesson' || m.asking || m.asked || alarm()) return;
   if (st.auto && d.k === 'act') { setTimeout(() => { if (m.g.d === d && st.auto) send({ do: 'pass' }, true); }, 900); return; }
+  if (d.k === 'redraw' && !d.runes()) return;
+  if (d.k === 'redraw' || d.type === 'top') { setTimeout(() => { if (m.g.d === d) send(d.k === 'redraw' ? { yes: false } : { v: [0] }, true); }, 60); return; }
   if (d.k === 'pick') {
     const from = d.type === 'ward' ? d.from.filter((i) => card(S, i).t === 'ward') : d.type === 'deck' ? d.from.filter((i) => card(S, i).t === findType(d)) : d.from;
     const only = d.may ? (from.length ? null : []) : d.from.length === d.min && !['peek', 'look'].includes(d.type) ? d.from : null;
@@ -569,7 +570,7 @@ app.addEventListener('pointerleave', () => { mouse = null; look(null); });
 app.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) { clearTimeout(soon); peeked = spot(e.target) || null; paintPeek(); } });
 // Hold a finger on anything to read it.
 let press = null, held = 0;
-const openSin = (s) => open(() => `<h2>${s}</h2><p>If you win a clash for ${s}: ${esc(MOTIVES[s])}</p>${btn('Close', 'close', { cls: 'main' })}`, 'card');
+const openSin = (s) => open(() => `<h2>${s}</h2><p>If you attack for ${s} and win: ${esc(MOTIVES[s])}</p>${st.match?.g?.S.sins[s].n > 1 ? '<p><b>It’s doubled.</b> There are two cards here, so you get the prize twice.</p>' : ''}${st.match?.g ? `<p class="dim">The motive deck has ${plural(st.match.g.S.mdeck.length, 'card')} left.${st.match.g.S.mdisc.length ? ` Used: ${esc(usedSins(st.match.g.S))}.` : ''}</p>` : ''}${btn('Close', 'close', { cls: 'main' })}`, 'card');
 // Right-click does the same with a mouse. On the table the browser's own menu never opens.
 addEventListener('contextmenu', (e) => {
   const p = spot(e.target), s = e.target.closest?.('.sin')?.dataset.k?.slice(1); if (!p && !s && st.view !== 'table') return; e.preventDefault();
@@ -593,7 +594,7 @@ function parts(n, f) {
   add('.pw', pw || (c.t === 'familiar' ? `${c.power} Power. This is how strong it is in a clash.` : c.t === 'charm' ? `${powText(c)} Power for the familiar it’s on.` : `It adds ${c.power} Power to your side.`));
   add('.ty', TYPE[c.t]); add('.lim', c.limit && `You can have up to ${c.limit} in a deck${c.school ? `, or ${c.limit - 1 || 'none'} if your hero isn’t ${c.school}` : ''}.`); add('.fv', 'This line is only for flavour. It does nothing.');
   box.querySelectorAll('.bx .tx b').forEach((b) => add('', WORDS[b.textContent.replace(/[:.]$/, '')], b));
-  const base = f && !f.up ? (canBlock(f) ? 'It’s resting, so it can’t attack until the next round. It has guard, so it can still block. ' : 'It’s resting, so it can’t attack or block until the next round. ') : ''; const more = f ? base + favSay(f) + (f.charm !== null ? ` It’s wearing ${f.charmName}.` : '') + (f.tok ? (f.tok > 0 ? ' It’s boosted, for +2 Power.' : ' It’s weakened, for −2 Power.') : '') : '';
+  const base = f && !f.up ? (canBlock(f) ? 'It’s resting, so it can’t attack until the next round. It has guard, so it can still block. ' : 'It’s resting, so it can’t attack or block until the next round. ') : ''; const more = f ? base + favSay(f) + (f.bind.length && f.own === st.match.seat ? ` ${f.bind.length > 1 ? 'They’re' : 'It’s'} ${and(f.bind.map((i) => S.name[i]))}.` : '') + (f.charm !== null ? ` It’s wearing ${f.charmName}.` : '') + (f.tok ? (f.tok > 0 ? ' It’s boosted, for +2 Power.' : ' It’s weakened, for −2 Power.') : '') : '';
   const say = (e) => { const p = e?.closest?.('[data-part]'); box.querySelectorAll('.lookat').forEach((x) => x.classList.remove('lookat')); if (p) p.classList.add('lookat'); what.textContent = p ? p.dataset.part : more ? `${more} ${start}` : start; };
   for (const ev of ['pointerover', 'click', 'focusin']) box.addEventListener(ev, (e) => { if (ev !== 'pointerover' || e.target.closest('[data-part]')) say(e.target); }); say(null);
 }
@@ -651,8 +652,9 @@ function changed() {
 }
 const saved = () => ({ kind: st.kind, code: st.code, key: st.key, me: st.match.save(), bot: st.bot?.m.save(), hard: st.hard, undo: st.undo });
 function clear() { st.match?.close(); st.bot?.close(); st.match = st.bot = null; st.over = st.auto = false; motion.slow = 1; motion.clear(); st.un = -1; st.seen = 0; st.heard = 0; st.rang = -1; st.warned = -1; st.sung = null; st.status = ''; st.note = ''; holding = false; st.setup = 0; clearTimeout(st.laying); }
-const ready = () => st.view === 'table' && !st.setup && !motion.busy && Date.now() > (st.readyAt || 0) + 2200;
-const pace = (m) => { const d = m.g.d; return d.k === 'pick' ? 700 : d.k === 'act' ? 1300 : d.k === 'block' ? 1300 : m.g.S.day === 1 ? 2200 : 1100; };      // round 1 goes slower, so you can see each move
+const quickly = (d) => d?.k === 'redraw' || d?.type === 'top';      // nothing to think about, so nobody has to wait for it
+const ready = () => quickly(st.bot?.m?.g?.d) || st.view === 'table' && !st.setup && !motion.busy && Date.now() > (st.readyAt || 0) + 2200;
+const pace = (m) => { const d = m.g.d; return quickly(d) ? 60 : d.k === 'pick' ? 700 : d.k === 'act' ? 1300 : d.k === 'block' ? 1300 : m.g.S.day === 1 ? 2200 : 1100; };      // round 1 goes slower, so you can see each move
 // Until somebody has finished a full game against the computer, they get a rune to start with and a rival who isn't their own hero.
 // How hard the computer plays. It starts on Easy, goes up a step after two wins, and never comes down unless you ask.
 const HARD = { Easy: 'It attacks less and makes mistakes.', Medium: 'It attacks every round, and still slips up.', Hard: 'It makes the best move it can find.' }, STEPS = Object.keys(HARD);
@@ -672,7 +674,7 @@ function startBot(call, s) {
 }
 function startLesson(n) {
   shut(); clear(); motion.slow = 1.5; st.kind = 'lesson'; st.match = new Lesson(n, { u: () => st.u, change: () => queueMicrotask(changed) });
-  st.u = { mode: null, v: [], fs: [], pay: [], pip: 0, bind: [], bpip: 0 }; st.seen = st.match.g.S.day; st.aim = ''; st.view = 'table'; draw(); scrollTo(0, 0);
+  st.u = { mode: null, v: [], fs: [], pay: [], bind: [] }; st.seen = st.match.g.S.day; st.aim = ''; st.view = 'table'; draw(); scrollTo(0, 0);
 }
 const status = (t) => { if (st.status !== t) { st.status = t; if (!holding) draw(); } };
 function startNet(seat, s) {
@@ -693,7 +695,7 @@ async function line() { if (st.table === undefined || st.table === null) { try {
 const goodDeck = () => { if (deckProblems(deckNow().deck).length) st.deckId = 's1'; };
 
 const toggle = (l, x, max = 99) => (l.includes(x) ? l.filter((y) => y !== x) : l.length < max ? [...l, x] : max === 1 ? [x] : l);
-const mode = (m, o = {}) => { st.u = { mode: m, v: [], fs: [], pay: [], pip: 0, bind: [], bpip: 0, ...o }; st.note = ''; };
+const mode = (m, o = {}) => { st.u = { mode: m, v: [], fs: [], pay: [], bind: [], ...o }; st.note = ''; };
 const act = {
   home() { shut(); clear(); st.view = 'home'; draw(); newer(); },
   lesson(n) { startLesson(n); },
@@ -762,7 +764,7 @@ const act = {
     if (!lit(f)) { if (matchMedia('(hover: none)').matches) openCard({ n: f.n, f: id }); return; }
     if (h === 'pick') return act.pick(id);
     if (h === 'ritual') { mode('clash', { fs: [id] }); return draw(); }
-    if (h === 'charm') { u.f = u.f === id ? undefined : id; u.pay = []; u.pip = 0; return draw(); }
+    if (h === 'charm') { u.f = u.f === id ? undefined : id; u.pay = []; return draw(); }
     u.fs = toggle(u.fs, id); draw();
   },
   sin(s) { const h = phase(); if (h === 'ritual') mode('clash', { sin: s }); else if (h === 'clash') st.u.sin = st.u.sin === s ? undefined : s; draw(); },
@@ -782,8 +784,7 @@ const act = {
   },
   flip(i) { if (st.u.mode === 'flip' && st.u.h === Number(i)) return act.back(); mode('flip', { h: Number(i) }); draw(); },
   pay(id) { id = Number(id); const u = st.u; if (u.pay.includes(id)) u.pay = u.pay.filter((x) => x !== id); else if (paid() < need()) u.pay = [...u.pay, id]; draw(); },
-  pip(n) { const u = st.u; if (n === '1') u.pip++; else u.pip = 0; draw(); },
-  bpip(n) { const u = st.u; if (n === '1') u.bpip++; else u.bpip = 0; draw(); },
+  redraw(a) { send({ yes: a === 'yes' }); },
   brood(id) { const u = st.u, q = st.match.g.S.p[st.match.seat]; id = Number(id); if (u.take === undefined) { if (q.gr.length === 1) return send({ do: 'brood', take: id, bury: null }); u.take = id; return draw(); } send({ do: 'brood', take: u.take, bury: id }); },
   pick(x) { const d = st.match.g.d, u = st.u; if (d.type !== 'kind') x = Number(x); if (d.max === 1 && d.min === 1) return send({ v: [x] }); u.v = toggle(u.v, x, d.max); draw(); },
   pass() { send({ do: 'pass' }); },
@@ -792,9 +793,9 @@ const act = {
     if (h === 'pick') return send({ v: u.v }); if (h === 'block') return send({ f: u.fs });
     if (h === 'chalk') return send({ do: 'chalk', c: u.c });
     if (h === 'clash') return send({ do: 'clash', f: u.fs, sin: u.sin });
-    if (h === 'use') return send({ do: 'use', i: u.i, f: u.f, pay: u.pay, pip: u.pip, bind: u.bind, bpip: u.bpip });
-    if (h === 'charm') return send({ do: 'charm', c: u.c, f: u.f, pay: u.pay, pip: u.pip });
-    if (h === 'cast') return send({ do: 'hex', c: u.c, pay: u.pay, pip: u.pip }); if (h === 'flip') return send({ do: 'ward', h: u.h, pay: u.pay, pip: u.pip });
+    if (h === 'use') return send({ do: 'use', i: u.i, f: u.f, pay: u.pay, bind: u.bind });
+    if (h === 'charm') return send({ do: 'charm', c: u.c, f: u.f, pay: u.pay });
+    if (h === 'cast') return send({ do: 'hex', c: u.c, pay: u.pay }); if (h === 'flip') return send({ do: 'ward', h: u.h, pay: u.pay });
   },
   // ----- the deck builder
   build() { const d = deckNow(), own = st.mine.includes(d); st.edit = JSON.parse(JSON.stringify(own ? d : { id: 'd' + secret().slice(0, 8), name: 'My deck', deck: d.deck })); st.kept = JSON.stringify(st.edit); st.note = ''; st.filter = 'In your deck'; st.view = 'build'; draw(); scrollTo(0, 0); },

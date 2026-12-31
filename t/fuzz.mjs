@@ -11,7 +11,7 @@ for (let s = 0; s < +process.argv[2]; s++) {
     if (D.k === 'block' && R(2)) a = { f: D.from.filter(() => R(2)) };
     if (process.env.FORCE && D.k === 'ritual' && R(4)) { const q = S.p[w], T = (c) => C[S.name[c]], dog = S.f.find((f) => f.own === w && f.up && f.n === 'Moss’s Dog'), wd = q.hand.find((c) => T(c).t === 'ward'), at = q.wards.indexOf(null), sin = Object.keys(S.sins).find((s) => S.sins[s].up);
       const us = q.fdeck.find((c) => ['Moss’s Dog', 'Mailbox'].includes(S.name[c]) && q.circ.some((r) => r.up && r.k === T(c).kind));
-      if (dog && sin && R(2)) a = { do: 'clash', f: [dog.id], sin }; else if (us !== undefined && q.hand.length > 1) a = { do: 'use', i: q.circ.findIndex((r) => r.up && r.k === T(us).kind), f: us, pay: q.hand.slice(0, cost(S, w, S.name[us])), pip: 0, bpip: 0, bind: [] }; else if (wd !== undefined && at >= 0) a = { do: 'ward', c: wd }; }
+      if (dog && sin && R(2)) a = { do: 'clash', f: [dog.id], sin }; else if (us !== undefined && q.hand.length > 1) a = { do: 'use', i: q.circ.findIndex((r) => r.up && r.k === T(us).kind), f: us, pay: q.hand.slice(0, cost(S, w, S.name[us])), bind: [] }; else if (wd !== undefined && at >= 0) a = { do: 'ward', c: wd }; }
     a ??= R(12) || D.k !== 'ritual' ? botMove(g[w]) : { do: 'draw' };
     last.push([w, D.k, D.why, JSON.stringify(a)].join(' ')); const x = g[w].submit(a); if (x.error) throw new Error('mine ' + x.error);
     for (const k of g[w].S.log.slice(-6)) seen[k.t.split(/[ :]/)[0]] = 1;
