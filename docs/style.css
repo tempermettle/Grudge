@@ -368,3 +368,6 @@ li>.sy{margin-right:3px}
 /* on a computer the whole hand always shows: cards get narrower, then overlap, and never scroll out of sight */
 @media(min-width:1000px){.hand{container-type:inline-size;overflow:visible;gap:0}.hand .card{--w0:clamp(100px,calc((100cqw - 6px)/max(1,var(--n)) - 7px),160px);--g:min(7px,calc((100cqw - 6px - var(--w0))/max(1,var(--n) - 1) - var(--w0)));flex:none;width:var(--w0)}.hand .card:hover,.hand .card.on{z-index:3}}
 .card>b.n2,.tc>b.n2{font-size:11px!important;letter-spacing:-.5px}@media(max-width:999px){.card>b.n2,.tc>b.n2{font-size:8.8px!important}}
+.slots.tight{grid-template-columns:repeat(var(--wn),minmax(44px,1fr));overflow-x:auto}.slots.tight .slot{padding:2px 4px;gap:4px;font-size:12.5px}.slots.tight i{display:none}
+@media(max-width:999px){.line:has(.slots.tight){grid-template-columns:128px minmax(0,1fr)}.line:has(.slots.tight) .circle{padding:0}.slots.tight .slot{font-size:10px;padding:1px 2px}}
+@media(min-width:700px){.dp.hard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.dp.hard legend{grid-column:1/-1}}

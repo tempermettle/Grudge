@@ -31,14 +31,15 @@ export const LEVELS = [
 <p>That’s enough to play your first game.</p>` },
 { id: 'basic', name: 'Basics', line: 'All the everyday rules.', html: `
 <h2>A round has three phases</h2>
-<ol><li><b>Start phase.</b> This is the start of the round. Every resting familiar and used rune is ready again, and all five motives turn face up. You both draw until you have 6 cards. Then anything that says <b>Start phase</b> happens.</li>
+<ol><li><b>Start phase.</b> This is the start of the round. Every resting familiar and used rune is ready again, and all five motives turn face up. You both draw the number of cards on your hero: 4, or 5 for Marlo. (You start the game with 6, so skip this in round 1.) Then anything that says <b>Start phase</b> happens.</li>
 <li><b>Action phase.</b> You take turns doing one action each, until you’ve both used three.</li>
 <li><b>End phase.</b> This is the end of the round. Every motive nobody fought over gets a <b>favour</b>. Each familiar loses a favour. A familiar with no favour to lose <b>leaves</b> and goes back to your familiar deck. The other player goes first next round.</li></ol>
+<p><b>Why a set number?</b> You draw the same however many cards you’re holding. So the card you take when you lose a life is an extra card, and it helps you catch up. Marlo’s ability needs two familiars attacking together, so Marlo draws 1 more to help pay for them.</p>
 <h2>The seven actions</h2>
 <ul><li><b>Play a rune.</b> It’s free, and you can use it straight away.</li>
 <li><b>Summon a familiar</b> with a rune of its kind. It goes in the arena, standing. Put as many favours on it as you like. Each rune works once a round.</li>
 <li><b>Attack</b> with one or more standing familiars.</li>
-<li><b>Set a ward</b> face down beside your runes. You can have three set.</li>
+<li><b>Set a ward</b> face down beside your runes. You can have as many set as you like.</li>
 <li><b>Play a charm</b> on a familiar. Each familiar holds one.</li>
 <li><b>Draw</b> a card.</li>
 <li><b>Take back.</b> Take a card from your reserve into your hand, then put another one from it on the bottom of your spell deck.</li></ul>
@@ -103,6 +104,8 @@ export const LEVELS = [
 <h2>If it comes up</h2>
 <ul><li><b>Can a familiar attack on the round I summon it?</b> Yes. It arrives standing.</li>
 <li><b>How many familiars can I have in the arena?</b> As many as you can keep. There’s no limit.</li>
+<li><b>Is there a limit on my hand?</b> No. Keep every card you don’t use.</li>
+<li><b>How many wards can I have set?</b> As many as you like. There’s no limit.</li>
 <li><b>How many wards can I use in one clash?</b> As many as you’ve set and can pay for, one each time it’s your turn to act.</li>
 <li><b>Does a familiar’s school have to match the motive?</b> No. Schools and motives have nothing to do with each other.</li>
 <li><b>I lost my last life. Is it over?</b> Not yet. You lose the game the next time you lose a clash.</li>
@@ -111,7 +114,7 @@ export const LEVELS = [
 <ul><li><b>Attacking rests your fighters.</b> Look at who’s left to block before you send everybody.</li>
 <li><b>Watch the motives nobody picks.</b> They gain a favour every round, and whoever wins the clash takes them all.</li>
 <li><b>Your reserve pays for your hexes.</b> Summoning fills it and hexes empty it. Your rival can see it, so they know what you can afford.</li>
-<li><b>Losing a clash gives you a card.</b> You can lose a few on purpose. Count your lives first.</li></ul>
+<li><b>Don’t lose a clash just for the card.</b> You also give up the favours on the motive, and the Draw action gets you a card without losing a life.</li></ul>
 <h2>Building a deck</h2>
 <ul><li>Pick a hero. Use as many schools as you like, from none to all nine, and remember that you get 1 fewer copy of any card that isn’t from your hero’s school. If its limit is 1, you can’t have it.</li>
 <li>40 spells. Each card says how many copies you can have. At least 8 must be runes, and about 12 works best.</li>

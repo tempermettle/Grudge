@@ -37,7 +37,7 @@ export const card = (S, id) => C[S.name[id]];
 export const fam = (S, id) => S.f.find((f) => f.id === id);
 export const fams = (S, p) => S.f.filter((f) => f.own === p);
 const tired = (S, p) => fams(S, p).filter((f) => !f.up);
-const wardSpots = (S, p) => [0, 1, 2].filter((i) => S.p[p].wards[i] === null);
+const wardSpot = (S, p) => { const w = S.p[p].wards, i = w.indexOf(null); return i < 0 ? w.length : i; };      // no limit: the first gap, or a new place at the end
 const circles = (S, p, k) => S.p[p].circ.filter((c) => c.k === k).length;
 const wild = (f) => (f.charm !== null && f.charmName === 'Hello My Name Is') || f.n === 'Cuckoo';
 export const base = (f) => f.base ?? C[f.n].power;          // printed Power, or the one an Imaginary Friend copied
@@ -47,7 +47,7 @@ export const canBlock = (f) => f.up || guards(f);
 export const sameKind = (a, b) => KINDS.some((k) => hasKind(a, k) && hasKind(b, k));
 const DOT = { per: 4, most: 2 };      // Aunt Dot: +1 Power for this many reserve cards, up to this much
 const safe = (f) => f.n === 'Jilted Groom' && f.bind.length > 0;      // can't be rested, weakened or taken out of a clash by the rival
-const setWards = (S, p) => [0, 1, 2].filter((i) => S.p[p].wards[i] !== null);
+const setWards = (S, p) => S.p[p].wards.flatMap((w, i) => (w === null ? [] : [i]));
 export const hasKind = (f, k) => wild(f) || C[f.n].kind === k;
 export const kinds = (l) => Math.min(4, new Set(l.filter((f) => !wild(f)).map((f) => C[f.n].kind)).size + l.filter(wild).length);
 export const company = (f) => C[f.n].text.includes('*With backup') || f.charmName === 'Friendship Bracelet';
@@ -288,7 +288,7 @@ export class Game {
   }
   stand(f) { if (!f.up) { f.up = true; this.say(f.own, `${f.n} stood up.`); } }
   pip(p, why) { this.S.p[p].pips++; this.say(p, `${why}: {P} took a favour.`); }
-  setWard(p, id) { const q = this.S.p[p], [i] = wardSpots(this.S, p); q.wards[i] = this.take(q.hand, id); q.wset[i] = this.S.day; q.wseen[i] = false; this.say(p, '{P} set a ward.'); }
+  setWard(p, id) { const q = this.S.p[p], i = wardSpot(this.S, p); q.wards[i] = this.take(q.hand, id); q.wset[i] = this.S.day; q.wseen[i] = false; this.say(p, '{P} set a ward.'); }
   pay(p, ids, pip, from, to) { const q = this.S.p[p]; q.pips -= pip; for (const id of ids) { this.take(q[from], id); this.show(id); q[to].push(id); } }
 
   // ---------- asking for choices
@@ -337,7 +337,7 @@ export class Game {
   *pickFam(who, list, why, text, o) { const v = yield* this.pick(who, 'fam', list.map((f) => f.id), why, text, o); return v.map((id) => fam(this.S, id)); }
   // Setting a ward from a hidden hand always asks, so the question itself gives nothing away.
   *askWard(p, why) {
-    const S = this.S, q = S.p[p]; if (!wardSpots(S, p).length || !q.hand.length) return;
+    const S = this.S, q = S.p[p]; if (!q.hand.length) return;
     const isWard = (id) => S.name[id] === null || C[S.name[id]].t === 'ward';
     const from = q.hand.slice();
     const [id] = yield* this.pick(p, 'ward', from, why, 'Set a ward from your hand.', { may: true, loose: isWard }); if (id !== undefined) this.setWard(p, id);
@@ -373,7 +373,7 @@ export class Game {
       S.part = 'wake'; const order = [S.first, 1 - S.first]; S.who = S.first;
       for (const s in S.sins) S.sins[s].up = true;
       for (const f of S.f) { if (!f.stun) f.up = true; f.stun = false; }
-      for (const p of order) { const q = S.p[p]; q.rit = RITUALS; q.lost = false; q.hu = false; q.circ.forEach((c) => { c.up = true; }); this.draw(p, Math.max(0, HAND - q.hand.length)); }
+      for (const p of order) { const q = S.p[p]; q.rit = RITUALS; q.lost = false; q.hu = false; q.circ.forEach((c) => { c.up = true; }); this.draw(p, S.day > 1 ? CARDS[q.hero].draw : Math.max(0, HAND - q.hand.length)); }
       for (const p of order) { for (const f of fams(S, p)) if (S.f.includes(f)) yield* this.dusk(p, f, f.n); yield* this.heroDusk(p); }
       S.part = 'feud';
       for (let t = 0; t < RITUALS * 2; t++) { S.who = (S.first + t) % 2; yield* this.ritual(S.who); if (S.win !== null) return; }
@@ -397,9 +397,9 @@ export class Game {
   }
   *wardBack(p, why) { const q = this.S.p[p], [id] = yield* this.pick(p, 'discard', q.disc.filter((i) => card(this.S, i).t === 'ward'), why, 'Take a ward from your discard pile.'); if (id !== undefined) { q.hand.push(this.take(q.disc, id)); this.say(p, `${why}: {P} took ${this.S.name[id]} back.`); } }
   *resetWard(p, why, may, text) {      // set one straight from the discard pile, so everybody knows what it is
-    const S = this.S, q = S.p[p], spots = wardSpots(S, p); if (!spots.length) return false;
+    const S = this.S, q = S.p[p];
     const [id] = yield* this.pick(p, 'discard', q.disc.filter((i) => card(S, i).t === 'ward'), why, text, { may }); if (id === undefined) return false;
-    const [i] = spots; q.wards[i] = this.take(q.disc, id); q.wset[i] = S.day; q.wseen[i] = true; this.say(p, `{P} set ${S.name[id]} again.`); return true;
+    const i = wardSpot(S, p); q.wards[i] = this.take(q.disc, id); q.wset[i] = S.day; q.wseen[i] = true; this.say(p, `{P} set ${S.name[id]} again.`); return true;
   }
   *toll(order) {
     const S = this.S; S.part = 'toll';
@@ -427,7 +427,7 @@ export class Game {
     const S = this.S, q = S.p[p], inHand = (t) => q.hand.includes(a.c) && card(S, a.c)?.t === t;
     if (a.do === 'draw') return null;
     if (a.do === 'chalk') return inHand('rune') ? null : 'That isn’t a rune in your hand.';
-    if (a.do === 'ward') return !q.hand.includes(a.c) || (S.name[a.c] !== null && card(S, a.c).t !== 'ward') ? 'That isn’t a ward in your hand.' : wardSpots(S, p).length ? null : 'You already have three wards set.';
+    if (a.do === 'ward') return !q.hand.includes(a.c) || (S.name[a.c] !== null && card(S, a.c).t !== 'ward') ? 'That isn’t a ward in your hand.' : null;
     if (a.do === 'brood') return !q.gr.includes(a.take) ? 'Pick a card from your reserve.' : q.gr.length === 1 ? (a.bury === null ? null : 'There’s nothing left to put back.') : a.bury !== a.take && q.gr.includes(a.bury) ? null : 'Pick a different card to put back.';
     if (a.do === 'charm') {
       if (!inHand('charm')) return 'That isn’t a charm in your hand.';

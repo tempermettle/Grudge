@@ -56,7 +56,7 @@ const T = {
   'Lonely Swan'() { const t = table(), f = t.put(0, 'Lonely Swan', { bind: ['pip'] }); is(pw(t.S, f), 4); f.bind.push('pip'); is(pw(t.S, f), 7); },
   'Jilted Groom'() { const t = table(), g = t.put(1, 'Jilted Groom', { bind: ['pip'] }), a = t.put(0, 'Fire Inspector'); t.clash([a], [g]); is(g.tok, 0); t.hex(0, 'Take a Walk'); assert.ok(t.S.clash.def.includes(g.id) && g.up); t.end(); },
   'The Matchmaker'() { const t = table(), l = [t.put(0, 'Pigeon'), t.put(0, 'Moose')]; t.summon(0, 'The Matchmaker'); assert.deepEqual(l.map((f) => f.bind.length), [1, 1]); },
-  'Vending Machine'() { const t = table(); t.put(0, 'Vending Machine', { bind: ['pip'] }); t.day(); is(t.r[0].hand.length, 7); },
+  'Vending Machine'() { const t = table(); t.put(0, 'Vending Machine', { bind: ['pip'] }); t.day(); is(t.r[0].hand.length, 8); },
   'Slot Machine'() { for (const [n, k] of [['Spit', 11], ['Beast Rune', 6]]) { const t = table(), f = t.put(0, 'Slot Machine'); t.give(0, n, 'top'); t.clash([f]); is(total(t.S, 0), k); is(t.r[0].gr.length, 1); } },
   'Secondhand Smoke'() { const t = table(), b = t.put(1, 'Pigeon'); t.put(0, 'Secondhand Smoke'); const a = t.put(0, 'Fire Inspector'); t.clash([a]); is(b.tok, -1); is(t.r[0].hand.length, 1); },
   'The Bartender'() { const t = table(), l = [t.put(1, 'Pigeon'), t.put(1, 'Moose')]; t.summon(0, 'The Bartender', { 'The Bartender': (d) => d.from }); assert.deepEqual(l.map((f) => f.tok), [-1, -1]); },
@@ -70,7 +70,7 @@ const T = {
   'The Bus Driver'() { const t = table(), l = [t.put(0, 'Pigeon', { up: false }), t.put(0, 'Moose', { up: false })]; t.summon(0, 'The Bus Driver'); assert.ok(l.every((x) => x.up)); },
   'Magpie'() { const t = table(); t.summon(0, 'Magpie'); is(t.r[0].gr.length, 2); },
   'Piggy Bank'() { const t = table(); t.put(0, 'Piggy Bank'); t.day(); is(t.r[0].pips, 21); },
-  'The Previous Owner'() { const t = table(); t.put(0, 'The Previous Owner', { bind: ['pip'] }); t.bodies(0, 2); t.day(); is(t.r[0].gr.length, 1); is(t.r[0].hand.length, 7); },
+  'The Previous Owner'() { const t = table(); t.put(0, 'The Previous Owner', { bind: ['pip'] }); t.bodies(0, 2); t.day(); is(t.r[0].gr.length, 1); is(t.r[0].hand.length, 8); },
   'The Auctioneer'() { const t = table(); t.bodies(0, 3); const f = t.summon(0, 'The Auctioneer', { 'The Auctioneer': (d) => d.from.slice(0, 2) }); is(f.bind.length, 2); is(t.r[0].gr.length, 1); },
   'Night Owl'() { const t = table(), a = t.put(0, 'Pigeon'), o = t.put(1, 'Night Owl', { up: false }); t.clash([a], [o]); is(total(t.S, 1), 3); assert.ok(guards(o)); },
   'White Noise Machine'() { const t = table(), b = t.put(1, 'Moose', { up: false, bind: ['pip', 'pip'] }); t.summon(0, 'White Noise Machine'); t.day(); is(b.up, false); t.day(); is(b.up, true); },
@@ -254,5 +254,5 @@ const H = {
 };
 for (const h of HEROES) test('hero: ' + h, () => { const t = table(); t.r[0].hero = h; H[h](t); });
 test('Fear stands up one of yours, or rests a rival one', () => { for (const mine of [0, 1]) { const t = table(), a = t.put(0, 'Moose'), b = t.put(0, 'Pigeon', { up: false }), c = t.put(1, 'Pigeon'), g = t.put(1, 'Jilted Groom', B(1)); t.go({ do: 'clash', f: [a.id], sin: 'Fear' }); t.go({ f: [] }); t.end({ Fear: (d) => { assert.deepEqual(d.from, [a.id, b.id, c.id]); return [mine ? b.id : c.id]; } }); void g; is(b.up, !!mine); is(c.up, !!mine); } });
-test('three wards at most, and they go in the first free spot', () => { const t = table(); for (let i = 0; i < 3; i++) { const c = t.give(0, 'Deadbolt'); while (t.g.d.who !== 0) t.go({ do: 'draw' }); t.go({ do: 'ward', c }); is(t.r[0].wards[i], c); } const c = t.give(0, 'Deadbolt'); while (t.g.d.who !== 0) t.go({ do: 'draw' }); assert.ok(t.g.submit({ do: 'ward', c }).error); });
+test('any number of wards, and a new one fills the first gap', () => { const t = table(), set = () => { const c = t.give(0, 'Deadbolt'); while (t.g.d.who !== 0) t.go({ do: 'draw' }); t.go({ do: 'ward', c }); return c; }; for (let i = 0; i < 6; i++) { const c = set(); is(t.r[0].wards[i], c); } t.r[0].wards[2] = null; const c = set(); is(t.r[0].wards[2], c); is(t.r[0].wards.filter((w) => w !== null).length, 6); });
 test('winning a clash you didn’t start gives you its pips', () => { const t = table(), a = t.put(0, 'Pigeon'), b = t.put(1, 'Moose'); t.S.sins.Love.pips = 3; t.clash([a], [b]); t.end(); is(t.r[1].pips, 23); is(t.r[0].pips, 20); is(t.S.sins.Love.pips, 0); });

@@ -1,5 +1,5 @@
 // Ways to carry two lists of messages between two browsers. A pipe is { send(myWholeList), listen(fn) -> stop, close() }.
-import { botMove } from './bot.js'; import { Match } from './match.js';
+import { botMove, W0, LEVELS } from './bot.js'; import { Match } from './match.js';
 
 // Both players in this page: the practice rival gets a match of its own, and never touches yours.
 export function pair() {
@@ -7,9 +7,9 @@ export function pair() {
   const end = (i) => ({ send(l) { logs[i] = l.slice(); queueMicrotask(() => subs[1 - i]?.(logs[i])); }, listen(fn) { subs[i] = fn; queueMicrotask(() => fn(logs[1 - i])); return () => { subs[i] = null; }; } });
   return [end(0), end(1)];
 }
-export function practice(pipe, { name, deck, saved, wait = () => 900, ready = () => true, change }) {
+export function practice(pipe, { name, deck, saved, wait = () => 900, level = 'Hard', ready = () => true, change }) {
   let timer = null, m = null;
-  const go = () => { timer = null; if (!ready()) { timer = setTimeout(go, 300); return; } if (m.myTurn) { const bad = m.play(botMove(m.g)); if (bad) throw new Error(bad); } };
+  const go = () => { timer = null; if (!ready()) { timer = setTimeout(go, 300); return; } if (m.myTurn) { const bad = m.play(botMove(m.g, Math.random, W0, LEVELS[level])); if (bad) throw new Error(bad); } };
   const think = () => { change?.(); if (!timer && m?.myTurn) timer = setTimeout(go, wait(m)); };
   m = new Match({ seat: 0, name, deck, saved, pipe, change: think });
   think();

@@ -21,7 +21,7 @@ const plural = (n, w, ws = w + 's') => `${n} ${n === 1 ? w : ws}`;
 const an = (w) => `${/^[AEIOU]/.test(w) ? 'an' : 'a'} ${w}`;
 const and = (l) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l.at(-1));
 
-const st = { view: 'home', name: store.get('name', ''), deckId: store.get('deck', 's1'), mine: store.get('decks', []).map((d) => ({ ...d, deck: upToDate(d.deck) })), match: null, bot: null, code: '', key: '', kind: '', u: {}, un: -1, note: '', status: '', peek: null, table: undefined, busy: '', edit: null, filter: 'All', level: 'fundamental', seen: 0, over: false, call: null };
+const st = { view: 'home', name: store.get('name', ''), deckId: store.get('deck', 's1'), mine: store.get('decks', []).map((d) => ({ ...d, deck: upToDate(d.deck) })), match: null, bot: null, code: '', key: '', kind: '', u: {}, un: -1, note: '', status: '', peek: null, table: undefined, busy: '', edit: null, filter: 'All', level: 'fundamental', hard: store.get('hard', 'Easy'), up: '', seen: 0, over: false, call: null };
 const decks = () => [...STARTERS, ...st.mine];
 const deckNow = () => decks().find((d) => d.id === st.deckId) || STARTERS[0];
 
@@ -64,7 +64,7 @@ function face(n) {                               // the whole card, big
   const frame = `${c.t}-${(school || 'generic').toLowerCase()}`, L = (c.text || '').length, size = L > 150 ? 's' : L > 92 ? 'm' : '';
   return `<div class="face is-${c.t} ${size}"><div class="fi" style="background-image:url(look/frame/${frame}.webp),url(look/art/${slug(n)}.webp)"><h3 style="${FIT[n] ? `--fit:${FIT[n]}` : ''}"><span>${esc(n)}</span></h3>${titled ? '' : `${costBox(n)}<div class="cc" style="--bw:${BOXW(c.cost)}">${price(n)}</div>`}
     <div class="bx"><p class="ty">[${kind}]</p><p class="tx">${textOf(n)}</p></div>
-    ${FLAVOUR[n] ? `<p class="fv">${esc(FLAVOUR[n])}</p>` : ''}${c.power !== undefined ? `<p class="pw"><b>${powText(c)}</b></p>` : ''}${titled ? '' : `<p class="lim">${most(c.limit)} max</p>`}</div></div>`;
+    ${FLAVOUR[n] ? `<p class="fv">${esc(FLAVOUR[n])}</p>` : ''}${c.power !== undefined ? `<p class="pw"><b>${powText(c)}</b></p>` : ''}${c.draw ? `<p class="pw dr"><b>${c.draw}</b></p>` : ''}${titled ? '' : `<p class="lim">${most(c.limit)} max</p>`}</div></div>`;
 }
 const row = (n, act, o = {}) => btn(`${ic(n)}<span><b>${esc(n)}</b><small>${o.sub ?? textOf(n)}</small></span>${o.end ?? ''}`, act, { ...o, cls: 'row ' + (o.cls || ''), card: n });
 
@@ -114,12 +114,13 @@ function unit(f) {
     <b>${orb(C[f.n].school)}<span>${esc(f.n)}</span></b><span class="art">${ic(f.n)}${price(f.n)}${f.up ? f.bind.length ? '' : '<em class="band">Leaves this round</em>' : `<em class="band">Resting${canBlock(f) ? ', can block' : ''}</em>`}</span><span class="tag">${C[f.n].kind}<strong class="pow" data-say="${esc(powSay(f, n))}">${n}</strong></span>${f.bind.length ? `<span class="pip bd" data-say="${esc(favSay(f))}">${f.bind.length}</span>` : ''}
     <span class="tags">${f.tok ? `<em class="${f.tok > 0 ? 'spark' : 'damp'}">${sy(f.tok > 0 ? 'boosted' : 'weakened')}<span>${f.tok > 0 ? 'Boosted' : 'Weakened'}</span></em>` : ''}${f.charm !== null ? `<em class="charm">${esc(f.charmName)}</em>` : ''}</span></button>`;
 }
-// A player's three places for wards, face down beside their runes.
+// A player's places for wards, face down beside their runes.
 const crowd = (p) => (fams(st.match.g.S, p).length > 4 ? 'crowd' : '');      // on a phone, five or more familiars stand in two rows
 function wardRow(p) {
-  const m = st.match, S = m.g.S, q = S.p[p], mine = p === m.seat, h = phase(), d = m.g.d, next = q.wards.indexOf(null);
-  return `<div class="slots">${q.wards.map((w, i) => {
-    const seen = mine || q.wseen[i], n = w === null ? '' : S.name[w], can = (h === 'pick' && d.type === (mine ? 'myward' : 'theirward') && d.from.includes(i)) || (mine && h === 'ward' && st.u.c !== undefined && i === next), flip = mine && w !== null && h === 'act' && S.clash?.by !== p && canFlip(w), tap = can || flip;
+  const m = st.match, S = m.g.S, q = S.p[p], mine = p === m.seat, h = phase(), d = m.g.d, set = q.wards.flatMap((w, i) => (w === null ? [] : [i])), gaps = Math.max(1, 3 - set.length), n0 = set.length + gaps;      // no limit, so there's always an empty place at the end
+  return `<div class="slots ${n0 > 3 ? 'tight' : ''}" style="--wn:${n0}">${[...set, ...Array.from({ length: gaps }, (_, i) => -1 - i)].map((i) => {
+    const w = i < 0 ? null : q.wards[i];
+    const seen = mine || q.wseen[i], n = w === null ? '' : S.name[w], can = (h === 'pick' && d.type === (mine ? 'myward' : 'theirward') && d.from.includes(i)) || (mine && h === 'ward' && st.u.c !== undefined && i === -1), flip = mine && w !== null && h === 'act' && S.clash?.by !== p && canFlip(w), tap = can || flip;
     const say = w === null ? `${mine ? 'You can' : esc(q.name) + ' can'} set a ward here, face down.` : seen ? '' : 'A ward, face down. You can’t see which one it is.';
     return `<${tap ? 'button' : 'div'} class="slot ${w === null ? 'none' : ''} ${tap ? 'lit' : ''} ${mine && h === 'flip' && st.u.h === i ? 'on' : ''}" ${w === null ? '' : `data-m="w:${p}:${i}"`} ${tap ? `data-a="${can ? 'ward' : 'flip'}:${i}" data-k="${mine ? '' : 'r'}w${i}"` : 'tabindex="0"'} ${seen && w !== null ? `data-card="${esc(n)}"` : `data-say="${say}"`} aria-label="${w === null ? (can ? 'Set the ward here' : 'No ward here') : `${seen ? esc(n) + ', ' : ''}a ward, face down`}">${w === null ? `<span>${can ? 'Here' : 'Ward'}</span>` : `<i></i><span>${flip ? '<b>Use</b>' : can ? '<b>This one</b>' : ''}${seen ? esc(n) : 'Ward'}</span>`}</${tap ? 'button' : 'div'}>`;
   }).join('')}</div>`;
@@ -161,7 +162,7 @@ function hand() {
   const order = S.clash ? { hex: 0, ward: 1, charm: 2, rune: 3 } : { rune: 0, charm: 1, ward: 2, hex: 3 }, l = q.hand.slice().sort((a, b) => order[card(S, a).t] - order[card(S, b).t] || S.name[a].localeCompare(S.name[b]));
   return l.map((id) => {
     const n = S.name[id], c = C[n], paying = (h === 'use' && u.f !== undefined) || (h === 'charm' && u.f !== undefined && id !== u.c);
-    const can = paying || (h === 'act' && canCast(id)) || (h === 'cast' && canCast(id)) || (['ritual', 'chalk', 'ward', 'charm'].includes(h) && (c.t === 'rune' || (c.t === 'ward' && q.wards.includes(null)) || (c.t === 'charm' && S.f.some((f) => f.charm === null && (f.own === m.seat) !== forRival(n)))) && !(h !== 'ritual' && c.t !== { chalk: 'rune', ward: 'ward', charm: 'charm' }[h])) || (h === 'pick' && ((m.g.d.type === 'ward' && c.t === 'ward') || m.g.d.type === 'hand'));
+    const can = paying || (h === 'act' && canCast(id)) || (h === 'cast' && canCast(id)) || (['ritual', 'chalk', 'ward', 'charm'].includes(h) && (c.t === 'rune' || c.t === 'ward' || (c.t === 'charm' && S.f.some((f) => f.charm === null && (f.own === m.seat) !== forRival(n)))) && !(h !== 'ritual' && c.t !== { chalk: 'rune', ward: 'ward', charm: 'charm' }[h])) || (h === 'pick' && ((m.g.d.type === 'ward' && c.t === 'ward') || m.g.d.type === 'hand'));
     const tag = u.pay?.includes(id) ? 'Paying' : u.bind?.includes(id) ? 'Favour' : u.c === id ? 'This one' : u.v?.includes(id) ? 'This one' : '';
     const k = c.t === 'rune' ? null : cost(S, m.seat, n);
     const pw = S.clash && c.t === 'hex' ? spellPower(S, m.seat, n) : powText(c);
@@ -221,7 +222,7 @@ function tip() {
   st.tip = null; if (st.kind !== 'bot' || m.over || !store.get('basics', false) || st.u.mode) return '';
   const S = m.g.S, h = phase(), seen = store.get('tips', []); if (st.tipped === S.n) return '';
   const t = TIPS.find((x) => x.on === h && !seen.includes(x.id) && (!x.if || x.if(S, m.seat, canCast))); if (!t) return '';
-  st.tip = { id: t.id, n: S.n, at: t.at(S, m.seat) }; return tipBox(t.say, btn('Got it', 'gotit'));
+  st.tip = { id: t.id, n: S.n, at: t.at(S, m.seat) }; return tipBox(typeof t.say === 'function' ? t.say(S, m.seat) : t.say, btn('Got it', 'gotit'));
 }
 // Beside the thing, never on it: tries each side and keeps the one that covers least.
 function placeTip() {
@@ -372,7 +373,8 @@ const views = {
   home: () => { const s = store.get('match', null), nl = !store.get('basics', false); return `<div class="home"><div class="sky" aria-hidden="true">${PLACES.city()}</div><div class="hero"><h1>Grudge</h1><p class="lead">A card game for two players.</p>${BUILD.includes('preview') ? '<p class="dim">This is a preview of the new tutorial, rules and wording.</p>' : ''}<p>Somebody killed Moss. You think your rival did it, and they think you did. Fight it out until the city believes one of you.</p><p class="dim">${s ? 'You have a game in progress.' : store.get('basics', false) ? 'Play the computer, or play a friend online.' : 'New here? Learn the basics first. It’s one short game.'}</p>
     <div class="bb">${s ? btn('Back to your game', 'resume', { cls: 'main big' }) : ''}${btn('Learn the basics', 'story:short', { k: 'learnplay', cls: s || !nl ? 'big' : 'main big' })}${btn('Play the computer', 'practice', { cls: s || nl ? 'big' : 'main big' })}${btn('Play a friend', 'online', { cls: 'big' })}${btn('Build a deck', 'build', { cls: 'big' })}${btn('How to play', 'help', { cls: 'big' })}${btn('Read the story', 'story:intro', { cls: 'big' })}</div></div>
     <div class="gang" aria-hidden="true">${['vesper', 'wick', 'sorrel'].map((k) => `<span>${person(k, k === 'sorrel' ? 'glad' : 'calm')}</span>`).join('')}</div>${credit}</div>`; },
-  practice: () => `<div class="set"><h1>Play the computer</h1><p>Choose a deck to play, then choose your rival. The computer can’t see your hand.</p>${deckPick()}
+  practice: () => `<div class="set"><h1>Play the computer</h1><p>Choose a deck to play, then choose your rival. The computer can’t see your hand.</p>
+    <fieldset class="dp hard"><legend>How hard</legend>${STEPS.map((k) => btn(`<span><b>${k}</b><small>${HARD[k]}</small></span>`, 'hard:' + k, { on: st.hard === k, cls: 'dk' })).join('')}</fieldset>${deckPick()}
     <fieldset class="dp"><legend>Your rival</legend>${STARTERS.filter((d) => !novice() || d.deck.hero !== deckNow().deck.hero).map((d) => btn(`<span class="mug">${person(castOf(d.deck.hero), 'calm', true)}</span><span><b>${d.deck.hero}</b><small>${C[d.deck.hero].school || 'No school'}. ${esc(d.name)}.</small></span>`, 'rdeck:' + d.id, { on: st.rdeck === d.id, cls: 'dk' })).join('')}${btn('<span><b>Surprise me</b><small>A random hero and deck</small></span>', 'rdeck:any', { on: st.rdeck === 'any', cls: 'dk' })}</fieldset>
     <div class="bb">${btn('Start the game', 'startbot', { cls: 'main big' })}${btn('Back', 'home', { cls: 'big' })}</div></div>`,
   online: () => { const t = st.table; return `<div class="set"><h1>Play a friend</h1>${t === undefined ? '<p>Checking the connection…</p>' : t === null ? `<p>This page can’t carry a game between two people from where you’ve opened it. You can still play the computer.</p>${btn('Play the computer', 'practice', { cls: 'main' })}` : `
@@ -420,10 +422,10 @@ function lesson1(S, me) {
   return `<div class="why"><p>${esc(rv)} won ${plural(a.won, 'attack')}, and you won ${t.won || 'none'}.</p><p><b>Try this next time</b></p><p>${try1}</p></div>`;
 }
 function overSheet() {
-  if (st.match.n === 'basics') return `<div class="over"><h1>You win</h1><p>${esc(st.match.L.done)}</p><div class="bb">${btn('Play a full game', 'practice', { k: 'nextnight', cls: 'main big' })}${btn('Play the basics again', 'lesson:basics', { cls: 'big' })}${btn('Read the full story', 'story:intro', { cls: 'big' })}${btn('Back to the start', 'home', { cls: 'big' })}</div></div>`;
+  if (st.match.n === 'basics') return `<div class="over"><h1>You win</h1><p>${esc(st.match.L.done)}</p><div class="bb">${btn('Play your first full game', 'firstgame', { k: 'nextnight', cls: 'main big' })}${btn('Play the basics again', 'lesson:basics', { cls: 'big' })}${btn('Read the full story', 'story:intro', { cls: 'big' })}${btn('Back to the start', 'home', { cls: 'big' })}</div></div>`;
   const m = st.match, S = m.g.S, won = S.win === m.seat, rv = S.p[1 - m.seat].name;
   const how = { track: won ? 'You moved the marker to your end of the track.' : `${rv} moved the marker to their end of the track.`, prize: won ? `${rv} lost a clash with no lives left.` : 'You lost a clash with no lives left.', concede: won ? `${rv} gave up.` : 'You gave up.' }[S.how];
-  return `<div class="over"><h1>${won ? 'You win' : `${esc(rv)} wins`}</h1><p>${esc(how)}</p>${st.kind === 'bot' ? quote(foe(), esc(CAST[foe()][won ? 'lose' : 'win']), won ? 'cross' : 'glad') + (won || S.how === 'concede' ? '' : lesson1(S, m.seat)) : ''}<p class="dim">Round ${S.day}. ${st.kind === 'bot' ? '' : m.checked === null ? 'Waiting for their deck so we can check it.' : m.checked === '' ? 'Both decks opened and checked. Every card was real.' : `Their deck didn’t check out. ${esc(m.checked)}`}</p><div class="bb">${st.kind === 'bot' ? btn('Play again', 'again', { cls: 'main big' }) + (st.undo.length ? btn('Take back your last move', 'undo', { cls: 'big' }) : '') : btn('Another game', 'online', { cls: 'main big' })}${btn('Look at the table', 'close', { cls: 'big' })}${btn('Back to the start', 'home', { cls: 'big' })}</div></div>`;
+  return `<div class="over"><h1>${won ? 'You win' : `${esc(rv)} wins`}</h1><p>${esc(how)}</p>${st.kind === 'bot' ? quote(foe(), esc(CAST[foe()][won ? 'lose' : 'win']), won ? 'cross' : 'glad') + (won || S.how === 'concede' ? '' : lesson1(S, m.seat)) : ''}${st.kind === 'bot' && st.up ? `<p><b>That’s two wins, so your next rival plays on ${st.up}.</b></p>` : ''}<p class="dim">Round ${S.day}. ${st.kind === 'bot' ? (st.up ? '' : `Your rival was on ${st.hard}.`) : m.checked === null ? 'Waiting for their deck so we can check it.' : m.checked === '' ? 'Both decks opened and checked. Every card was real.' : `Their deck didn’t check out. ${esc(m.checked)}`}</p><div class="bb">${st.kind === 'bot' ? btn('Play again', 'again', { cls: 'main big' }) + (st.up ? btn(`Stay on ${STEPS[STEPS.indexOf(st.up) - 1]}`, 'easier', { cls: 'big' }) : !won && st.hard !== 'Easy' ? btn('Play an easier rival', 'easier', { cls: 'big' }) : '') + (st.undo.length ? btn('Take back your last move', 'undo', { cls: 'big' }) : '') : btn('Another game', 'online', { cls: 'main big' })}${btn('Look at the table', 'close', { cls: 'big' })}${btn('Back to the start', 'home', { cls: 'big' })}</div></div>`;
 }
 
 // ---------- drawing
@@ -530,7 +532,7 @@ const openCard = (p) => { if (p.say) return open(() => `<p class="big">${esc(p.s
 const WORDS = { 'Guard': 'Guard: when you’re attacked, it can block even while it’s resting. So you can attack with it and still block.', 'With backup': 'With backup: this works while it’s in a clash beside another of your familiars.', 'When boosted': 'When boosted: this happens once, when it becomes boosted. Boosted is +2 Power. If you have two runes of its kind, it arrives boosted.', 'When summoned': 'When summoned: this happens once, right after you summon it.', 'When it attacks': 'When it attacks: this happens each time you attack with it.', 'Start phase': 'Start phase: this happens at the start of each round while it’s on the table.', 'End phase': 'End phase: this happens at the end of each round while it’s on the table.', 'When you play this': 'When you play this: this happens once, right away.', 'When it leaves': 'When it leaves: this happens when it goes back to your familiar deck.', 'Once a round': 'Once a round: the first time it can happen each round.' };
 function parts(n, f) {
   const c = C[n], box = $('.box', sheet), what = $('.what', box), start = matchMedia('(hover: none)').matches ? 'Tap a part of the card to see what it means.' : 'Point at a part of the card to see what it means.', res = costWord(c) === 'reserve', S = st.match?.g?.S;
-  const TYPE = { familiar: `A ${c.kind}. You need a ${c.kind} Rune to summon it from your familiar deck.`, rune: `A rune. Play it for free, and it lets you summon one ${c.kind} each round.`, hex: 'A hex is a spell. You use it during a clash to add Power.', ward: 'A ward goes face down beside your runes. You can have three. When you’re attacked, pay its cost to use it.', charm: 'A charm goes on a familiar and stays until that familiar leaves.', hero: 'Your hero. This ability works all game.' };
+  const TYPE = { familiar: `A ${c.kind}. You need a ${c.kind} Rune to summon it from your familiar deck.`, rune: `A rune. Play it for free, and it lets you summon one ${c.kind} each round.`, hex: 'A hex is a spell. You use it during a clash to add Power.', ward: 'A ward goes face down beside your runes. You can have as many as you like. When you’re attacked, pay its cost to use it.', charm: 'A charm goes on a familiar and stays until that familiar leaves.', hero: 'Your hero. This ability works all game.' };
   const add = (q, s, e = $(q, box)) => { if (!e || !s) return; e.dataset.part = s; e.tabIndex = 0; e.setAttribute('role', 'button'); };
   add('.cc', c.cost ? `Cost: ${plural(c.cost, 'card')} from your ${res ? 'reserve' : 'hand'}. ${res ? 'They go to the bottom of your spell deck.' : 'They go to your reserve.'}` : 'Cost: free.');
   const pw = f && S ? powSay(f, power(S, f, S.clash && sideOf(S, f.own).includes(f) ? sideOf(S, f.own) : [f], !!S.clash && S.clash.by !== f.own).n) : '';
@@ -582,7 +584,7 @@ async function flip() {
 function changed() {
   const m = st.match; if (!m) return;
   if (st.kind === 'lesson') { if (m.done) store.set('basics', true); return draw(); }
-  if (st.kind === 'bot' && m.over && m.g.S.how !== 'concede') store.set('played', true);
+  if (st.kind === 'bot' && m.over && m.g.S.how !== 'concede') { if (st.counted !== m) { st.counted = m; scored(m.g.S.win === m.seat); } store.set('played', true); }
   if (m.g || st.kind !== 'bot') store.set('match', m.over && m.checked !== null ? null : saved());
   if (st.view === 'waiting' && m.g) { flip(); return; }
   if (m.stuck && st.view === 'coin') { holding = false; st.view = m.g ? 'table' : 'waiting'; }
@@ -593,18 +595,25 @@ function changed() {
   if (m.asked && st.view === 'table' && st.rang !== m.ti) { st.rang = m.ti; if (['menu', 'log', 'pile', 'card', 'rules'].includes(sheet.dataset.kind)) shut(); banner(`${m.rival.name} wants to undo`, 'rv'); }
   draw();
 }
-const saved = () => ({ kind: st.kind, code: st.code, key: st.key, me: st.match.save(), bot: st.bot?.m.save(), undo: st.undo });
+const saved = () => ({ kind: st.kind, code: st.code, key: st.key, me: st.match.save(), bot: st.bot?.m.save(), hard: st.hard, undo: st.undo });
 function clear() { st.match?.close(); st.bot?.close(); st.match = st.bot = null; st.over = st.auto = false; motion.slow = 1; motion.clear(); st.un = -1; st.seen = 0; st.heard = 0; st.rang = -1; st.warned = -1; st.sung = null; st.status = ''; st.note = ''; holding = false; }
 const ready = () => st.view === 'table' && !motion.busy;
 const pace = (m) => { const d = m.g.d; return d.k === 'pick' ? 700 : d.k === 'act' ? 1300 : d.k === 'block' ? 1300 : 1100; };
 // Until somebody has finished a full game against the computer, they get a rune to start with and a rival who isn't their own hero.
+// How hard the computer plays. It starts on Easy, goes up a step after two wins, and never comes down unless you ask.
+const HARD = { Easy: 'It attacks less and makes mistakes.', Medium: 'It attacks every round, and still slips up.', Hard: 'It makes the best move it can find.' }, STEPS = Object.keys(HARD);
+const setHard = (v) => { st.hard = STEPS.includes(v) ? v : 'Easy'; store.set('hard', st.hard); store.set('wins', 0); };
+const scored = (won) => {      // once, when a game against the computer ends
+  const at = STEPS.indexOf(st.hard), w = won ? store.get('wins', 0) + 1 : store.get('wins', 0); store.set('wins', w); st.up = '';
+  if (won && w > 1 && at < 2) { setHard(STEPS[at + 1]); st.up = st.hard; }
+};
 const novice = () => !store.get('played', false);
 const notMe = () => { const x = deckNow().deck.hero, d = STARTERS.find((d) => d.id === st.rdeck); if (novice() && d?.deck.hero === x) st.rdeck = STARTERS.find((d) => d.deck.hero !== x).id; };
 function startBot(call, s) {
-  clear(); st.kind = 'bot'; st.undo = s?.undo || []; const [a, b] = pair(), any = () => mixed((n) => Math.floor(Math.random() * n));
+  clear(); st.kind = 'bot'; st.up = ''; if (s) st.hard = STEPS.includes(s.hard) ? s.hard : 'Hard'; st.undo = s?.undo || []; const [a, b] = pair(), any = () => mixed((n) => Math.floor(Math.random() * n));
   let odd = any(); for (let i = 0; i < 30 && novice() && odd.hero === deckNow().deck.hero; i++) odd = any();
   const deck = s ? s.bot.deck : st.rdeck === 'any' ? odd : (STARTERS.find((d) => d.id === st.rdeck) || STARTERS[2]).deck;
-  st.bot = practice(a, { name: deck.hero, deck, saved: s?.bot, ready, wait: pace });
+  st.bot = practice(a, { name: deck.hero, deck, saved: s?.bot, ready, wait: pace, level: st.hard });
   st.match = new Match({ seat: 1, name: 'You', deck: deckNow().deck, call, pipe: b, saved: s?.me, start: novice(), change: () => queueMicrotask(changed) });
 }
 function startLesson(n) {
@@ -651,6 +660,9 @@ const act = {
   online() { shut(); clear(); goodDeck(); st.view = 'online'; draw(); line(); },
   call(c) { st.call = c; draw(); },
   deck(id) { st.deckId = id; store.set('deck', id); if (st.view === 'practice') notMe(); draw(); },
+  hard(k) { setHard(k); draw(); },
+  easier() { setHard(STEPS[Math.max(0, STEPS.indexOf(st.hard) - 1)]); act.again(); },
+  firstgame() { setHard('Easy'); st.deckId = 's1'; store.set('deck', 's1'); act.startbot(); },
   rdeck(id) { st.rdeck = id; store.set('rdeck', id); draw(); },
   async host() { st.busy = 'Setting up…'; st.note = ''; draw(); st.code = newCode(); await seat(0); },
   async join() {
