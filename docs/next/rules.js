@@ -103,7 +103,7 @@ export const LEVELS = [
 <li><b>End phase</b> happens after the motives get their favours and before anyone loses one.</li>
 <li><b>Printed Power</b> is the number on the card. Tokens, charms and bonuses don’t count.</li>
 <li><b>Join the clash</b> means it fights on your side from now on, and its Power counts.</li>
-<li><b>Doesn’t stand up in the start phase</b> means it sits out one more round.</li></ul>
+<li><b>Doesn’t stand up in the next start phase</b> means it sits out one more round.</li></ul>
 <h2>If it comes up</h2>
 <ul><li><b>Can a familiar attack on the round I summon it?</b> Yes, if you summon it into the street.</li>
 <li><b>Can a familiar go back from the street to a hideout?</b> Only when a card or Fear moves it.</li>

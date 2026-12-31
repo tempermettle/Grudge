@@ -375,7 +375,7 @@ export class Game {
     for (const id of v) r.disc.push(this.take(r.gr, id));
     this.say(p, `{P} discarded ${v.length === 1 ? 'a card' : v.length + ' cards'} from {theirs} reserve.`);
   }
-  *loosen(p, why) { const [f] = yield* this.pickFam(p, fams(this.S, 1 - p).filter((f) => f.bind.length), why, 'Take a favour off a rival familiar.'); if (f) this.unbind(f); }
+  *loosen(p, why) { const [f] = yield* this.pickFam(p, fams(this.S, 1 - p).filter((f) => f.bind.length), why, 'Remove a favour from a rival familiar.'); if (f) this.unbind(f); }
   *focusOne(p, list, why, text = 'Pick a familiar to boost.') { const [f] = yield* this.pickFam(p, list.filter((f) => f.tok < 1), why, text); if (f) yield* this.focus(f); }
   *unfocusOne(p, list, why, n = 1) { const v = yield* this.pickFam(p, list.filter((f) => f.tok > -1 && !safe(f)), why, n > 1 ? `Weaken up to ${n} rival familiars.` : 'Pick a rival familiar to weaken.', { max: n }); for (const f of v) this.unfocus(f); }
   *restOne(p, list, why, n = 1) { const v = yield* this.pickFam(p, list.filter((f) => f.up && !safe(f)), why, n > 1 ? `Rest ${n} rival familiars.` : 'Rest a rival familiar.', { min: n, max: n }); for (const f of v) { f.up = false; this.say(p, `{P} rested ${f.n}.`); } }
@@ -583,7 +583,7 @@ export class Game {
       case 'The Bus Driver': yield* this.bring(p, n, { n: 3, not: f, text: 'Who gets a ride into the street?' }); break;
       case 'Magpie': yield* this.deckToGrudge(p, 2, n); break;
       case 'The Auctioneer': yield* this.bindFrom(p, f, 2, n, true); break;
-      case 'White Noise Machine': { const [x] = yield* this.pickFam(p, fams(S, r), n, 'Who stays resting next round?'); if (x) { x.stun = true; this.say(p, `${x.n} won’t stand up in the start phase.`); } break; }
+      case 'White Noise Machine': { const [x] = yield* this.pickFam(p, fams(S, r), n, 'Who stays resting next round?'); if (x) { x.stun = true; this.say(p, `${x.n} won’t stand up in the next start phase.`); } break; }
       case 'Night Nurse': { const [x] = yield* this.pickFam(p, mine().filter((x) => !x.up), n, 'Stand up one of your other familiars.'); if (x) this.stand(x); break; }
       case 'Imaginary Friend': { const [x] = yield* this.pickFam(p, mine(), n, 'Whose printed Power does it copy?'); if (x) { f.base = base(x); this.say(p, `Imaginary Friend copied ${x.n}. It’s ${f.base} Power now.`); } break; }
       case 'Phone Book': { const x = yield* this.find(p, n, 'hex', 'Find a hex in your deck and put it in your hand.'); if (x) { q.hand.push(x.id); this.say(p, `{P} found ${x.n}.`); } break; }
@@ -616,7 +616,7 @@ export class Game {
       const b = yield { k: 'block', who: r, from: can, check: (b) => (Array.isArray(b.f) && uniq(b.f) && b.f.every((x) => can.includes(x)) ? null : 'Pick standing familiars in the street.') };
       cl.def = b.f.slice();
     }
-    this.say(r, cl.def.length ? `{P} blocked with ${cl.def.map((id) => fam(S, id).n).join(' and ')}.` : '{P} didn’t block.');
+    this.say(r, cl.def.length ? `{P} blocked with ${cl.def.map((id) => fam(S, id).n).join(' and ')}.` : can.length ? '{P} didn’t block.' : '{P} had nobody to block with.');
     cl.step = 'act';
     while (cl.passes < 2) {
       const w = cl.turn, b = yield { k: 'act', who: w, check: (x) => this.checkAct(w, x) };
@@ -632,7 +632,7 @@ export class Game {
     if (n === 'Slot Machine') { const [id] = yield* this.deckToGrudge(p, 1, n); if (id !== undefined && card(S, id).t === 'hex') { cl.plus[f.id] = 5; this.say(p, 'Slot Machine paid out: +5 Power.'); } }
     if (n === 'Moss’s Dog') yield* this.sniff(p, n);
     if (n === 'Toaster') yield* this.focus(f);
-    if (n === 'Something Borrowed' && f.bind.length) { const [x] = yield* this.pickFam(p, [f], n, 'Take a favour off it for 4 more Power?', { may: true }); if (x) { this.unbind(f); cl.plus[f.id] = 4; } }
+    if (n === 'Something Borrowed' && f.bind.length) { const [x] = yield* this.pickFam(p, [f], n, 'Remove a favour from it for 4 more Power?', { may: true }); if (x) { this.unbind(f); cl.plus[f.id] = 4; } }
     if (n === 'Guinea Pig') { this.draw(p); this.say(p, 'Guinea Pig: {P} drew a card.'); }
     if (n === 'Cold Spot') yield* this.loosen(p, n);
     if (n === 'The Bouncer') yield* this.rivalHome(p, n, 'Move a rival familiar out of the street to a hideout.');
@@ -717,7 +717,7 @@ export class Game {
       case 'Hot Doorknob': yield* this.unfocusOne(p, foes(), n); break;
       case 'Smoke Alarm': yield* this.focusOne(p, sideOf(S, p), n); break;
       case 'Spiked Punch': for (const f of foes()) if (!safe(f)) this.unfocus(f); break;
-      case 'Flypaper': { const [f] = yield* this.pickFam(p, foes(), n, 'Who sticks to it?'); if (f) { f.stun = true; this.say(p, `${f.n} won’t stand up in the start phase.`); } break; }
+      case 'Flypaper': { const [f] = yield* this.pickFam(p, foes(), n, 'Who sticks to it?'); if (f) { f.stun = true; this.say(p, `${f.n} won’t stand up in the next start phase.`); } break; }
       case 'Final Notice': yield* this.eatGrudge(p, 3, n); break;
       case 'Revolving Door': case 'Who’s There?': yield* this.join(p, fams(S, p), n); break;
       case 'Yard Sale': yield* this.join(p, fams(S, p), n); yield* this.fromGrudge(p, 1, n); break;
@@ -801,7 +801,7 @@ export class Game {
     } else if (sin === 'Love') { this.draw(p, 3); this.say(p, 'Love: {P} drew 3 cards.'); }
     else if (sin === 'Money') yield* this.fromGrudge(p, 4, why);
     else if (sin === 'Jealousy') {
-      const q = S.p[p], [f] = yield* this.pickFam(p, S.f.filter((f) => (f.own === p ? q.gr.length : f.bind.length)), why, q.gr.length ? 'Put a favour on one of yours by putting a card from your reserve under your deck, or take a favour off a rival one.' : 'Take a favour off a rival familiar.');
+      const q = S.p[p], [f] = yield* this.pickFam(p, S.f.filter((f) => (f.own === p ? q.gr.length : f.bind.length)), why, q.gr.length ? 'Put a favour on one of yours by putting a card from your reserve under your deck, or remove a favour from a rival one.' : 'Remove a favour from a rival familiar.');
       if (f && f.own === p) yield* this.bindGrudge(p, [f], why); else if (f) this.unbind(f);
     } else {
       const free = freeHaunts(S, r).length;      // Fear

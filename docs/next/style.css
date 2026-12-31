@@ -299,3 +299,5 @@ li>.sy{margin-right:3px}
 .alarm{position:fixed;z-index:22;left:50%;top:42%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 24px));background:var(--cream);color:var(--dark);border-radius:16px;padding:18px 22px 20px;display:grid;gap:8px;text-align:center;box-shadow:0 0 0 100vmax #0009,0 20px 50px #000;animation:tip .3s both}.alarm>b{font:700 34px/1 "Barlow Condensed",sans-serif}.alarm p{font-size:18px;line-height:1.3}.alarm .b{margin-top:6px}
 .row.seen1[aria-disabled=true]{opacity:1;cursor:default}
 @media(max-width:999px){.wtag,button.wtag{right:2px;top:auto;bottom:-2px;font-size:0;line-height:0}.wtag i{width:23px;height:32px;border-radius:3px}button.wtag i{width:27px;height:37px}}
+/* a ward keeps clear of its hideout's words, and a small familiar shows its token as a symbol so the Power stays readable */
+@media(min-width:1000px){.haunt:has(.wtag) .hn{padding-right:42px}.unit.small .tags em span{display:none}.unit.small .tags em{padding:2px 4px}.unit.small .tags .sy{margin:0}}
