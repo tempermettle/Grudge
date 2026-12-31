@@ -11,7 +11,7 @@ test('starter decks follow the deck rules', () => { for (const d of STARTERS) as
 function wander(g, rnd) {
   const S = g.S, d = g.d, p = d.who, q = S.p[p], any = (l) => l[Math.floor(rnd() * l.length)]; if (rnd() < 0.4) return null;
   if (d.k === 'act') {
-    const o = [...q.hand.filter((i) => CARDS[S.name[i]].t === 'hex').map((c) => ({ do: 'hex', c, n: S.name[c] })), ...(S.clash.by === p ? [] : q.wards.flatMap((w, h) => (w === null ? [] : [{ do: 'ward', h, n: S.name[w] }])))].filter((a) => !(a.do === 'hex' && S.clash.shut[p]) && cost(S, p, a.n) <= q.gr.length + q.pips);
+    const o = [...q.hand.filter((i) => CARDS[S.name[i]].t === 'hex').map((c) => ({ do: 'hex', c, n: S.name[c] })), ...(S.clash.by === p ? [] : q.wards.flatMap((w, h) => (w === null ? [] : [{ do: 'ward', h, n: S.name[w] }])))].filter((a) => !(a.do === 'hex' && S.clash.shut[p]) && cost(S, p, a.n) <= q.gr.length);
     if (!o.length) return null; const { n, ...a } = any(o), k = cost(S, p, n), pip = Math.max(0, k - q.gr.length); return { ...a, pip, pay: q.gr.slice(0, k - pip) };
   }
   if (d.k === 'ritual') {
@@ -68,7 +68,7 @@ function table(d0 = { ...starter('Vesper'), familiars: PALS }, d1 = { ...starter
   const give = (p, n, z = 'hand') => { const id = g.mint(p, n); S.p[p][z].push(id); if (z === 'gr') S.pub[id] = true; return id; };
   const ward = (p, n, i) => { S.p[p].wards[i] = g.mint(p, n); };
   S.p.forEach((q) => { q.hand = []; });
-  const go = (a) => { const x = g.submit(a); assert.ok(!x.error, x.error); return x; };
+  const go = (a) => { if (a.pip) { const q = S.p[g.d.who], hand = ['use', 'charm'].includes(a.do), z = hand ? 'hand' : 'gr', l = Array.from({ length: a.pip }, () => { const id = g.mint(g.d.who, 'Spit'); S.pub[id] = !hand; q[z].unshift(id); return id; }); a = { ...a, pay: [...a.pay, ...l], pip: 0 }; const y = g.submit(a); assert.ok(!y.error, y.error); for (const k of ['gr', 'deck', 'hand']) q[k] = q[k].filter((i) => !l.includes(i)); return y; } const x = g.submit(a); assert.ok(!x.error, x.error); return x; };
   return { g, S, put, give, ward, go };
 }
 test('the rules doc’s “Watch one” clash, 13 to 12', () => {
@@ -85,8 +85,8 @@ test('the rules doc’s “Watch one” clash, 13 to 12', () => {
   assert.equal(repo.bind.length, 0); assert.equal(g.d.why, 'Short Fuse'); go({ v: [wall.id] });
   assert.ok(fuse.up && wall.up && !repo.up); assert.equal(wall.tok, 1); assert.equal(g.d.who, 1); assert.equal(g.d.k, 'ritual');
 });
-test('bind as often as you like: cards go to your Grudge, and the coins go back to the pile at dawn', () => {
-  const { S, give, g, go } = table(), q = S.p[0]; q.haunts = ['The Ringing Payphone', 'The Burn Barrel', 'The Last Bus Stop']; q.circ.push({ id: 0, k: 'Golem', up: true }); q.pips = 5; const f = q.fdeck.find((i) => S.name[i] === 'Load-Bearing Promise'), l = [1, 2, 3].map(() => give(0, 'Spit'));
+test('put on as many favours as you like: cards go to your Grudge, and favours come off at dawn', () => {
+  const { S, give, g, go } = table(), q = S.p[0]; q.haunts = ['The Ringing Payphone', 'The Burn Barrel', 'The Last Bus Stop']; q.circ.push({ id: 0, k: 'Golem', up: true }); q.pips = 2; const f = q.fdeck.find((i) => S.name[i] === 'Load-Bearing Promise'), l = [1, 2, 3].map(() => give(0, 'Spit'));
   assert.ok(g.submit({ do: 'use', i: 0, f, at: 0, pay: [], pip: 3, bind: l, bpip: 3 }).error); assert.ok(g.submit({ do: 'use', i: 0, f, at: 0, pay: [l[0]], pip: 2, bind: l, bpip: 0 }).error);
   const gr = q.gr.length; go({ do: 'use', i: 0, f, at: 0, pay: [], pip: 3, bind: l, bpip: 2 }); const x = S.f.at(-1);
   assert.deepEqual(x.bind, Array(5).fill('pip')); assert.equal(q.pips, 0); assert.equal(q.gr.length, gr + 3); assert.ok(l.every((i) => q.gr.includes(i)));
@@ -97,15 +97,15 @@ test('a tie costs nobody and the sin comes back with a pip', () => {
   go({ do: 'clash', f: [a.id], sin: 'Love' }); go({ f: [b.id] }); go({ do: 'pass' }); go({ do: 'pass' });
   assert.ok(S.result.tie && S.sins.Love.up); assert.equal(S.sins.Love.pips, 1); assert.equal(S.p[0].prize.length + S.p[1].prize.length, 12); assert.ok(!a.up && !b.up);
 });
-test('cards from another school cost the same, and pips pay', () => {
+test('cards from another school cost the same, and favours never pay a cost', () => {
   const { S, give, g, go } = table(); S.p[0].hero = 'Wick'; assert.equal(cost(S, 0, 'Load-Bearing Promise'), 3); assert.equal(cost(S, 0, 'Dumpster'), 3);
-  S.p[0].circ.push({ id: 0, k: 'Golem', up: true }); S.p[0].pips = 4; const f = S.p[0].fdeck.find((i) => S.name[i] === 'Load-Bearing Promise');
-  assert.ok(g.submit({ do: 'use', i: 0, f, at: 0, pay: [], pip: 2, bind: [], bpip: 0 }).error); go({ do: 'use', i: 0, f, at: 0, pay: [], pip: 3, bind: [], bpip: 1 }); assert.equal(S.p[0].pips, 0);
+  S.p[0].circ.push({ id: 0, k: 'Golem', up: true }); S.p[0].pips = 4; const l = [1, 2, 3].map(() => give(0, 'Spit')), f = S.p[0].fdeck.find((i) => S.name[i] === 'Load-Bearing Promise');
+  assert.ok(g.submit({ do: 'use', i: 0, f, at: 0, pay: [], pip: 3, bind: [], bpip: 0 }).error); assert.ok(g.submit({ do: 'use', i: 0, f, at: 0, pay: l.slice(1), pip: 1, bind: [], bpip: 0 }).error); go({ do: 'use', i: 0, f, at: 0, pay: l, pip: 0, bind: [], bpip: 1 }); assert.equal(S.p[0].pips, 3);
 });
 test('focus: two circles of a kind and it arrives focused, and its When focused line goes off once', () => {
   const { g, S, go, put } = table(); const q = S.p[0]; q.hero = 'Wick'; q.pips = 9; q.circ.push(...['Beast', 'Beast', 'Golem', 'Golem'].map((k) => ({ id: 0, k, up: true })));
   put(0, 'Pilot Light', 0); put(0, 'The Notary', 1); const id = (n) => q.fdeck.find((i) => S.name[i] === n);
-  assert.ok(g.submit({ do: 'use', i: 0, f: id('Furnace Hound'), at: 'a', pay: [], pip: 3, bind: [], bpip: 0 }).error);   // no more summoning straight in
+  assert.ok(g.submit({ do: 'use', i: 0, f: id('Furnace Hound'), at: 0, pay: [], pip: 0, bind: [], bpip: 0 }).error);   // that hideout is taken
   go({ do: 'use', i: 0, f: id('Furnace Hound'), at: 2, pay: [], pip: 3, bind: [], bpip: 0 }); const h = S.f.at(-1); assert.equal(h.tok, 1); assert.equal(g.d.why, 'Furnace Hound'); go({ v: [h.id] }); assert.equal(h.at, 'a');
   go({ do: 'draw' }); go({ do: 'use', i: 2, f: id('Dumpster'), at: 2, pay: [], pip: 3, bind: [], bpip: 0 });
   const f = S.f.at(-1); assert.equal(f.bind.length, 1); assert.equal(power(S, f, [f], false).n, 8);
@@ -117,9 +117,9 @@ test('focusing an unfocused familiar only takes the token off', () => {
 });
 test('a rival can set off your Golem, and both browsers give it a coin', () => {
   const d = STARTERS.map((s) => s.deck), g = [new Game(mk('z', d[0], d[1], 1)), new Game(mk('z', d[0], d[1], 0))];
-  for (const x of g) { const S = x.S; for (const [p, n, tok] of [[0, 'Minor Duke', 0], [1, 'Dumpster', -1]]) { const id = x.mint(p, n); S.pub[id] = true; S.f.push({ id, own: p, n, at: 'a', up: true, tok, bind: [], charm: null, charmName: null }); } S.p[0].pips = 9; const h = x.mint(0, 'Lead into Gold'); S.p[0].hand.push(h); }
+  for (const x of g) { const S = x.S; for (const [p, n, tok] of [[0, 'Minor Duke', 0], [1, 'Dumpster', -1]]) { const id = x.mint(p, n); S.pub[id] = true; S.f.push({ id, own: p, n, at: 'a', up: true, tok, bind: [], charm: null, charmName: null }); } const h = x.mint(0, 'Lead into Gold'); S.p[0].hand.push(h); for (let i = 0; i < 4; i++) { const id = x.mint(0, 'Spit'); S.pub[id] = true; S.p[0].gr.push(id); } }
   const go = (p, a) => { const x = g[p].submit(a); assert.ok(!x.error, x.error); const y = g[1 - p].submit(a, x.reveal); assert.ok(!y.error, y.error); assert.equal(pub(g[0]), pub(g[1])); };
-  const S = g[0].S, [a, b] = S.f; go(0, { do: 'clash', f: [a.id], sin: 'Love' }); go(1, { f: [b.id] }); go(1, { do: 'pass' }); go(0, { do: 'hex', c: S.p[0].hand.at(-1), pay: [], pip: CARDS['Lead into Gold'].cost }); 
+  const S = g[0].S, [a, b] = S.f; go(0, { do: 'clash', f: [a.id], sin: 'Love' }); go(1, { f: [b.id] }); go(1, { do: 'pass' }); go(0, { do: 'hex', c: S.p[0].hand.at(-1), pay: S.p[0].gr.slice(0, CARDS['Lead into Gold'].cost), pip: 0 }); 
   if (g[0].d.k === 'pick' && g[0].d.type === 'fam') go(0, { v: [b.id] });
   assert.equal(b.bind.length, 1); assert.equal(b.tok, 1);
 });
@@ -142,4 +142,10 @@ test('there are five motives, and Jealousy binds one of yours or takes a binding
     t.go({ v: [mine ? a.id : b.id] }); if (mine && t.g.d.why === 'Jealousy') t.go({ v: [t.S.p[0].gr.at(-1)] });
     assert.equal(a.bind.length, mine ? 1 : 0); assert.equal(b.bind.length, mine ? n : n - 1); assert.equal(t.S.p[0].gr.length, mine ? gr - 1 : gr);
   }
+});
+
+test('summon into the street, even with full hideouts: it can attack that night, and it counts as moving in', () => {
+  const { S, put, give, go } = table(undefined, undefined), q = S.p[0]; q.circ.push({ id: 0, k: 'Beast', up: true }, { id: 0, k: 'Golem', up: true }); for (let i = 0; i < 3; i++) put(0, 'The Notary', i);
+  const l = [1, 2, 3].map(() => give(0, 'Spit')); go({ do: 'use', i: 0, f: q.fdeck.find((i) => S.name[i] === 'Furnace Hound'), at: 'a', pay: l, pip: 0, bind: [], bpip: 0 });
+  const h = S.f.at(-1); assert.equal(h.at, 'a'); assert.ok(h.up); assert.equal(h.moved, S.day); assert.equal(h.bind.length, 0); go({ do: 'draw' }); go({ do: 'clash', f: [h.id], sin: 'Love' }); assert.ok(S.clash);
 });

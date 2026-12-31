@@ -47,8 +47,6 @@ export const READY = [
    "Whatever"
   ],
   "familiars": [
-   "Fireflies",
-   "Fireflies",
    "Furnace Hound",
    "Furnace Hound",
    "Short Fuse",
@@ -56,6 +54,8 @@ export const READY = [
    "The Line Cook",
    "The Line Cook",
    "Fire Inspector",
+   "Fireflies",
+   "Moss’s Dog",
    "Night Guard",
    "Nosy Neighbour",
    "The Arsonist"
@@ -71,7 +71,7 @@ export const READY = [
  {
   "hero": "Vesper",
   "name": "Till Dawn",
-  "idea": "Bind your familiars so they stay for nights, and make each binding count.",
+  "idea": "Put favours on your familiars so they stay for rounds, and make each favour count.",
   "spells": [
    "Devil Rune",
    "Devil Rune",
@@ -183,16 +183,16 @@ export const READY = [
    "Water It Down"
   ],
   "familiars": [
-   "Golden Goose",
-   "Golden Goose",
-   "Guinea Pig",
-   "Guinea Pig",
    "Lab Rat",
    "Lab Rat",
+   "Lab Rat",
+   "Golden Goose",
+   "Golden Goose",
    "Quicksilver",
    "Quicksilver",
    "Pigeon",
    "Secondhand Smoke",
+   "The Bartender",
    "The Intern",
    "The Understudy"
   ],
@@ -207,7 +207,7 @@ export const READY = [
  {
   "hero": "Dr. Pell",
   "name": "Past Due",
-  "idea": "Take their bindings, then hit whoever’s left without one.",
+  "idea": "Take their favours, then hit whoever’s left without one.",
   "spells": [
    "Devil Rune",
    "Devil Rune",
@@ -225,24 +225,24 @@ export const READY = [
    "The Last Word",
    "The Last Word",
    "The Last Word",
-   "Bleed Dry",
-   "Bleed Dry",
-   "Bleed Dry",
+   "You Can Leave Now",
+   "You Can Leave Now",
+   "You Can Leave Now",
    "Baby Tooth",
    "Baby Tooth",
    "Bad Blood",
    "Bad Blood",
+   "Bleed Dry",
+   "Bleed Dry",
    "Chalk Dust",
    "Chalk Dust",
    "Running on Empty",
    "Running on Empty",
-   "You Can Leave Now",
-   "You Can Leave Now",
    "You Owe Me",
    "You Owe Me",
-   "Blood in the Water",
    "Do Not Enter",
    "Double Dare",
+   "Everything I Never Said",
    "Evil Eye",
    "Fat Leech",
    "I’ll Take That",
@@ -253,16 +253,16 @@ export const READY = [
   "familiars": [
    "Basement Vampire",
    "Basement Vampire",
-   "Cold Spot",
-   "Cold Spot",
-   "Night Guard",
-   "Night Guard",
-   "The Landlord",
-   "The Landlord",
    "Funeral Band",
+   "Funeral Band",
+   "Night Guard",
+   "Night Guard",
    "Parking Meter",
-   "School Bus",
-   "The Debt Collector"
+   "Parking Meter",
+   "Cold Spot",
+   "The Debt Collector",
+   "The Landlord",
+   "The Understudy"
   ],
   "haunts": [
    "The Blood Clinic",
@@ -301,8 +301,6 @@ export const READY = [
    "Snap Back",
    "Snap Back",
    "Snap Back",
-   "Keep Moving",
-   "Keep Moving",
    "Tag, You’re It",
    "Tag, You’re It",
    "Wool Scarf",
@@ -311,10 +309,12 @@ export const READY = [
    "Bus Pass",
    "Chalk Dust",
    "Double Dare",
+   "Everything I Never Said",
    "Evil Eye",
    "I Can Wait",
+   "Keep Moving",
    "Kick Me Sign",
-   "Reel It In",
+   "Packed Lunch",
    "Road Closed",
    "Tangled Up"
   ],
@@ -327,9 +327,9 @@ export const READY = [
    "The Bus Driver",
    "The Bus Driver",
    "Corner Spider",
-   "Pigeon",
+   "Moose",
+   "Old Roommate",
    "Soup Kitchen Cook",
-   "Tailgater",
    "The Understudy"
   ],
   "haunts": [
@@ -343,7 +343,7 @@ export const READY = [
  {
   "hero": "Aunt Dot",
   "name": "Estate Sale",
-  "idea": "Fill your Grudge, keep it full, and let it do the fighting.",
+  "idea": "Fill your reserve, keep it full, and let it do the fighting.",
   "spells": [
    "Beast Rune",
    "Beast Rune",
@@ -591,6 +591,8 @@ export const READY = [
    "Wool Scarf"
   ],
   "familiars": [
+   "Mailbox",
+   "Mailbox",
    "The Doorman",
    "The Doorman",
    "The Locksmith",
@@ -600,9 +602,7 @@ export const READY = [
    "Crossing Guard",
    "Garden Gnome",
    "Ghost Sign",
-   "Mailbox",
-   "Night Guard",
-   "Soup Kitchen Cook"
+   "Night Guard"
   ],
   "haunts": [
    "The Sign Shop",
@@ -659,17 +659,17 @@ export const READY = [
    "Wool Scarf"
   ],
   "familiars": [
-   "Moose",
-   "Moose",
-   "Moose",
    "Old Roommate",
    "Old Roommate",
    "Old Roommate",
    "Goldfish",
    "Goldfish",
-   "Minor Duke",
+   "Moose",
+   "Moose",
+   "Night Guard",
+   "Night Guard",
    "Moss’s Dog",
-   "Nosy Neighbour",
+   "Pigeon",
    "Soup Kitchen Cook"
   ],
   "haunts": [

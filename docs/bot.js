@@ -16,8 +16,7 @@ export function botMove(g, rnd = Math.random, q = W0) {
   const nm = (id) => S.name[id], have = (k) => me.circ.filter((c) => c.k === k).length;
   const keep = (id) => { const c = C[nm(id)]; if (c.t === 'rune') return have(c.kind) === 0 ? 2.5 : have(c.kind) === 1 ? 2 : 0.5; return c.t === 'hex' ? 1 + c.power * 0.35 : 2.2; };
   const cheap = (l) => l.slice().sort((a, b) => keep(a) - keep(b));
-  // cards first or pips first: pips are the better bindings to keep for hexes, so pay with them only when cards are good
-  const payWith = (l, n) => { const c = cheap(l), pip = Math.min(me.pips, Math.max(0, n - c.length, Math.min(n, me.pips))); return n - pip > c.length ? null : { pip, pay: c.slice(0, n - pip) }; };
+  const payWith = (l, n) => { const c = cheap(l); return n > c.length ? null : { pip: 0, pay: c.slice(0, n) }; };
 
   if (d.k === 'pick') return { v: pick() };
   if (d.k === 'block') return { f: block() };
@@ -105,7 +104,7 @@ export function botMove(g, rnd = Math.random, q = W0) {
     if (def) me.wards.forEach((id, h) => { if (id !== null) add(id, { do: 'ward', h }); });
     const ok = o.filter((x) => x.v >= need); if (ok.length) return top(ok, (x) => -x.c).a;
     // a ward somebody looked at is no secret: don't spend cards on a clash it would turn
-    const trap = def ? 0 : Math.max(0, ...rv.wards.map((w, h) => (w !== null && rv.wseen[h] && cost(S, 1 - p, nm(w)) <= rv.gr.length + rv.pips ? spellPower(S, 1 - p, nm(w), 0, h) : 0)));
+    const trap = def ? 0 : Math.max(0, ...rv.wards.map((w, h) => (w !== null && rv.wseen[h] && cost(S, 1 - p, nm(w)) <= rv.gr.length ? spellPower(S, 1 - p, nm(w), 0, h) : 0)));
     const reach = o.map((x) => x.v).sort((a, b) => b - a).slice(0, 3).reduce((a, b) => a + b, 0);
     return reach >= need + trap ? top(o, (x) => x.v - x.c).a : { do: 'pass' };
   }
@@ -132,13 +131,13 @@ export function botMove(g, rnd = Math.random, q = W0) {
     if (me.gr.length) { const l = cheap(me.gr); o.push([q.brood + 0.1 * keep(l[l.length - 1]), { do: 'brood', take: l[l.length - 1], bury: l.length > 1 ? l[0] : null }]); }
     me.circ.forEach((c, i) => {
       if (!c.up) return; const two = have(c.k) > 1;
-      const at = free[0]; if (at === undefined) return;
+      const at = free[0] === undefined || me.rit > 1 ? 'a' : free[0];      // the street while there's still time to fight tonight
       for (const f of me.fdeck) {
         const x = C[nm(f)]; if (x.kind !== c.k) continue;
-        const k = cost(S, p, nm(f)), pip = Math.max(0, k - me.hand.length); if (pip > me.pips) continue; const pay = { pip, pay: cheap(me.hand).slice(0, k - pip) };      // cards first, because they come back as hexes
+        const k = cost(S, p, nm(f)), pip = 0; if (k > me.hand.length) continue; const pay = { pip, pay: cheap(me.hand).slice(0, k) };      // cards first, because they come back as hexes
         const rest = cheap(me.hand.filter((h) => !pay.pay.includes(h)));
         for (let nb = 0; nb <= rest.length + me.pips - pip; nb++) {
-          const bpip = Math.min(nb, me.pips - pip), bonus = (two ? q.sTwo : 0) + q.arr * (ARRIVE[nm(f)] || 0) + (nm(f) === 'Imaginary Friend' ? 0.15 * (Math.max(1, ...fams(S, p).map(base)) - 1) : 0) + (me.hu ? 0 : me.hero === 'Gil' && !x.school ? 0.6 : me.hero === 'Vesper' && nb ? 0.8 : me.hero === 'Wick' && two ? 0.8 : 0);
+          const bpip = Math.min(nb, me.pips - pip), bonus = (two ? q.sTwo : 0) + (at === 'a' ? 0.45 * x.power : 0) + q.arr * (ARRIVE[nm(f)] || 0) + (nm(f) === 'Imaginary Friend' ? 0.15 * (Math.max(1, ...fams(S, p).map(base)) - 1) : 0) + (me.hu ? 0 : me.hero === 'Gil' && !x.school ? 0.6 : me.hero === 'Vesper' && nb ? 0.8 : me.hero === 'Wick' && two ? 0.8 : 0);
           o.push([q.sP * x.power - q.sC * (k - pip) - q.sPip * (pip + bpip) - q.sCard * (nb - bpip) + q.sB * x.power * (1 - q.sQ ** nb) + bonus + 0.8, { do: 'use', i, f, at, ...pay, bpip, bind: rest.slice(0, nb - bpip) }]);
         }
       }
@@ -148,7 +147,7 @@ export function botMove(g, rnd = Math.random, q = W0) {
     const up = arena(S, p).filter((f) => f.up).sort((a, b) => val(b) - val(a)).slice(0, 5), sins = Object.keys(MOTIVES).filter((s) => S.sins[s].up);
     if (up.length && sins.length) {
       const dv = fams(S, 1 - p).filter((f) => (f.at === 'a' ? f.up || f.n === 'Night Owl' : f.up && buttsIn(f))), dn = dv.reduce((a, f) => a + power(S, f, dv, true).n, 0), wards = rv.wards.filter((w) => w !== null).length;
-      const hex = me.hand.filter((c) => card(S, c).t === 'hex' && cost(S, p, nm(c)) <= me.gr.length + me.pips).map((c) => card(S, c).power).sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0);
+      const hex = me.hand.filter((c) => card(S, c).t === 'hex' && cost(S, p, nm(c)) <= me.gr.length).map((c) => card(S, c).power).sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0);
       const theirs = Math.min(5, 0.35 * rv.hand.length) + Math.min(3, 0.3 * rv.gr.length), sin = top(sins, (s) => worth(s) + 0.9 * S.sins[s].pips + rnd() * q.noise);
       const lead = p === 0 ? S.track : -S.track, pips = 0.9 * S.sins[sin].pips;
       for (let m = 1; m < 1 << up.length; m++) {

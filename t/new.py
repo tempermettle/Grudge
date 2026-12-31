@@ -21,7 +21,7 @@ try:
           asks[x[0]]=1
           if x[1]>1 or (w<1000 and x[2]>1): wide.add(tuple(x))
           for o in g.evaluate(OVER): wide.add(o)
-          if x[0] in('Butt in','The City Clerk','I Know What You Did','Phone Book','Plan B','Doorbell Camera','Getaway Car','Restraining Order','Tripwire','I’d Know It Anywhere') and x[0] not in shots: shots.add(x[0]); g.screenshot(path=f't/s/new{w}-{x[0].replace(" ","")}.png')
+          if x[0] in('Guard','The City Clerk','I Know What You Did','Phone Book','Plan B','Doorbell Camera','Getaway Car','Restraining Order','Tripwire','I’d Know It Anywhere') and x[0] not in shots: shots.add(x[0]); g.screenshot(path=f't/s/new{w}-{x[0].replace(" ","")}.png')
       hist=r_[-6:]; g.close()
     print('last game steps',len(r_),r_[-12:]);
     print(w,'games finished',won,'started',n,'errors',er[:4],'overflow',list(wide)[:8]); print('  asked by',[a for a in asks if a and not a.startswith(('Your','Rival','Day'))][:60]); b.close()

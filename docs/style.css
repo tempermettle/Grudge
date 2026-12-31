@@ -171,7 +171,7 @@ html.fixed,html.fixed body{overflow:hidden;height:100%;overscroll-behavior:none}
 .strip{height:100%;padding:0 8px;gap:6px;border-width:2px}.side{gap:6px}.side strong{font-size:38px}.mc{flex:0 1 32px;min-width:14px;height:38px;border-width:2px}.mc .ic{width:24px;height:24px}.mc b{font-size:12px;line-height:13px}.for{line-height:1}.for .ic{width:18px;height:18px}.for b{font-size:16px}.for small{font-size:11px}
 .piles{display:flex;gap:4px;padding:0;justify-content:flex-end}.pile{flex:0 1 auto;flex-direction:row;align-items:center;gap:4px;padding:0 6px;border-width:1.5px}.pile small{display:none}.pile b{font-size:13px}.pile::after{content:attr(data-n);font:700 14px/1 "Barlow Condensed",sans-serif;color:var(--pip)}
 .panel{border:0;border-radius:10px;padding:0 9px 5px;gap:3px;min-height:0;z-index:3}.log,.peek,.do .score{display:none!important}
-.top{font-size:14px;height:32px;flex:none;position:relative}.top .b.undo{min-height:28px;font-size:15px;padding:1px 9px;margin-right:0}.top>span:last-child{display:flex;gap:6px}.ritrow{position:absolute;left:54px;top:11px;width:min(34%,170px);gap:8px}.rits small{display:none}.rits i{height:11px}.rits span{gap:2px}
+.top{font-size:14px;height:32px;flex:none;position:relative}.top .b.undo{min-height:28px;font-size:15px;padding:1px 9px;margin-right:0}.top>span:last-child{display:flex;gap:6px}.ritrow{position:absolute;left:70px;top:11px;width:min(32%,160px);gap:8px}.rits small{display:none}.rits i{height:11px}.rits span{gap:2px}
 .do{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;max-height:none;margin:0;padding:2px;display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start}.do>*{flex:1 0 100%}.do>.b{flex:1 1 40%;order:9}.do h2{font-size:19px}.do p{font-size:14px;line-height:1.2}.foe{display:none}.do:has(.prize) p:not(.prize) b,.do .prize{font-size:13px}.do .b{min-height:40px;font-size:17px;padding:4px 8px}
 .acts{gap:5px}.acts.eight{grid-template-columns:repeat(4,minmax(0,1fr))}.acts.eight .b{padding:2px}.acts:not(.eight){grid-template-columns:repeat(3,minmax(0,1fr))}.do>.b.main{position:sticky;bottom:0;z-index:1}.do>.b[data-k=back]{flex:0 1 24%}.b.quiet{font-size:14px;line-height:1.05;color:var(--cream);border-color:#6D7480}.eight+.dim,.ontable,.do:has(.eight) .res{display:none}.do .res{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .do .pl2{display:contents}.do .pl2 .b{order:8;flex:1 1 30%}.do .row{min-height:44px;padding:3px 8px 3px 4px}.row .ic{width:34px;height:34px}.row b{font-size:16px}.row small{font-size:13px}
@@ -205,7 +205,7 @@ html.fixed,html.fixed body{overflow:hidden;height:100%;overscroll-behavior:none}
 .vn::after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(#0E0F1800,#0E0F18e0);pointer-events:none}
 .folk{position:absolute;inset:0;pointer-events:none}.folk>div{position:absolute;bottom:0;height:min(74dvh,680px);aspect-ratio:260/400;transition:filter .2s,scale .2s;transform-origin:bottom}.folk svg{width:100%;height:100%;display:block}.folk .l{left:max(2vw,50vw - 560px)}.folk .r{right:max(2vw,50vw - 560px)}.folk .r svg{transform:scaleX(-1)}.folk .solo{left:50%;translate:-50% 0}.folk .hush{filter:brightness(.42) saturate(.7);scale:.96}.folk .new{animation:walk .45s backwards cubic-bezier(.2,.8,.3,1)}.folk .r.new{--from:60px}@keyframes walk{from{opacity:0;transform:translateX(var(--from,-60px))}}
 .folk .talk svg{animation:nod .35s ease-out}@keyframes nod{40%{translate:0 -7px}}.folk .thing{left:50%;translate:-50% 0;bottom:34%;height:min(34dvh,270px);aspect-ratio:1;filter:drop-shadow(0 0 26px #F2C46B66)}.folk .solo~.thing{left:76%}.thing .ic{width:100%;height:100%}
-.gr{animation:sway 7s ease-in-out infinite alternate;transform-origin:50% 0;transform-box:view-box}@keyframes sway{from{rotate:-.5deg}to{rotate:.5deg}}
+
 .vtop{position:absolute;z-index:2;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;justify-content:space-between}.vtop .b{background:#0E0F18b0;font-size:17px;min-height:44px}
 .talkbox{position:absolute;z-index:2;left:50%;translate:-50% 0;bottom:max(18px,env(safe-area-inset-bottom));width:min(860px,calc(100% - 24px));min-height:158px;background:var(--cream);color:var(--dark);border-radius:var(--w);border-left:9px solid var(--s,#6D7480);padding:16px 20px 14px;display:grid;gap:8px;grid-template-rows:auto 1fr auto;box-shadow:0 12px 34px #0009}
 .nm{font-size:15px;color:#59606C}.nm b,.quote b{display:inline-block;background:var(--s);color:#fff;font:700 21px/1 "Barlow Condensed",sans-serif;padding:4px 11px 5px;border-radius:5px;margin-right:6px}.ln{font-size:21px;line-height:1.35;grid-row:2}.told .ln{font-style:italic}.ln span{animation:fade .22s backwards;display:inline-block}.talkbox>.b{grid-row:3;justify-self:end;border-color:var(--dark);min-width:110px}.talkbox>.more2::after{content:"▾";animation:hop 1s infinite}@keyframes hop{50%{translate:0 3px}}
@@ -277,3 +277,27 @@ li>.sy{margin-right:3px}
 .small .pip.bd{min-width:19px;height:19px;font-size:14px;right:0;bottom:19px}
 @media(max-width:999px){.pip.bd,.small .pip.bd{min-width:17px;height:17px;font-size:12px;right:2px;bottom:1px}}
 @media(max-width:999px){.hand .card .see:has(.sy:nth-child(4)){gap:0}.hand .card .see:has(.sy:nth-child(4)) .sy{width:13px;height:13px}}
+
+/* words on the table, beside the thing to tap */
+.tip{position:fixed;z-index:19;width:min(330px,calc(100vw - 16px));background:var(--cream);color:var(--dark);border-radius:14px;padding:12px 14px;display:grid;gap:10px;box-shadow:0 10px 34px #000b;animation:tip .25s both}.tip p{font-size:19px;line-height:1.3}
+.tip>i{position:absolute;width:18px;height:18px;background:var(--cream);transform:translate(-50%,-50%) rotate(45deg);border-radius:3px}.tip.up>i{top:100%}.tip.down>i{top:0}.tip.left>i{left:100%}.tip.right>i{left:0}@keyframes tip{from{opacity:0;scale:.96}}
+.table{user-select:none;-webkit-user-select:none}.log{user-select:text;-webkit-user-select:text}
+.basics .board>*>*:not(.seen):not(.glow):not(:has(.glow,.seen)),.basics .rail>:not(.seen){opacity:.4}.basics .hand .card:not(.glow):not(.on){opacity:.5}.seen{outline:3px solid var(--pip);outline-offset:4px;border-radius:12px}
+.basics .do p,.basics .eight .b:not(.glow),.basics .do .b[data-k=back]{display:none}.basics .acts.eight{grid-template-columns:1fr}
+.parts{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:7px;font-size:19px;color:var(--dim)}.parts li::before{content:"○";display:inline-block;width:26px}.parts .did::before{content:"✓";color:var(--pip)}.parts .now{color:var(--cream);font-weight:700}.parts .now::before{content:"●";color:var(--pip)}
+@media(max-width:999px){.tip{width:min(300px,calc(100vw - 16px));padding:9px 11px;gap:7px 9px}.tip p{font-size:16.5px;line-height:1.25}.tip .b{min-height:42px}.parts{font-size:15px;gap:2px;margin:0}.parts~*{margin-top:4px}.do:has(.b.glow,.row.glow) .parts{display:none}}
+.basics .peek{display:none}
+.show{position:fixed;z-index:18;left:50%;top:50%;width:min(290px,42dvh);transform:translate(-50%,-50%);filter:drop-shadow(0 20px 40px #000)}.show .more{display:none}.show .face{pointer-events:none}.show .seen{outline-offset:2px;border-radius:8px;outline-width:4px}
+@media(max-width:999px){.show{top:34%;width:min(230px,34dvh)}}
+.basics .eight .wide{display:inline}.basics .eight .phone{display:none}
+.tip.late{animation-delay:2.4s}
+.arena.me.lit{border-color:var(--pip)}.arena .here{align-self:center;flex:0 0 auto;min-width:110px;min-height:44px}
+
+/* a ward is a card lying face down at its hideout */
+.wtag,button.wtag{background:none;color:var(--cream);box-shadow:none;padding:0;right:6px;top:-9px;bottom:auto;display:grid;justify-items:center;gap:1px;font-size:13px;line-height:14px;max-width:none;overflow:visible;border-radius:6px;text-shadow:0 1px 3px #000,0 0 5px #000}
+.wtag i{width:38px;height:53px;border-radius:5px;background:url(look/art/back-spells.webp) 50% 50%/cover;border:1.5px solid #C9A968;box-shadow:0 3px 9px #000a}button.wtag i{box-shadow:0 0 0 3px var(--pip)}.wtag.on i{translate:0 -5px}
+.alarm{position:fixed;z-index:22;left:50%;top:42%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 24px));background:var(--cream);color:var(--dark);border-radius:16px;padding:18px 22px 20px;display:grid;gap:8px;text-align:center;box-shadow:0 0 0 100vmax #0009,0 20px 50px #000;animation:tip .3s both}.alarm>b{font:700 34px/1 "Barlow Condensed",sans-serif}.alarm p{font-size:18px;line-height:1.3}.alarm .b{margin-top:6px}
+.row.seen1[aria-disabled=true]{opacity:1;cursor:default}
+@media(max-width:999px){.wtag,button.wtag{right:2px;top:auto;bottom:-2px;font-size:0;line-height:0}.wtag i{width:23px;height:32px;border-radius:3px}button.wtag i{width:27px;height:37px}}
+/* a ward keeps clear of its hideout's words, and a small familiar shows its token as a symbol so the Power stays readable */
+@media(min-width:1000px){.haunt:has(.wtag) .hn{padding-right:42px}.unit.small .tags em span{display:none}.unit.small .tags em{padding:2px 4px}.unit.small .tags .sy{margin:0}}
