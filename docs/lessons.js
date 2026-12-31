@@ -99,7 +99,7 @@ export const LESSONS = [
     finish(2),
   ] },
 { id: 'boosts', level: 3, name: 'Charms and boosts', line: 'Two ways to make a familiar stronger.', hero: 'Wick', parts: ['Play a charm', 'Pair up two runes', 'Do it on your own'],
-  done: 'A charm stays until its familiar leaves. Boosted means +2 Power, and weakened means 2 less.',
+  done: 'A charm stays until its familiar leaves. A boosted familiar has +2 Power. A boosted motive also draws you 1 card.',
   you: { hand: ['Road Flare', 'Road Flare', 'Beast Rune', 'Evil Eye'], fdeck: ['Furnace Hound', 'House Cat', 'Toaster'], circ: ['Beast'], fams: [['Somebody’s Bear', 3]] },
   rival: { hand: ['Evil Eye', 'Spit', 'Water It Down'], fdeck: ['Lab Rat'], fams: [['Golden Goose', 3]], prizes: 1 }, double: 'Love',
   steps: [

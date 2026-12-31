@@ -81,11 +81,11 @@ export const LEVELS = [
 <h2>Favours</h2>
 <p>A favour is a card face down under a familiar. Each one keeps it here one more round, and a familiar can have any number. When a favour comes off, it goes to its owner’s reserve, so it pays for a hex or a ward later. If a familiar leaves early, all its favours go there.</p>
 <p>When a card says to <b>put a favour on</b> a familiar, use the top card of your spell deck, unless it says to use one from your hand or your reserve. You can look at your own favours any time. Your rival can only count them.</p>
-<h2>Boosted and weakened</h2>
-<p>These are the two ends of one card, the <b>boost card</b>. <b>Boosted</b> is +2 Power. <b>Weakened</b> is −2, but never below 0. The card stays until the familiar leaves.</p>` },
+<h2>Boosted and weakened familiars</h2>
+<p>These are the two ends of one card, the <b>boost card</b>. A <b>boosted</b> familiar has +2 Power. A <b>weakened</b> one has −2, but never below 0. The card stays until the familiar leaves. (A boosted motive is different: it also draws you ${BOOST} card.)</p>` },
 { id: 'advanced', name: 'Advanced', line: 'Boosts, timing, odd questions and building a deck.', html: `
 <h2>When boosted</h2>
-<p>Six familiars have a <b>When boosted</b> line. Do it each time that familiar becomes boosted. For the rest, boosted is just +2 Power.</p>
+<p>Six familiars have a <b>When boosted</b> line. Do it each time that familiar becomes boosted. For the rest, being boosted is just +2 Power.</p>
 <ul><li><b>The two sides cancel.</b> Boost a weakened familiar and its boost card comes off. It isn’t boosted yet, so its line doesn’t happen. It works the same the other way around.</li>
 <li><b>A familiar never holds two boost cards.</b> Boosting one that’s already boosted does nothing.</li>
 <li><b>Two runes of a kind</b> make that kind arrive boosted, even if one of the runes is resting. In this version, its When summoned line goes first and its When boosted line goes second.</li></ul>
