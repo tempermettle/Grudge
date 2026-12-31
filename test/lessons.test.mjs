@@ -20,7 +20,7 @@ test('the deck rules: a hero, any number of schools, each card’s own limit, 8 
 
 import { TIPS, PARTS, BASICS } from '../docs/lessons.js';
 test('the basics game plays to a win, and its numbers are right', () => {
-  const u = { v: [], fs: [], pay: [], bind: [], pip: 0, bpip: 0 }, m = new Lesson('basics', { u: () => u }), at = { '5 and Sorrel has 3': [5, 3], '5 to 6': [5, 6], '7 to 6': [7, 6] }; let heard = 0, i = -1;
+  const u = { v: [], fs: [], pay: [], bind: [], pip: 0, bpip: 0 }, m = new Lesson('basics', { u: () => u }), at = { 'have 5, Sorrel has 3': [5, 3], '5 to 6': [5, 6], '7 to 6': [7, 6] }; let heard = 0, i = -1;
   for (let k = 0; !m.done; k++) {
     assert.ok(k < 60); assert.equal(m.stuck, null); assert.ok(m.say.length < 200, m.say); assert.ok(m.part < PARTS.length); if (m.i !== i) for (const q in at) if (m.say.includes(q)) { heard++; assert.deepEqual([total(m.g.S, 0), total(m.g.S, 1)], at[q]); } i = m.i;
     if (m.talking) m.next(); else { assert.ok(m.keys.length); assert.equal(m.play(m.step.a(m.x)), null); }
@@ -35,5 +35,5 @@ test('each tip has its own name and fits on a phone', () => { assert.equal(new S
 test('the other Beast works too', () => {
   const u = { v: [], fs: [], pay: [], bind: [], pip: 0, bpip: 0 }, m = new Lesson('basics', { u: () => u }), said = [];
   for (let k = 0; !m.done; k++) { assert.ok(k < 60); assert.equal(m.stuck, null); said.push(m.say); if (m.talking) { m.next(); continue; } u.f = m.g.S.p[0].fdeck.find((i) => m.g.S.name[i] === 'Somebody’s Bear'); assert.equal(m.play(m.step.a(m.x)), null); }
-  assert.ok(said.some((s) => s.includes('tied, 6 to 6'))); assert.ok(said.some((s) => s.includes('8 to 6'))); assert.equal(m.g.S.how, 'track');
+  assert.ok(said.some((s) => s.includes('6 to 6, and nobody wins'))); assert.ok(said.some((s) => s.includes('8 to 6'))); assert.equal(m.g.S.how, 'track');
 });

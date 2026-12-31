@@ -96,7 +96,7 @@ export function after(app, was, o) {                         // o = { S, me, d, 
       flights.push({ id, p, a, to, hidden, kind, face: hidden ? null : S.name[id], turned: !hidden && !(a.startsWith('c:') || a.endsWith(':gr') || a.endsWith(':disc') || a.startsWith('u:') || a.startsWith('o:') || (p === o.me && !a.endsWith(':deck') && !a.endsWith(':prize'))) });
     }
     for (const f of flights.filter((x) => x.kind)) {
-      const show = f.kind === 'play' && f.p !== o.me, ms = show ? 1750 : 520, r0 = from(spotOf(f.a)), r1 = place(spotOf(f.to));
+      const show = f.kind === 'play' && f.p !== o.me, ms = show ? 1600 : 520, r0 = from(spotOf(f.a)), r1 = place(spotOf(f.to));
       if (motion.off) { if (show) { held(f.face, S.p[f.p].name); } continue; }
       if (!r0 || !r1) continue;
       if (show) stage(f, r0, r1, end, ms); else fly(f, r0, r1, end, ms);
@@ -110,9 +110,9 @@ export function after(app, was, o) {                         // o = { S, me, d, 
       for (const f of toll) { const r0 = from(spotOf(f.a)), r1 = place(spotOf(f.to)); if (!r0 || !r1) continue; if (f.a.startsWith('u:')) { float({ ...r0, y: r0.y - 26 }, 'No favours, so it leaves', 'cold', end); sound('leave', end + 350); fly(f, r0, r1, end, 1300); end += 1150; } else { fly(f, r0, r1, end, 480); end += 60; } }
       end += 350;
     }
-    const pays = rest.filter((f) => /:(gr|deck)$/.test(f.to) && !over), others = rest.filter((f) => !pays.includes(f)), t0 = end, gap = o.quiet ? 260 : 130;
+    const pays = rest.filter((f) => /:(gr|deck)$/.test(f.to) && !over), others = rest.filter((f) => !pays.includes(f)), t0 = end, gap = o.quiet && pays[0]?.p === o.me ? 260 : 130;
     pays.slice(0, 8).forEach((f, i) => { const r0 = from(spotOf(f.a)), r1 = place(spotOf(f.to)); if (r0 && r1) { fly(f, r0, r1, t0 + i * gap, 420); pop(els.get(f.to), 1.1, t0 + i * gap + 400); sound('drop', t0 + i * gap + 380); } });
-    if (pays.length && flights.some((f) => f.kind)) end += Math.min(8, pays.length) * gap + 300;
+    if (pays.some((f) => f.p === o.me) && flights.some((f) => f.kind)) end += Math.min(8, pays.length) * gap + 300;
     others.slice(0, 14).forEach((f, i) => { const r0 = from(spotOf(f.a)), r1 = place(spotOf(f.to)); if (!r0 || !r1) return; const d = end + i * 90; fly(f, r0, r1, d, 460); if (f.to.startsWith('c:') || f.to.startsWith('w:')) land(f.to, d + 440); else pop(els.get(spotOf(f.to)), 1.06, d + 440); });
     // a new rune: its light runs to the familiar deck, because that's what it opens
     for (const [key, e] of els) if (key.startsWith(`o:${o.me}:`) && Number(e.dataset.n) > Number(was.m.get(key)?.n || 0)) {

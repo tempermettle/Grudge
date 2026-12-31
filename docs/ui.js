@@ -57,20 +57,13 @@ const most = (k) => (k === 1 ? '1 copy' : `${k} copies`);
 const mug = (hero, cls = '') => `<span class="mug ${cls}" style="--s:${colour(C[hero].school)[0]};--l:${colour(C[hero].school)[1]}">${person(castOf(hero), 'calm', true)}</span>`;
 const powText = (c) => (c.t === 'charm' ? (c.power < 0 ? '−' : '+') + Math.abs(c.power) : c.power);
 
-function face(n, f) {                            // the whole card, big
-  const c = C[n]; let more = '';
-  if (f) {
-    const S = st.match.g.S, side = S.clash && sideOf(S, f.own).includes(f) ? sideOf(S, f.own) : [f], p = power(S, f, side, !!S.clash && S.clash.by !== f.own);
-    more = `<div class="more">${p.why.length ? `<p>${p.base} printed${p.why.map(([v, w]) => `, ${v > 0 ? '+' : '−'}${Math.abs(v)} ${esc(w)}`).join('')}. That’s <b>${p.n} Power</b>.</p>` : ''}
-      <p>${f.bind.length ? `It has ${plural(f.bind.length, 'favour')}, so it stays for ${plural(f.bind.length, 'more round')}.` : 'No favours. It leaves in the end phase.'}</p>${f.charm !== null ? `<p>Wearing the ${f.charmName}. ${textOf(f.charmName)}</p>` : ''}</div>`;
-  }
+function face(n) {                               // the whole card, big
+  const c = C[n];
   const school = c.wants === 'generic' ? null : c.wants || c.school, titled = c.t === 'hero' || c.t === 'haunt', kind = [c.t === 'familiar' ? c.kind : c.t === 'rune' ? 'Summoning rune' : kindWord(c.t), ...(c.t === 'hero' || c.wants ? [school || 'Generic'] : []), ...(c.t === 'familiar' ? [...(/\*With backup/.test(c.text) ? ['Backup'] : []), ...(/\*Guard/.test(c.text) ? ['Guard'] : [])] : [])].join(' / ');
-  const say = [...(/\*?[Bb]utt in/.test(c.text || '') ? ['<b>Guard:</b> when you’re attacked, it can go from its hideout into the street before you block. It’s free.'] : []), ...(/\*With backup/.test(c.text || '') ? ['<b>With backup:</b> while it’s in a clash beside another of yours.'] : []), ...(/\bgenerics?\b/.test(c.text || '') ? ['<b>Generic:</b> it has no school symbols.'] : []), ...(c.t === 'hero' ? [c.school ? 'Cards from other schools: 1 fewer copy of each in your deck.' : 'Cards from any school: 1 fewer copy of each in your deck. Generic cards aren’t affected.'] : []), ...(c.cost && !f ? [`Costs ${c.cost}. ${costWord(c) === 'reserve' ? 'Pay with cards from your reserve. They go under your deck.' : 'Pay with cards from your hand. They go to your reserve.'}`] : []), ...(c.limit && c.school && !f && st.view !== 'table' ? [c.limit === 1 ? `Only a ${c.school} hero can have it in a deck.` : `If your hero isn’t ${c.school}, you can have ${most(c.limit - 1)}.`] : [])];
-  if (say.length) more += `<div class="more help">${say.map((x) => `<p>${x}</p>`).join('')}</div>`;
   const wide = c.t === 'haunt', frame = `${c.t}-${wide && !c.wants ? 'any' : (school || 'generic').toLowerCase()}`, L = (c.text || '').length, size = L > 150 ? 's' : L > 92 ? 'm' : '';
   return `<div class="face is-${c.t} ${size}"><div class="fi" style="background-image:url(look/frame/${frame}.webp),url(look/art/${slug(n)}.webp)"><h3 style="${FIT[n] ? `--fit:${FIT[n]}` : ''}"><span>${esc(n)}</span></h3>${titled ? '' : `${costBox(n)}<div class="cc" style="--bw:${BOXW(c.cost)}">${price(n)}</div>`}
     <div class="bx"><p class="ty">[${kind}]</p><p class="tx">${wide ? `<b>In the start phase, if you have ${c.wants === 'generic' ? 'a generic familiar' : c.wants ? `${/^[AO]/.test(c.wants) ? 'an' : 'a'} ${c.wants} familiar` : 'a familiar'} here:</b> ` : ''}${textOf(n)}</p></div>
-    ${FLAVOUR[n] ? `<p class="fv">${esc(FLAVOUR[n])}</p>` : ''}${c.power !== undefined ? `<p class="pw"><b>${powText(c)}</b></p>` : ''}${titled ? '' : `<p class="lim">${most(c.limit)} max</p>`}</div></div>${more}`;
+    ${FLAVOUR[n] ? `<p class="fv">${esc(FLAVOUR[n])}</p>` : ''}${c.power !== undefined ? `<p class="pw"><b>${powText(c)}</b></p>` : ''}${titled ? '' : `<p class="lim">${most(c.limit)} max</p>`}</div></div>`;
 }
 const row = (n, act, o = {}) => btn(`${ic(n)}<span><b>${esc(n)}</b><small>${o.sub ?? textOf(n)}</small></span>${o.end ?? ''}`, act, { ...o, cls: 'row ' + (o.cls || ''), card: n });
 
@@ -111,11 +104,14 @@ function lit(f) {                                // can this familiar be tapped 
 }
 const chosen = (f) => { const u = st.u, h = phase(); return h === 'pick' ? u.v?.includes(f.id) : h === 'charm' ? u.f === f.id : ['clash', 'send', 'block'].includes(h) ? u.fs?.includes(f.id) : false; };
 
+// What the numbers on a familiar mean, when you point at them.
+const powSay = (f, n) => { const S = st.match.g.S, cl = S.clash, side = cl && sideOf(S, f.own).includes(f) ? sideOf(S, f.own) : [f], p = power(S, f, side, !!cl && cl.by !== f.own); return `${n} Power. This is how strong it is in a clash.${p.why.length ? ` Its card says ${p.base}${p.why.map(([v, w]) => `, ${v > 0 ? '+' : '−'}${Math.abs(v)} ${w}`).join('')}.` : ''}`; };
+const favSay = (f) => (f.bind.length ? `${plural(f.bind.length, 'favour')}. It loses one at the end of each round, so it stays for ${plural(f.bind.length, 'more round')}.` : 'It has no favours, so it leaves at the end of this round.');
 function unit(f, small) {
   const S = st.match.g.S, cl = S.clash, inn = cl && [...cl.atk, ...cl.def].includes(f.id), side = inn ? sideOf(S, f.own) : phase() === 'clash' && st.u.fs?.includes(f.id) ? st.u.fs.map((i) => fam(S, i)) : phase() === 'block' && st.u.fs?.includes(f.id) ? st.u.fs.map((i) => fam(S, i)) : [f];
   const n = power(S, f, side, inn ? cl.by !== f.own : phase() === 'block' ? true : side.length > 1 || (phase() === 'clash' && side[0] === f && st.u.fs?.includes(f.id)) ? false : null).n, l = lit(f), on = chosen(f);
-  return `<button class="unit ${small ? 'small' : ''} ${f.up ? '' : 'rest'} ${inn ? 'in' : ''} ${l ? 'lit' : ''} ${on ? 'on' : ''} ${cl && !inn ? 'out' : ''}" data-a="fam:${f.id}" data-k="fam${f.id}" data-m="u:${f.id}" data-up="${+f.up}" data-tok="${f.tok}" data-b="${f.bind.length}" data-card="${esc(f.n)}" data-fam="${f.id}" ${l ? `aria-pressed="${!!on}"` : ''} aria-label="${esc(f.n)}, Power ${n}, ${f.up ? 'standing' : 'resting'}, ${plural(f.bind.length, 'favour')}${f.tok ? (f.tok > 0 ? ', boosted' : ', weakened') : ''}${f.charm !== null ? ', wearing ' + f.charmName : ''}">
-    ${ic(f.n)}<b>${esc(f.n)}</b>${small ? '' : `<small>${f.up ? '' : 'Resting. '}${f.bind.length ? '' : 'Leaves this round'}</small>`}<span class="pow">${n}</span>${f.bind.length ? pips(f.bind.length, 'bd') : ''}
+  return `<button class="unit ${small ? 'small' : 'tc'} ${f.up ? '' : 'rest'} ${inn ? 'in' : ''} ${l ? 'lit' : ''} ${on ? 'on' : ''} ${cl && !inn ? 'out' : ''}" style="${skin(f.n)}" data-a="fam:${f.id}" data-k="fam${f.id}" data-m="u:${f.id}" data-up="${+f.up}" data-tok="${f.tok}" data-b="${f.bind.length}" data-card="${esc(f.n)}" data-fam="${f.id}" ${l ? `aria-pressed="${!!on}"` : ''} aria-label="${esc(f.n)}, Power ${n}, ${f.up ? 'standing' : 'resting'}, ${plural(f.bind.length, 'favour')}${f.tok ? (f.tok > 0 ? ', boosted' : ', weakened') : ''}${f.charm !== null ? ', wearing ' + f.charmName : ''}">
+    ${small ? `${ic(f.n)}<b>${esc(f.n)}</b><span class="pow" data-say="${esc(powSay(f, n))}">${n}</span>` : `<b>${orb(C[f.n].school)}<span>${esc(f.n)}</span></b><span class="art">${ic(f.n)}${price(f.n)}${f.up ? f.bind.length ? '' : '<em class="band">Leaves this round</em>' : '<em class="band">Resting</em>'}</span><span class="tag">${C[f.n].kind}<strong class="pow" data-say="${esc(powSay(f, n))}">${n}</strong></span>`}${f.bind.length ? `<span class="pip bd" data-say="${esc(favSay(f))}">${f.bind.length}</span>` : ''}
     <span class="tags">${f.tok ? `<em class="${f.tok > 0 ? 'spark' : 'damp'}">${sy(f.tok > 0 ? 'boosted' : 'weakened')}<span>${f.tok > 0 ? 'Boosted' : 'Weakened'}</span></em>` : ''}${f.charm !== null ? `<em class="charm">${esc(f.charmName)}</em>` : ''}</span></button>`;
 }
 function haunt(p, i) {
@@ -130,9 +126,9 @@ function haunt(p, i) {
 function circleRow(p) {
   const m = st.match, q = m.g.S.p[p], mine = p === m.seat, h = phase();
   return `<div class="circles">${KINDS.map((k) => {
-    const l = q.circ.filter((c) => c.k === k), up = l.filter((c) => c.up).length, can = mine && up && (h === 'ritual' || (h === 'use' && st.u.i === undefined));
+    const l = q.circ.filter((c) => c.k === k), up = l.filter((c) => c.up).length, can = mine && up && (h === 'ritual' || (h === 'use' && st.u.i === undefined)), d = m.g.d, want = h === 'pick' && d.type === (mine ? 'mycircle' : 'theircircle') ? d.from.find((i) => q.circ[i].k === k) : undefined;
     const txt = !l.length ? 'None yet' : up === l.length ? (l.length > 1 ? `${l.length} ready` : 'Ready') : up ? `${up} of ${l.length} ready` : 'Used this round';
-    return `<${can ? 'button' : 'div'} data-m="o:${p}:${k}" data-n="${l.length}" data-up="${up}" class="circle ${l.length ? '' : 'none'} ${l.length && !up ? 'used' : ''} ${can ? 'lit' : ''} ${l.length > 1 ? 'pair' : ''}" ${can ? `data-a="circle:${k}" data-k="c${k}"` : 'tabindex="0"'} data-card="${k} Rune">${sy(k)}<b>${k}</b><small>${txt}</small>${l.length > 1 ? '<em>Boosted</em>' : ''}</${can ? 'button' : 'div'}>`;
+    const tap = can || want !== undefined; return `<${tap ? 'button' : 'div'} data-m="o:${p}:${k}" data-n="${l.length}" data-up="${up}" class="circle ${l.length ? '' : 'none'} ${l.length && !up ? 'used' : ''} ${tap ? 'lit' : ''} ${l.length > 1 ? 'pair' : ''}" ${tap ? `data-a="${can ? `circle:${k}` : `pick:${want}`}" data-k="${mine ? '' : 'r'}c${k}"` : 'tabindex="0"'} data-card="${k} Rune">${sy(k)}<b>${k}</b><small>${txt}</small>${l.length > 1 ? '<em>Boosted</em>' : ''}</${tap ? 'button' : 'div'}>`;
   }).join('')}</div>`;
 }
 const heroChip = (q) => { const c = C[q.hero], once = c.text.startsWith('*Once a round'); return `<button class="hero1 ${once && q.hu ? 'spent' : ''}" data-a="hero:${esc(q.hero)}" data-k="hero${esc(q.hero)}" data-card="${esc(q.hero)}" aria-label="${esc(q.hero)}, ${c.school || 'no school'}. ${esc(c.text.replace(/\*/g, ''))}">${mug(q.hero)}<span><b>${esc(q.hero)}</b><small>${once && q.hu ? 'Used this round' : c.school || 'No school'}</small></span></button>`; };
@@ -140,13 +136,13 @@ const twins = () => { const [a, b] = st.match.g.S.p; return a.hero === b.hero; }
 function stats(p) {
   const S = st.match.g.S, q = S.p[p], mine = p === st.match.seat;
   return `<div class="who ${mine ? 'me' : 'rv'}"><h2>${mine ? 'You' : esc(q.name) + (twins() ? ' (rival)' : '')}</h2>${heroChip(q)}
-    <p class="st"><span><i class="num" data-m="z:${p}:pips" data-n="${q.pips}" data-loud>${pips(q.pips)}</i> ${q.pips === 1 ? 'favour' : 'favours'}</span>${mine ? '' : `<button class="link" data-a="pile:${p}:gr" data-k="rgr" data-m="z:${p}:gr" data-n="${q.gr.length}">Reserve ${q.gr.length}</button><button class="link" data-a="pile:${p}:disc" data-k="rdi" data-m="z:${p}:disc" data-n="${q.disc.length}">Discard ${q.disc.length}</button><span data-m="z:${p}:deck">Deck ${q.deck.length}</span><span data-m="z:${p}:fdeck">Familiars ${q.fdeck.length}</span>`}</p>
-    ${mine ? '' : `<div class="fan" data-m="z:${p}:hand" data-n="${q.hand.length}" role="img" aria-label="${plural(q.hand.length, 'card')} in hand">${Array.from({ length: Math.min(12, q.hand.length) }, () => '<i></i>').join('')}<b>${q.hand.length}</b></div>`}
-    <div class="prizes" data-m="z:${p}:prize" data-n="${q.prize.length}" role="img" aria-label="${plural(q.prize.length, 'life', 'lives')} left">${Array.from({ length: PRIZES }, (_, i) => `<i class="${i < q.prize.length ? 'has' : ''}"></i>`).join('')}</div><p class="pl">${plural(q.prize.length, 'life', 'lives')} left</p></div>`;
+    <p class="st"><span data-say="${mine ? 'You have' : esc(q.name) + ' has'} ${plural(q.pips, 'favour')} to use. A favour put on a familiar keeps it on the table for one more round."><i class="num" data-m="z:${p}:pips" data-n="${q.pips}" data-loud>${pips(q.pips)}</i> ${q.pips === 1 ? 'favour' : 'favours'}</span>${mine ? '' : `<button class="link" data-a="pile:${p}:gr" data-k="rgr" data-m="z:${p}:gr" data-n="${q.gr.length}">Reserve ${q.gr.length}</button><button class="link" data-a="pile:${p}:disc" data-k="rdi" data-m="z:${p}:disc" data-n="${q.disc.length}">Discard ${q.disc.length}</button><span data-say="${esc(q.name)}’s spell deck, face down." data-m="z:${p}:deck">Deck ${q.deck.length}</span><span data-say="Familiars left in ${esc(q.name)}’s familiar deck." data-m="z:${p}:fdeck">Familiars ${q.fdeck.length}</span>`}</p>
+    ${mine ? '' : `<div class="fan" data-say="${esc(q.name)} has ${plural(q.hand.length, 'card')} in hand. You can’t see them." tabindex="0" data-m="z:${p}:hand" data-n="${q.hand.length}" role="img" aria-label="${plural(q.hand.length, 'card')} in hand">${Array.from({ length: Math.min(12, q.hand.length) }, () => '<i></i>').join('')}<b>${q.hand.length}</b></div>`}
+    <div class="prizes" data-say="${mine ? 'Your' : esc(q.name) + '’s'} lives: ${q.prize.length} left. ${mine ? 'You lose' : 'They lose'} one each time ${mine ? 'you lose' : 'they lose'} a clash." tabindex="0" data-m="z:${p}:prize" data-n="${q.prize.length}" role="img" aria-label="${plural(q.prize.length, 'life', 'lives')} left">${Array.from({ length: PRIZES }, (_, i) => `<i class="${i < q.prize.length ? 'has' : ''}"></i>`).join('')}</div><p class="pl">${plural(q.prize.length, 'life', 'lives')} left</p></div>`;
 }
 function track() {
   const m = st.match, t = m.seat ? -m.g.S.track : m.g.S.track;
-  return `<div class="track" role="img" aria-label="The track marker is ${t === 0 ? 'in the middle' : `${Math.abs(t)} toward ${t > 0 ? 'you' : 'your rival'}`}. ${TRACK} wins.">${[3, 2, 1, 0, -1, -2, -3].map((i) => `<i class="${i > 0 ? 'rv' : i < 0 ? 'me' : ''} ${-t === i ? 'now" data-m="track' : ''} ${Math.abs(i) === 3 ? 'end' : ''}">${Math.abs(i) === 3 && -t !== i ? (i > 0 ? 'They win' : 'You win') : ''}</i>`).join('')}</div>`;
+  return `<div class="track" data-say="Win an attack and the marker moves toward your end. Get it all the way there and you win the game." tabindex="0" role="img" aria-label="The track marker is ${t === 0 ? 'in the middle' : `${Math.abs(t)} toward ${t > 0 ? 'you' : 'your rival'}`}. ${TRACK} wins.">${[3, 2, 1, 0, -1, -2, -3].map((i) => `<i class="${i > 0 ? 'rv' : i < 0 ? 'me' : ''} ${-t === i ? 'now" data-m="track' : ''} ${Math.abs(i) === 3 ? 'end' : ''}">${Math.abs(i) === 3 && -t !== i ? (i > 0 ? 'They win' : 'You win') : ''}</i>`).join('')}</div>`;
 }
 function sins() {
   const S = st.match.g.S, h = phase();
@@ -172,20 +168,28 @@ function hand() {
   }).join('');
 }
 
+// Nothing on a card is ever cut off: the words get smaller and the picture shorter until they fit, and if they still can't, the words go and the card says how to read it.
+const FITS = new Map();
+function fit(root) {
+  const names = [...root.querySelectorAll('.card>b,.tc>b')].filter((b) => b.offsetWidth), long = names.filter((b) => { const s = b.lastElementChild; return b.scrollWidth > b.clientWidth + 1 || s.scrollWidth > s.clientWidth + 1 || s.offsetHeight > b.clientHeight + 2; }); long.forEach((b) => b.classList.add('nn'));      // long names get a narrower letter
+  const l = [...root.querySelectorAll('.card .tx')].filter((e) => e.offsetWidth).map((e) => ({ e, c: e.parentNode, key: `${e.parentNode.dataset.card}|${e.parentNode.offsetWidth}|${e.parentNode.offsetHeight}` }));
+  for (const { e, c, key } of l) { if (FITS.has(key)) { if (FITS.get(key)) c.classList.add('f' + FITS.get(key)); continue; } let i = 0; while (i < 5 && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) { if (i) c.classList.remove('f' + i); i++; c.classList.add('f' + i); } if (document.fonts?.status !== 'loading') FITS.set(key, i); }
+}
 // A card at table size: the same in your hand, your familiar deck and your reserve.
 function cardBtn(n, o) {
   const c = C[n]; return `<button class="card ${o.cls || ''}" style="${skin(n)}" ${o.at} data-card="${esc(n)}" aria-label="${esc(n)}, ${typeLine(c)}${o.k === null ? '' : `, costs ${o.k}`}. ${esc((c.text || '').replace(/\*/g, ''))} ${o.why || ''}">
-      <b>${orb(c.school)}<span>${esc(n)}</span></b><span class="art">${ic(n)}${price(n, o.k ?? 0)}</span><span class="tx">${c.t === 'rune' ? `Summon one ${c.kind} a round.` : textOf(n)}</span><span class="tag">${o.tag || (c.t === 'rune' ? 'Free to play' : c.t === 'familiar' ? c.kind : kindWord(c.t))}${c.power === undefined ? '' : `<strong>${o.pw ?? powText(c)}</strong>`}</span>${o.why ? `<em class="why">${o.why}</em>` : ''}${o.many > 1 ? `<em class="many">×${o.many}</em>` : ''}</button>`;
+      <b>${orb(c.school)}<span>${esc(n)}</span></b><span class="art">${ic(n)}${c.t === 'haunt' ? '' : price(n, o.k ?? 0)}</span><span class="tx">${c.t === 'rune' ? `Summon one ${c.kind} a round.` : textOf(n)}</span><span class="tag">${o.tag || (c.t === 'rune' ? 'Rune' : c.t === 'familiar' ? c.kind : kindWord(c.t))}${c.power === undefined ? '' : `<strong>${o.pw ?? powText(c)}</strong>`}</span>${o.why ? `<em class="why">${o.why}</em>` : ''}${o.many > 1 ? `<em class="many">×${o.many}</em>` : ''}</button>`;
 }
 // A pile opened up on the table, so you choose from real cards: your familiar deck when you summon, your reserve when you pay with it or take a card back.
 function shelf() {
-  const m = st.match, S = m.g.S, p = m.seat, q = S.p[p], u = st.u, h = phase(), box = (t, s, l, b = '') => `<div class="shelf" role="group" aria-label="${t}"><div class="sh"><h3>${t}</h3><p>${s}</p>${st.kind === 'lesson' ? '' : `<span>${b}${btn('Back', 'back', { k: 'shback' })}</span>`}</div><div class="sg" data-scroll="shelf">${l}</div></div>`;
+  const m = st.match, S = m.g.S, p = m.seat, q = S.p[p], u = st.u, h = phase(), box = (t, s, l, b = '', stay) => `<div class="shelf" role="group" aria-label="${t}"><div class="sh"><h3>${t}</h3><p>${s}</p>${st.kind === 'lesson' ? '' : `<span>${b}${stay ? '' : btn('Back', 'back', { k: 'shback' })}</span>`}</div><div class="sg" data-scroll="shelf">${l}</div></div>`;
   if (h === 'use' && u.i !== undefined && u.f === undefined) {
     const k = q.circ[u.i].k, has = (x) => q.circ.some((c) => c.k === x), l = q.fdeck.filter((i, x, a) => a.findIndex((j) => S.name[j] === S.name[i]) === x).map((i) => { const n = S.name[i], c = C[n], pay = cost(S, p, n); return { i, n, pay, many: q.fdeck.filter((j) => S.name[j] === n).length, why: c.kind !== k ? (has(c.kind) ? `Tap your ${c.kind} Rune instead` : `Needs a ${c.kind} Rune`) : pay > q.hand.length ? `Costs ${pay}. You have ${plural(q.hand.length, 'card')}` : '' }; });
     const rank = (x) => (!x.why ? 0 : C[x.n].kind === k ? 1 : 2); l.sort((a, b) => rank(a) - rank(b) || a.n.localeCompare(b.n));
     return box('Choose from your familiar deck', l.some((x) => C[x.n].kind === k) ? `Your ${k} Rune summons one ${k} each round.` : `Every ${k} you have is already on the table.`, l.map((x) => cardBtn(x.n, { cls: x.why ? '' : 'lit', at: `data-a="summon:${x.i}" data-k="summon:${x.i}" ${x.why ? 'aria-disabled="true"' : ''}`, k: x.pay, why: x.why, many: x.many })).join(''));
   }
   if ((h === 'cast' || h === 'flip') && need()) { const n = h === 'cast' ? S.name[u.c] : S.name[myWards()[u.h]], left = need() - paid(); return box('Pay from your reserve', left ? `${esc(n)} costs ${need()}. Tap ${left}${paid() ? ' more' : ' of these cards'}.` : 'Paid.', q.gr.map((i) => cardBtn(S.name[i], { cls: `lit ${u.pay.includes(i) ? 'on' : ''}`, at: `data-a="pay:${i}" data-k="pay:${i}" aria-pressed="${u.pay.includes(i)}"`, k: C[S.name[i]].t === 'rune' ? null : C[S.name[i]].cost, tag: u.pay.includes(i) ? 'Paying' : '' })).join(''), btn(h === 'cast' ? 'Cast it' : 'Use it', 'go', { k: 'shgo', cls: 'main', off: left > 0 })); }
+  if (h === 'pick') return pickShelf(m.g.d, box);
   if (h === 'brood') return box('Your reserve', u.take === undefined ? 'Tap a card to take back into your hand.' : `You’re taking ${esc(S.name[u.take])}. Now tap one to put on the bottom of your spell deck.`, q.gr.filter((i) => i !== u.take).map((i) => cardBtn(S.name[i], { cls: 'lit', at: `data-a="brood:${i}" data-k="brood:${i}"`, k: C[S.name[i]].t === 'rune' ? null : C[S.name[i]].cost })).join(''));
   return '';
 }
@@ -242,23 +246,21 @@ function moves() {
   if (alarm()) return h2(`${rv} is attacking you`) + btn(d.k === 'block' ? 'Choose who blocks' : 'Defend', 'heed', { k: 'heed2', cls: 'main' });
   if (h === 'wait') return (S.clash ? clashScore() : res) + h2(S.clash ? { block: `${rv} is choosing blockers`, act: `${rv}’s go` }[d.k] || `${rv} is choosing` : d.k === 'pick' ? `${rv} is choosing` : `${rv}’s turn`) + `<p class="dim">${S.clash && d.k === 'act' ? 'They can cast a hex, use a ward or pass.' : ''}</p><p class="dots" aria-hidden="true"><i></i><i></i><i></i></p>`;
   if (h === 'ritual') {
-    const has = (t) => q.hand.some((i) => card(S, i).t === t), fight = arena(S, p).some((f) => f.up) && Object.values(S.sins).some((s) => s.up);
-    const acts = [['clash', 'Attack', fight], ['send', 'Send into the street', fams(S, p).some((f) => f.at !== 'a')], ['use', 'Summon a familiar', q.circ.some((c) => c.up)], ['chalk', 'Play a rune', has('rune')], ['ward', 'Set a ward', has('ward') && q.wards.includes(null)], ['charm', 'Play a charm', q.hand.some((i) => card(S, i).t === 'charm' && S.f.some((f) => f.charm === null && (f.own === p) !== forRival(S.name[i])))], ['draw', 'Draw a card', q.deck.length + q.disc.length > 0], ['brood', 'Take a card back', q.gr.length > 0]];
-    return res + h2(`Your turn. ${q.rit === 1 ? 'Last action' : `${q.rit} actions left`}.`) + `<div class="acts eight">${acts.map(([k, n, ok]) => btn(`<span class="wide">${n}</span><span class="phone">${{ clash: 'Attack', send: 'Send', use: 'Summon', chalk: 'Rune', ward: 'Ward', charm: 'Charm', draw: 'Draw', brood: 'Take back' }[k]}</span>`, 'act:' + k, { off: !ok, cls: k === 'clash' && ok ? 'main' : '' })).join('')}</div><p class="dim">${hint(q, S, fight)}</p>`;
+    const fight = arena(S, p).some((f) => f.up) && Object.values(S.sins).some((s) => s.up);
+    return h2(`Your turn. ${q.rit === 1 ? 'Last action' : `${q.rit} actions left`}.`) + `<p>${hint(q, S, fight)}</p><p class="dim">To draw, tap your spell deck. To take a card back, tap your reserve.</p>`;
   }
   if (h === 'chalk') return h2('Play a rune') + (u.c === undefined ? '<p>Pick a rune from your hand.</p>' : `<p>${esc(S.name[u.c])}. It’s free, and you can use it right away.</p>${q.circ.some((c) => c.k === card(S, u.c).kind) ? `<p>This is your second one, so your ${card(S, u.c).kind}s will arrive boosted, with +2 Power.</p>` : ''}` + btn('Play it', 'go', { cls: 'main' })) + back;
-  if (h === 'ward') return h2('Set a ward') + (u.c === undefined ? '<p>Pick a ward from your hand.</p>' : `<p>Choose a hideout for ${esc(S.name[u.c])}. It goes face down, so ${rv} can’t see which ward it is.</p><p class="phone say">${textOf(S.name[u.c])}</p><div class="acts">${[0, 1, 2].filter((i) => q.wards[i] === null).map((i) => btn(esc(q.haunts[i].replace(/^The /, '')), 'haunt:' + i, { k: 'ph' + i })).join('')}</div>`) + back;
+  if (h === 'ward') return h2('Set a ward') + (u.c === undefined ? '<p>Pick a ward from your hand.</p>' : `<p>Tap a hideout for ${esc(S.name[u.c])}. It goes face down, so ${rv} can’t see which ward it is.</p>`) + back;
   if (h === 'send') return h2('Send into the street') + `<p>Tap the familiars you want to move. Familiars must be in the street to attack or block.</p>` + btn(u.fs.length ? `Send ${esc(and(u.fs.map((i) => fam(S, i).n)))}` : 'Choose a familiar', 'go', { cls: 'main', off: !u.fs.length }) + back;
   if (h === 'clash') {
     const s = u.fs.map((i) => fam(S, i)), def = arena(S, 1 - p).filter((f) => f.up), sum = s.reduce((a, f) => a + power(S, f, s, false).n, 0) + (s.length ? heroPower(S, p, s, []) : 0), dn = def.reduce((a, f) => a + power(S, f, def, true).n, 0) + heroPower(S, 1 - p, def, s);
-    return h2('Attack') + `<p><b>1.</b> Tap the familiars you’re attacking with. ${s.length ? `<span class="p1">${esc(and(s.map((f) => f.n)))}, ${sum} Power</span>` : ''}</p><p><b>2.</b> Tap a motive. It’s your prize if you win. ${u.sin ? `<span class="p1">${u.sin}${S.sins[u.sin].pips ? `, and its ${plural(S.sins[u.sin].pips, 'favour')}` : ''}</span>` : ''}</p>
-      ${u.sin ? `<p class="dim prize">If you win: ${esc(MOTIVES[u.sin])}</p>` : ''}<p class="dim foe">${def.length ? `${rv} can block with up to ${dn}, plus hexes and wards.` : `${rv} has no familiars that can block, but can still use hexes and wards.`}</p>` + btn(!s.length ? 'Choose an attacker' : !u.sin ? 'Choose a motive' : `Fight for ${u.sin}`, 'go', { cls: 'main', off: !s.length || !u.sin }) + back;
+    return h2(s.length ? `Attack with ${sum} Power` : 'Attack') + `<p>${!s.length ? 'Tap the familiars you’re attacking with.' : !u.sin ? 'Now tap a motive. That’s your prize if you win.' : `If you win: ${esc(MOTIVES[u.sin])}${S.sins[u.sin].pips ? ` You also get its ${plural(S.sins[u.sin].pips, 'favour')}.` : ''}`}</p><p class="dim foe">${def.length ? `${rv} can block with up to ${dn}, and can add cards.` : `${rv} can’t block, but can still add cards.`}</p>` + (s.length && u.sin ? btn(`Fight for ${u.sin}`, 'go', { cls: 'main' }) : '') + back;
   }
-  if (h === 'brood') return h2('Take a card back') + (u.take === undefined ? '<p>Choose a card to take back into your hand.</p>' : `<p>You’re taking ${esc(S.name[u.take])}. Now pick one to put on the bottom of your deck.</p>`) + back;
+  if (h === 'brood') return h2('Take a card back') + back;
   if (h === 'use') return usePanel(back);
   if (h === 'charm') {
     if (u.c === undefined) return h2('Play a charm') + '<p>Pick a charm from your hand.</p>' + back;
-    if (u.f === undefined) return h2(esc(S.name[u.c])) + `<p>${forRival(S.name[u.c]) ? 'Tap a rival familiar to put it on.' : 'Tap one of your familiars.'} Each one can wear one charm.</p><p class="phone say">${textOf(S.name[u.c])}</p>` + back;
+    if (u.f === undefined) return h2(esc(S.name[u.c])) + `<p>${forRival(S.name[u.c]) ? 'Tap a rival familiar to put it on.' : 'Tap one of your familiars.'} Each one can wear one charm.</p>` + back;
     return h2(`${esc(S.name[u.c])} on ${esc(fam(S, u.f).n)}`) + payLine('hand') + btn('Play it', 'go', { cls: 'main', off: paid() !== need() }) + back;
   }
   // in a clash, or answering a card
@@ -275,7 +277,7 @@ function hint(q, S, fight) {
   const p = st.match.seat; if (!q.circ.length) return q.hand.some((i) => card(S, i).t === 'rune') ? 'Play a rune first. It lets you summon from your familiar deck.' : 'You have no rune yet. They’re in your spell deck, so draw a card to look for one.';
   if (q.circ.some((c) => c.up) && !S.f.some((f) => f.own === p)) return 'You can summon a familiar now. Tap your rune.';
   if (!fight && fams(S, p).some((f) => f.at !== 'a')) return 'Your familiars are at hideouts. Send them into the street to attack or block.';
-  return 'You can also tap cards, runes and familiars to use them.';
+  return fight ? 'Tap a familiar to attack with it, or tap a card or a rune to use it.' : 'Tap a card or a rune to use it.';
 }
 function payLine(list) {
   const S = st.match.g.S, q = S.p[st.match.seat], u = st.u, n = need(), left = n - paid(), w = list === 'gr' ? 'reserve' : 'Hand';
@@ -286,24 +288,27 @@ function payLine(list) {
 const pipLine = (k, more) => { const q = st.match.g.S.p[st.match.seat], u = st.u, left = q.pips - (u.pip || 0) - (u.bpip || 0); return q.pips ? `<div class="pl2">${btn(`${pips(left)} Use a favour`, k + ':1', { off: !more || !left })}${u[k] ? btn(`Take back ${u[k]}`, k + ':0') : ''}</div>` : ''; };
 function usePanel(back) {
   const m = st.match, S = m.g.S, p = m.seat, q = S.p[p], u = st.u;
-  if (u.i === undefined) return h2('Summon which kind?') + `<div class="acts">${KINDS.filter((k) => q.circ.some((c) => c.k === k && c.up)).map((k) => btn(k, 'circle:' + k, { k: 'pc' + k })).join('')}</div>` + back;
+  if (u.i === undefined) return h2('Summon which kind?') + '<p>Tap one of your runes.</p>' + back;
   const k = q.circ[u.i].k;
   if (u.f === undefined) return h2(`Summon a ${k}`) + `<p>Tap one of your ${k}s on the table. They come from your familiar deck.</p>` + back;
   const n = S.name[u.f];
-  if (u.at === undefined) return h2(`Where does ${esc(n)} go?`) + '<p>From the street it can attack or block. At a hideout it can’t, but it earns that hideout’s reward if it’s still there when the next round starts.</p>' + `<div class="acts">${btn('The street', 'haunt:a', { k: 'pha', cls: 'main' })}${freeHaunts(S, p).map((i) => btn(esc(q.haunts[i].replace(/^The /, '')), 'haunt:' + i, { k: 'ph' + i })).join('')}</div>` + back;
+  if (u.at === undefined) return h2(`Where does ${esc(n)} go?`) + '<p>Tap a spot that says Here. In the street it can attack and block.</p>' + back;
   const done = paid() === need(), b = u.bind.length + u.bpip;
-  return h2(`Summon ${esc(n)}`) + payLine('hand') + (done ? `<p><b>${b ? `Stays for ${plural(b, 'more round')}.` : 'Leaves when this round ends.'}</b> To keep it one more round, tap another card${q.pips ? ' or use one of your favours' : ''}. That puts a favour on it.</p>${pipLine('bpip', true)}` : '') + btn(done && !b && st.kind !== 'lesson' ? 'Summon it for this round only' : 'Summon it', 'go', { cls: 'main', off: !done }) + back;
+  return h2(`Summon ${esc(n)}`) + payLine('hand') + (done ? `<p><b>${b ? `It stays for ${plural(b, 'more round')}.` : 'It leaves when this round ends.'}</b> Tap another card${q.pips ? ' or use a favour' : ''} to keep it one more round.</p>${pipLine('bpip', true)}` : '') + btn(done && !b && st.kind !== 'lesson' ? 'Summon it for this round only' : 'Summon it', 'go', { cls: 'main', off: !done }) + back;
 }
+const onTable = ['fam', 'myhaunt', 'theirhaunt', 'mycircle', 'theircircle', 'hand'];
+const pickGo = (d, k = 'go') => { const u = st.u; return d.max === 1 && d.min === 1 ? '' : btn(u.v.length || !d.max ? 'That’s it' : d.may ? 'Skip it' : `Pick ${d.min}`, 'go', { k, cls: 'main', off: u.v.length < d.min }); };
+const pickWhy = (d) => (d.type === 'look' && !/ward/.test(d.text) ? `${esc(st.match.g.S.p[1 - st.match.seat].name)}’s hand` : esc(d.why));
+const pickSay = (d) => `${d.type === 'look' ? `You’re looking because of ${esc(d.why)}. ` : ''}${esc(d.text)}`;
 function pickPanel(d) {
-  const S = st.match.g.S, u = st.u, one = d.max === 1 && d.min === 1; let l;
-  const label = { myhaunt: (i) => S.p[st.match.seat].haunts[i], theirhaunt: (i) => S.p[1 - st.match.seat].haunts[i], mycircle: (i) => S.p[st.match.seat].circ[i].k + ' Rune', theircircle: (i) => S.p[1 - st.match.seat].circ[i].k + ' Rune', kind: (k) => k }[d.type];
+  const l = d.type === 'kind' ? d.from.map((k) => btn(`${sy(k, 'ic2')}<span><b>${k}</b></span>`, 'pick:' + k, { cls: 'row' })) : d.type === 'top' ? [btn('Carry on', 'pick:0', { cls: 'main' })] : [];
+  return h2(pickWhy(d)) + `<p>${pickSay(d)}</p>${l.length ? `<div class="rows ontable">${l.join('')}</div>` : ''}` + (d.type === 'kind' || d.type === 'top' ? '' : pickGo(d));
+}
+// The cards a question is about, when they aren't already on the table or in your hand.
+function pickShelf(d, box) {
+  const S = st.match.g.S, u = st.u, q = S.p[st.match.seat]; if (onTable.includes(d.type) || ['kind', 'top'].includes(d.type) || (d.type === 'ward' && d.from.filter((i) => card(S, i).t === 'ward').every((i) => q.hand.includes(i)))) return '';
   const from = d.type === 'ward' ? d.from.filter((i) => card(S, i).t === 'ward') : d.type === 'deck' ? d.from.filter((i, x, a) => card(S, i).t === findType(d) && a.findIndex((j) => S.name[j] === S.name[i]) === x).sort((a, b) => S.name[a].localeCompare(S.name[b])) : d.from;
-  if (d.type === 'fam') l = from.map((i) => { const f = fam(S, i); return row(f.n, 'pick:' + i, { on: u.v.includes(i), sub: `${f.own === st.match.seat ? 'Yours' : 'Theirs'}, ${f.at === 'a' ? 'in the street' : 'at a hideout'}, ${plural(f.bind.length, 'favour')}${f.tok ? (f.tok > 0 ? ', boosted' : ', weakened') : ''}` }); });
-  else if (d.type === 'kind') l = from.map((k) => btn(`${sy(k, 'ic2')}<span><b>${k}</b></span>`, 'pick:' + k, { cls: 'row' }));
-  else if (d.type === 'top') l = [btn('Carry on', 'pick:0', { cls: 'main' })];
-  else if (label) l = from.map((i) => { const w = d.type === 'myhaunt' && myWards()[i]; return row(label(i), 'pick:' + i, { on: u.v.includes(i), ...(w ? { sub: `Holds ${esc(S.name[w])}` } : {}) }); });
-  else l = from.map((i) => row(S.name[i], 'pick:' + i, { on: u.v.includes(i), sub: typeLine(card(S, i)), off: d.type === 'look' && (!d.max || card(S, i).t !== 'hex'), cls: d.type === 'look' ? 'seen1' : '' }));
-  return h2(d.type === 'look' && !/ward/.test(d.text) ? `${esc(S.p[1 - st.match.seat].name)}’s hand` : esc(d.why)) + `<p>${d.type === 'look' ? `You’re looking because of ${esc(d.why)}. ` : ''}${esc(d.text)}</p><div class="rows ${['fam', 'myhaunt', 'theirhaunt', 'hand', 'ward'].includes(d.type) ? 'ontable' : ''}">${l.join('') || '<p class="dim">Nothing fits.</p>'}</div>` + (one ? '' : btn(u.v.length || !d.max ? 'That’s it' : d.may ? 'Skip it' : `Pick ${d.min}`, 'go', { cls: 'main', off: u.v.length < d.min }));
+  return box(pickWhy(d), pickSay(d), from.map((i) => { const n = S.name[i], off = d.type === 'look' && (!d.max || card(S, i).t !== 'hex'); return cardBtn(n, { cls: `${off ? 'plain' : 'lit'} ${u.v.includes(i) ? 'on' : ''}`, at: `data-a="pick:${i}" data-k="pick:${i}" ${off ? 'aria-disabled="true"' : `aria-pressed="${u.v.includes(i)}"`}`, k: ['rune', 'haunt'].includes(C[n].t) ? null : C[n].cost, tag: u.v.includes(i) ? 'This one' : '' }); }).join('') || '<p class="dim">Nothing fits.</p>', pickGo(d, 'shgo'), true);
 }
 function clashScore() {
   const S = st.match.g.S, cl = S.clash, me = st.match.seat;
@@ -314,8 +319,11 @@ function result() {
   const S = st.match.g.S, r = S.result, me = r.by === st.match.seat, w = r.tie ? null : r.won === me;
   return `<p class="res ${w === null ? '' : w ? 'me' : 'rv'}">${r.tie ? `${r.sin} was a tie${r.A === r.D ? ` at ${r.A}` : ''}.` : `${w ? 'You' : esc(S.p[1 - st.match.seat].name)} won the ${r.sin} clash, ${Math.max(r.A, r.D)} to ${Math.min(r.A, r.D)}.`}</p>`;
 }
-const ritTokens = (p) => { const q = st.match.g.S.p[p]; return `<div class="rits ${p === st.match.seat ? 'me' : 'rv'}"><span>${Array.from({ length: RITUALS }, (_, i) => `<i class="${i < q.rit ? 'has' : ''}"></i>`).join('')}</span><small>${p === st.match.seat ? 'You' : esc(q.name) + (twins() ? ' (rival)' : '')}: ${q.rit} left</small></div>`; };
+const ritTokens = (p) => { const q = st.match.g.S.p[p]; return `<div data-say="Actions left this round. You each get ${RITUALS}, one at a time." class="rits ${p === st.match.seat ? 'me' : 'rv'}"><span>${Array.from({ length: RITUALS }, (_, i) => `<i class="${i < q.rit ? 'has' : ''}"></i>`).join('')}</span><small>${p === st.match.seat ? 'You' : esc(q.name) + (twins() ? ' (rival)' : '')}: ${q.rit} left</small></div>`; };
 
+const wide = matchMedia('(min-width:1000px)'); wide.addEventListener('change', () => st.view === 'table' && draw());
+const onBoard = () => wide.matches && st.kind !== 'lesson';
+const doBox = () => `<div class="do ${onBoard() ? 'ask' : ''} ${st.un + phase() !== st.panel ? 'fresh' : ''}" aria-live="polite" data-scroll="do">${panel()}${st.note ? `<p class="warn">${esc(st.note)}</p>` : ''}</div>`;
 function tableView() {
   const m = st.match, S = m.g.S, p = m.seat, r = 1 - p, q = S.p[p];
   return `<div class="table ${twins() ? 'twins' : ''} ${S.clash ? 'clashing' : ''} ${m.g.d ? (m.g.d.who === p ? 'mine' : 'theirs') : ''}"><h1 class="vh">Grudge, the table</h1>
@@ -324,17 +332,17 @@ function tableView() {
     <div class="line rv">${circleRow(r)}<div class="haunts">${[0, 1, 2].map((i) => haunt(r, i)).join('')}</div></div>
     <div class="arena rv"><h3>${esc(S.p[r].name)}’s side of the street${twins() ? ' (rival)' : ''}</h3>${arena(S, r).map((f) => unit(f)).join('')}</div>
     ${S.clash ? strip() : sins()}
-    <div class="arena me ${phase() === 'use' && st.u.f !== undefined && st.u.at === undefined ? 'lit' : ''}"><h3>Your side of the street</h3>${arena(S, p).map((f) => unit(f)).join('')}${phase() === 'use' && st.u.f !== undefined && st.u.at === undefined ? '<button class="here" data-a="haunt:a" data-k="ha">Here</button>' : ''}</div>
+    <div class="arena me ${phase() === 'use' && st.u.f !== undefined && st.u.at === undefined ? 'lit' : ''}"><h3>Your side of the street</h3>${arena(S, p).map((f) => unit(f)).join('')}${phase() === 'use' && st.u.f !== undefined && st.u.at === undefined ? '<button class="here" data-a="haunt:a" data-k="ha">Here</button>' : ''}${onBoard() ? doBox() : ''}</div>
     <div class="line me">${circleRow(p)}<div class="haunts">${[0, 1, 2].map((i) => haunt(p, i)).join('')}</div></div>
     <div class="low"><div class="hand" style="--n:${q.hand.length}" data-scroll="hand" data-m="z:${p}:hand">${hand() || '<p class="dim">Your hand is empty.</p>'}</div>
-      <div class="piles">${pile(p, 'gr', `${pay(q.gr.length, 'reserve')}Reserve`, q.gr.length, q.gr.length ? S.name[q.gr.at(-1)] + ' on top' : 'Empty')}<div class="pile deck" data-m="z:${p}:deck" data-n="${q.deck.length}"><b><span class="wide">Spell deck</span><span class="phone">Deck</span></b><small>${plural(q.deck.length, 'card')}</small></div>${pile(p, 'fdeck', '<span class="wide">Familiar deck</span><span class="phone">Familiars</span>', q.fdeck.length, plural(q.fdeck.length, 'card'))}${pile(p, 'disc', 'Discard', q.disc.length, plural(q.disc.length, 'card'))}</div></div>${shelf()}
+      <div class="piles">${pile(p, 'gr', `${pay(q.gr.length, 'reserve')}Reserve`, q.gr.length, q.gr.length ? phase() === 'ritual' && st.kind !== 'lesson' ? 'Tap to take one back' : S.name[q.gr.at(-1)] + ' on top' : 'Empty', phase() === 'ritual' && q.gr.length)}<button class="pile deck ${phase() === 'ritual' && q.deck.length + q.disc.length ? 'lit' : ''}" data-m="z:${p}:deck" data-n="${q.deck.length}" data-a="act:draw" data-k="act:draw" ${phase() === 'ritual' && q.deck.length + q.disc.length ? '' : 'aria-disabled="true"'}><b><span class="wide">Spell deck</span><span class="phone">Deck</span></b><small>${phase() === 'ritual' && st.kind !== 'lesson' ? 'Tap to draw' : plural(q.deck.length, 'card')}</small></button>${pile(p, 'fdeck', '<span class="wide">Familiar deck</span><span class="phone">Familiars</span>', q.fdeck.length, plural(q.fdeck.length, 'card'))}${pile(p, 'disc', 'Discard', q.disc.length, plural(q.disc.length, 'card'))}</div></div>${shelf()}
   </section>
   <aside class="panel"><div class="top"><span>Round ${S.day}</span><span><button class="b undo" data-a="undo" data-k="undo" ${canUndo() ? '' : 'aria-disabled="true"'}>↶ Undo</button><button class="b undo menub" data-a="menu" data-k="menu">Menu</button></span></div>
     <div class="ritrow">${ritTokens(p)}${ritTokens(r)}</div>${st.status ? `<p class="warn">${esc(st.status)}</p>` : ''}
-    <div class="do ${st.un + phase() !== st.panel ? 'fresh' : ''}" aria-live="polite" data-scroll="do">${panel()}${st.note ? `<p class="warn">${esc(st.note)}</p>` : ''}</div>
+    ${onBoard() ? '' : doBox()}
     <div class="log" ${st.kind === 'lesson' ? 'hidden' : ''} data-scroll="log" tabindex="0" role="log" aria-label="What’s happened">${S.log.slice(-60).map((l, i, a) => `${!i || a[i - 1].day !== l.day ? `<h4>Round ${l.day || 1}</h4>` : ''}<p class="${l.p === null ? '' : l.p === p ? 'me' : 'rv'} ${S.log.length - a.length + i >= st.logged ? 'new' : ''}">${named(tell(l))}</p>`).join('')}</div></aside><div class="peek" hidden></div>${tip()}${alarmBox()}${m.card ? `<div class="show">${face(m.card)}</div>` : ''}</div>`;
 }
-const pile = (p, z, n, len, sub) => `<button data-m="z:${p}:${z}" data-n="${len}" class="pile ${len ? '' : 'none'}" data-a="pile:${p}:${z}" data-k="pl${z}" ${len ? '' : 'aria-disabled="true"'}><b>${n}</b><small>${esc(sub)}</small></button>`;
+const pile = (p, z, n, len, sub, lit) => `<button data-m="z:${p}:${z}" data-n="${len}" class="pile ${len ? '' : 'none'} ${lit ? 'lit' : ''}" data-a="${lit ? 'act:brood' : `pile:${p}:${z}`}" data-k="pl${z}" ${len ? '' : 'aria-disabled="true"'}><b>${n}</b><small>${esc(sub)}</small></button>`;
 
 // ---------- other screens
 const credit = '<p class="credit">Card drawings are built from icons at <a href="https://game-icons.net">game-icons.net</a>, used under CC BY 3.0.</p>';
@@ -387,13 +395,18 @@ function buildView() {
   const groups = [['familiar', 'Familiars'], ['rune', 'Summoning runes'], ['hex', 'Hexes'], ['charm', 'Charms'], ['ward', 'Wards'], ['haunt', 'Hideouts. Pick 5, and each game deals you 3']];
   return `<div class="build"><header><h1 class="vh">Build a deck</h1><label class="fl">Deck name<input id="dname" maxlength="30" value="${esc(e.name)}"></label><p class="cnt"><b class="${d.familiars.length === 12 ? 'ok' : ''}">${d.familiars.length} of 12 familiars</b><b class="${d.spells.length === 40 ? 'ok' : ''}">${d.spells.length} of 40 spells</b><b class="${runes >= RUNES_MIN ? 'ok' : ''}">${plural(runes, 'rune')} (at least ${RUNES_MIN})</b><b class="${d.haunts.length === 5 ? 'ok' : ''}">${d.haunts.length} of 5 hideouts</b></p><div class="bb">${btn('Save', 'savedeck', { cls: 'main' })}${st.mine.some((x) => x.id === e.id) ? btn('Delete', 'deldeck') : ''}${btn('Back', 'leavedeck')}</div></header>
     <p class="msg">${bad.length ? esc(bad[0]) : 'It’s ready to play.'}${st.note ? ' ' + esc(st.note) : ''}</p>${over.length ? `<div class="bb start">${btn('Take out the extra copies', 'trim', { cls: 'main' })}</div>` : ''}
-    <fieldset class="homes2"><legend>Pick your hero. You can use cards from every school you like, but you get 1 fewer copy of each card that isn’t from your hero’s school.</legend>${HEROES.map((h) => btn(`${mug(h)}<span><b>${h}</b><small>${C[h].school || 'No school'}</small></span>`, 'pickhero:' + h, { on: d.hero === h, cls: 'sc' })).join('')}</fieldset>
+    <fieldset class="homes2"><legend>Pick your hero. You can use cards from every school.</legend><p class="eg">${schoolRule(d.hero)}</p>${HEROES.map((h) => btn(`${mug(h)}<span><b>${h}</b><small>${C[h].school || 'No school'}</small></span>`, 'pickhero:' + h, { on: d.hero === h, cls: 'sc' })).join('')}</fieldset>
     ${d.hero ? `<p class="able">${textOf(d.hero)}</p>` : ''}
     <div class="bb start">${btn(`Use ${d.hero}’s ready-made deck`, 'fill')}${btn('Empty it', 'empty')}</div>
     <div class="stick"><p class="cnt phone" aria-hidden="true"><b class="${d.familiars.length === 12 ? 'ok' : ''}">Familiars ${d.familiars.length}/12</b><b class="${d.spells.length === 40 ? 'ok' : ''}">Spells ${d.spells.length}/40</b><b class="${runes >= RUNES_MIN ? 'ok' : ''}">Runes ${runes}</b><b class="${d.haunts.length === 5 ? 'ok' : ''}">Hideouts ${d.haunts.length}/5</b></p>
     <nav class="tabs" aria-label="Which cards to show" data-scroll="tabs">${tabs.map((t) => btn(t, 'filter:' + t, { on: st.filter === t })).join('')}</nav></div>
     ${ABOUT[st.filter] ? `<p class="dim">${st.filter}: ${ABOUT[st.filter][0].toLowerCase() + ABOUT[st.filter].slice(1)}.${main === st.filter ? ' That’s your hero’s school, so you get every copy.' : ' Not your hero’s school, so you get 1 fewer copy of each card.'}</p>` : ''}
-    ${groups.map(([t, title]) => { const l = list.filter((n) => C[n].t === t); return l.length ? `<h2>${title}</h2><div class="lib">${l.map((n) => { const k = count(n), c = C[n], top = max(n); return `<div class="lc ${k ? 'has' : ''}" style="--f:${tone(n)}" data-card="${esc(n)}">${ic(n)}<div><b>${esc(n)}</b><small>${typeLine(c)}${t === 'rune' || t === 'haunt' ? '' : `. ${price(n)}`}${c.power !== undefined ? `. Power ${powText(c)}` : ''}</small><p>${textOf(n)}</p>${top ? '' : `<p class="none">Only for a ${c.school} hero.</p>`}</div><span class="ct">${btn('−', 'less:' + n, { off: !k })}<b data-m="n:${esc(n)}" data-n="${k}" class="${k > top ? 'over' : ''}" aria-label="${k} in the deck${t === 'haunt' ? '' : `, up to ${top}`}">${k}${t === 'haunt' ? '' : `<i>/${top}</i>`}</b>${btn('+', 'more:' + n, { off: k >= top })}</span></div>`; }).join('')}</div>` : ''; }).join('')}</div>`;
+    ${groups.map(([t, title]) => { const l = list.filter((n) => C[n].t === t); return l.length ? `<h2>${title}</h2><div class="lib">${l.map((n) => { const k = count(n), c = C[n], top = max(n); return `<div class="lc ${k ? 'has' : ''}">${cardBtn(n, { cls: 'lit', at: `data-a="read:${esc(n)}" data-k="read:${esc(n)}"`, k: t === 'rune' || t === 'haunt' ? null : c.cost })}${top ? '' : `<p class="none">Only for a ${c.school} hero.</p>`}<span class="ct">${btn('−', 'less:' + n, { off: !k })}<b data-m="n:${esc(n)}" data-n="${k}" class="${k > top ? 'over' : ''}" aria-label="${k} in the deck${t === 'haunt' ? '' : `, up to ${top}`}">${k}${t === 'haunt' ? '' : `<i>/${top}</i>`}</b>${btn('+', 'more:' + n, { off: k >= top })}</span></div>`; }).join('')}</div>` : ''; }).join('')}</div>`;
+}
+// The school rule, said with one real card and the hero you've picked.
+function schoolRule(h) {
+  const s = C[h]?.school, n = Object.keys(C).find((x) => C[x].t === 'familiar' && C[x].limit === 4 && C[x].school && C[x].school !== s), own = s && Object.keys(C).find((x) => C[x].t === 'familiar' && C[x].limit === 4 && C[x].school === s); if (!h || !n) return 'Cards from your hero’s school have the highest limits.';
+  return `${own ? `${h} is ${s}, so you can have 4 ${esc(own)}, a ${s} card. ` : `${h} has no school. `}You can only have ${limitOf(n, h)} ${esc(n)}, because it’s a ${C[n].school} card and ${h} isn’t. Every card from another school works like that: 1 fewer copy. Cards with no school aren’t affected.`;
 }
 const foe = () => castOf(st.bot.m.deck.hero);      // who you're up against in practice
 const quote = (k, t, mood = 'calm') => `<div class="quote" style="--s:${colour(CAST[k].school)[0]};--l:${colour(CAST[k].school)[1]}"><span class="mug">${person(k, mood, true)}</span><p><b>${CAST[k].name}</b><span>${t}</span></p></div>`;
@@ -427,9 +440,9 @@ function draw() {
   app.querySelectorAll('[data-scroll]').forEach((e) => { const s = sc[e.dataset.scroll]; if (e.dataset.scroll === 'log') e.scrollTop = !s || s[2] || st.logged !== m?.g?.S.log.length ? 1e6 : s[1]; else if (s && e.dataset.scroll !== 'do') { e.scrollLeft = s[0]; e.scrollTop = s[1]; } else if (s && st.un === st.lastDo) e.scrollTop = s[1]; });
   if (st.view === 'table' && m?.g) { const S = m.g.S, n = S.log.length; if (st.sung !== null && n > st.sung) play(heardIn(S, m.seat, st.sung)); st.sung = n; }
   st.lastDo = st.un; if (st.view === 'table' && m?.g) { st.panel = st.un + phase(); st.logged = m.g.S.log.length; } else st.logged = Infinity;
-  if (id && $('#' + id)) { const e = $('#' + id); e.focus({ preventScroll: true }); try { e.setSelectionRange(sel, sel); } catch { /* not a text field */ } } else if (k) (app.querySelector(`[data-k="${CSS.escape(k)}"]`) || $('.panel .b.main') || document.body).focus?.({ preventScroll: true });
+  if (id && $('#' + id)) { const e = $('#' + id); e.focus({ preventScroll: true }); try { e.setSelectionRange(sel, sel); } catch { /* not a text field */ } } else if (k) (app.querySelector(`[data-k="${CSS.escape(k)}"]`) || $('.do .b.main') || document.body).focus?.({ preventScroll: true });
   else if (sheet.dataset.kind === 'over' && !sheet.hidden) sheet.firstElementChild.innerHTML = overSheet();
-  relook(); after(app, was, { S: st.view === 'table' ? m?.g?.S : null, me: m?.seat, d: m?.g?.d, quiet: st.kind === 'lesson' });
+  fit(app); relook(); after(app, was, { S: st.view === 'table' ? m?.g?.S : null, me: m?.seat, d: m?.g?.d, quiet: st.kind === 'lesson' });
   if ((st.kind === 'lesson' ? m?.done : m?.over) && st.view === 'table' && !st.over) { st.over = true; setTimeout(() => st.over && st.match === m && open(overSheet, 'over'), Math.max(700, motion.left + 700)); }
   document.documentElement.classList.toggle('fixed', ['table', 'story'].includes(st.view)); if (st.kind === 'lesson') point(); if (st.newDay && st.view === 'table') { st.newDay = false; const due = motion.left; motion.wait(due + 2600); setTimeout(() => st.view === 'table' && st.match === m && dayCard(m.g.S), due); }
   if (st.view === 'table') { watch(); placeTip(); clearTimeout(settle); settle = setTimeout(() => st.view === 'table' && placeTip(), 700); }
@@ -482,18 +495,20 @@ async function undo() {
 let peeked = null;
 function paintPeek() {
   const e = $('.peek'); if (!e) return; const p = peeked; if (!p || $('.tip') || (p.f !== undefined && !fam(st.match.g.S, p.f))) { e.hidden = true; return; }
-  e.innerHTML = face(p.n, p.f !== undefined ? fam(st.match.g.S, p.f) : null); e.hidden = false;
-  // It stands beside whatever you're pointing at, and never on top of the panel, because that's where the words and buttons are.
+  e.classList.toggle('note', !!p.say); e.innerHTML = p.say ? `<p>${esc(p.say)}</p>` : face(p.n); e.hidden = false;
+  // It stands beside whatever you're pointing at, and never on top of the panel.
   const r = p.e.getBoundingClientRect(), edge = $('.panel').getBoundingClientRect().left - 10, w = e.offsetWidth, h = e.offsetHeight, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), low = !!p.e.closest('.hand');
   const x = p.e.closest('.panel') ? edge - w : low ? clamp(r.left + r.width / 2 - w / 2, 8, edge - w) : r.right + 12 + w <= edge ? r.right + 12 : r.left - 12 - w;
-  Object.assign(e.style, { left: Math.max(8, x) + 'px', top: clamp(low ? r.top - h - 8 : r.top + r.height / 2 - h / 2, 8, innerHeight - h - 8) + 'px' });
+  let y = clamp(low ? r.top - h - 8 : r.top + r.height / 2 - h / 2, 8, innerHeight - h - 8), left = Math.max(8, x); const k = !p.e.closest('.ask') && $('.ask', app)?.getBoundingClientRect();
+  if (k && left + w > k.left - 6 && left < k.right && y + h > k.top - 6 && y < k.bottom) { if (r.left - 12 - w > 8 || low) left = Math.max(8, Math.min(left, k.left - 12 - w)); else y = Math.max(8, k.top - h - 8); }      // nor on top of the words and buttons on the table
+  Object.assign(e.style, { left: left + 'px', top: y + 'px' });
 }
 // It waits a moment, so nothing jumps up while the mouse is only passing by.
 let soon = null, mouse = null;
 function look(t) { const p = (t && spot(t)) || null; clearTimeout(soon); if (p && peeked && p.e === peeked.e) return; const had = !!peeked; peeked = null; paintPeek(); if (p) soon = setTimeout(() => { if (p.e.isConnected) { peeked = p; paintPeek(); } }, had ? 120 : 350); }
 // After a redraw, keep showing the same card if the mouse is still on it. Never bring up a new one until the mouse moves.
 function relook() { if (peeked?.e.isConnected) return paintPeek(); const n = peeked?.n, t = n && mouse && document.elementFromPoint(mouse.x, mouse.y), p = t && spot(t); peeked = p?.n === n ? p : null; clearTimeout(soon); paintPeek(); }
-const spot = (t) => { const e = t.closest?.('[data-card]'); return e && { e, n: e.dataset.card, f: e.dataset.fam ? Number(e.dataset.fam) : undefined }; };
+const spot = (t) => { const y = t.closest?.('[data-say]'); if (y) return { e: y, n: 'say', say: y.dataset.say }; const e = t.closest?.('[data-card]'); return e && { e, n: e.dataset.card, f: e.dataset.fam ? Number(e.dataset.fam) : undefined }; };
 app.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; if (mouse && mouse.x === e.clientX && mouse.y === e.clientY) return; mouse = { x: e.clientX, y: e.clientY }; look(e.target); });
 addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') mouse = { x: e.clientX, y: e.clientY }; });
 app.addEventListener('pointerleave', () => { mouse = null; look(null); });
@@ -512,10 +527,26 @@ app.addEventListener('pointerdown', (e) => {
 });
 for (const n of ['pointerup', 'pointercancel', 'pointermove']) addEventListener(n, (e) => { if (press && (n !== 'pointermove' || Math.hypot(e.movementX, e.movementY) > 6)) { clearTimeout(press); press = null; } if (n === 'pointerup' && held) held = performance.now(); });
 addEventListener('click', (e) => { if (held && performance.now() - held < 350) { e.stopPropagation(); e.preventDefault(); } held = 0; }, true);
-const openCard = (p) => open(() => `<div class="one">${face(p.n, p.f !== undefined && st.match?.g ? fam(st.match.g.S, p.f) : null)}${btn('Close', 'close', { cls: 'main' })}</div>`, 'card');
+// A card up close. It stays open, and pointing at (or tapping) a part of it says what that part is.
+const openCard = (p) => { if (p.say) return open(() => `<p class="big">${esc(p.say)}</p>${btn('Close', 'close', { cls: 'main' })}`, 'card'); open(() => `<div class="one">${face(p.n)}<p class="what" aria-live="polite"></p>${btn('Close', 'close', { cls: 'main' })}</div>`, 'card'); parts(p.n, p.f !== undefined && st.match?.g ? fam(st.match.g.S, p.f) : null); };
+const WORDS = { 'Guard': 'Guard: when you’re attacked, it can go from its hideout into the street before you block. It’s free.', 'With backup': 'With backup: this works while it’s in a clash beside another of your familiars.', 'When boosted': 'When boosted: this happens once, when it becomes boosted. Boosted is +2 Power. If you have two runes of its kind, it arrives boosted.', 'When summoned': 'When summoned: this happens once, right after you summon it.', 'When it attacks': 'When it attacks: this happens each time you attack with it.', 'Start phase': 'Start phase: this happens at the start of each round while it’s on the table.', 'End phase': 'End phase: this happens at the end of each round while it’s on the table.', 'When you play this': 'When you play this: this happens once, right away.', 'When it leaves': 'When it leaves: this happens when it goes back to your familiar deck.', 'Once a round': 'Once a round: the first time it can happen each round.' };
+function parts(n, f) {
+  const c = C[n], box = $('.box', sheet), what = $('.what', box), start = matchMedia('(hover: none)').matches ? 'Tap a part of the card to see what it means.' : 'Point at a part of the card to see what it means.', res = costWord(c) === 'reserve', S = st.match?.g?.S;
+  const TYPE = { familiar: `A ${c.kind}. You need a ${c.kind} Rune to summon it from your familiar deck.`, rune: `A rune. Play it for free, and it lets you summon one ${c.kind} each round.`, hex: 'A hex is a spell. You use it during a clash to add Power.', ward: 'A ward goes face down at a hideout. When you’re attacked, pay its cost to use it.', charm: 'A charm goes on a familiar and stays until that familiar leaves.', haunt: 'A hideout. A familiar here earns you this reward when each round starts.', hero: 'Your hero. This ability works all game.' };
+  const add = (q, s, e = $(q, box)) => { if (!e || !s) return; e.dataset.part = s; e.tabIndex = 0; e.setAttribute('role', 'button'); };
+  add('.cc', c.cost ? `Cost: ${plural(c.cost, 'card')} from your ${res ? 'reserve' : 'hand'}. ${res ? 'They go to the bottom of your spell deck.' : 'They go to your reserve.'}` : 'Cost: free.');
+  const pw = f && S ? powSay(f, power(S, f, S.clash && sideOf(S, f.own).includes(f) ? sideOf(S, f.own) : [f], !!S.clash && S.clash.by !== f.own).n) : '';
+  add('.pw', pw || (c.t === 'familiar' ? `${c.power} Power. This is how strong it is in a clash.` : c.t === 'charm' ? `${powText(c)} Power for the familiar it’s on.` : `It adds ${c.power} Power to your side.`));
+  add('.ty', TYPE[c.t]); add('.lim', c.limit && `You can have up to ${c.limit} in a deck${c.school ? `, or ${c.limit - 1 || 'none'} if your hero isn’t ${c.school}` : ''}.`); add('.fv', 'This line is only for flavour. It does nothing.');
+  box.querySelectorAll('.bx .tx b').forEach((b) => add('', WORDS[b.textContent.replace(/[:.]$/, '')], b));
+  const base = f && !f.up ? 'It’s resting, so it can’t attack or block until the next round. ' : ''; const more = f ? base + favSay(f) + (f.charm !== null ? ` It’s wearing ${f.charmName}.` : '') + (f.tok ? (f.tok > 0 ? ' It’s boosted, for +2 Power.' : ' It’s weakened, for −2 Power.') : '') : '';
+  const say = (e) => { const p = e?.closest?.('[data-part]'); box.querySelectorAll('.lookat').forEach((x) => x.classList.remove('lookat')); if (p) p.classList.add('lookat'); what.textContent = p ? p.dataset.part : more ? `${more} ${start}` : start; };
+  for (const ev of ['pointerover', 'click', 'focusin']) box.addEventListener(ev, (e) => { if (ev !== 'pointerover' || e.target.closest('[data-part]')) say(e.target); }); say(null);
+}
+
 
 let backTo = null;
-function open(fn, kind) { if (sheet.hidden) backTo = document.activeElement?.dataset?.k; sheet.dataset.kind = kind; sheet.innerHTML = `<div class="box" role="dialog" aria-modal="true" tabindex="-1">${fn()}</div>`; sheet.hidden = false; app.inert = true; sheet.firstElementChild.focus(); }
+function open(fn, kind) { queueMicrotask(() => fit(sheet)); if (sheet.hidden) backTo = document.activeElement?.dataset?.k; sheet.dataset.kind = kind; sheet.innerHTML = `<div class="box" role="dialog" aria-modal="true" tabindex="-1">${fn()}</div>`; sheet.hidden = false; app.inert = true; sheet.firstElementChild.focus(); }
 function shut() { sheet.hidden = true; sheet.innerHTML = ''; app.inert = false; if (backTo) app.querySelector(`[data-k="${CSS.escape(backTo)}"]`)?.focus({ preventScroll: true }); }
 sheet.addEventListener('click', (e) => { if (e.target === sheet) shut(); });
 // Space does the obvious thing: pass, or press the main button. Escape backs out.
@@ -643,7 +674,7 @@ const act = {
   sound() { const v = !store.get('sound', true); store.set('sound', v); setSound(v); act.menu(); },
   help() { if (st.view === 'table') return open(() => learn(true), 'rules'); st.view = 'learn'; draw(); scrollTo(0, 0); },
   level(id) { st.level = id; if (st.view === 'learn') { draw(); scrollTo({ top: 0 }); } else { open(() => learn(true), 'rules'); } },
-  pile(a) { const [p, z] = a.split(':'), S = st.match.g.S, l = S.p[p][z]; if (!l.length) return; const mine = Number(p) === st.match.seat, t = { gr: 'reserve', disc: 'discard pile', fdeck: 'familiar deck' }[z]; open(() => `<h2>${mine ? 'Your' : esc(S.p[p].name) + '’s'} ${t}</h2><div class="rows still">${l.slice().reverse().map((i) => `<div class="b row">${ic(S.name[i])}<span><b>${esc(S.name[i])}</b><small>${typeLine(card(S, i))}. ${textOf(S.name[i])}</small></span></div>`).join('')}</div>${btn('Close', 'close', { cls: 'main' })}`, 'pile'); },
+  pile(a) { const [p, z] = a.split(':'), S = st.match.g.S, l = S.p[p][z]; if (!l.length) return; const mine = Number(p) === st.match.seat, t = { gr: 'reserve', disc: 'discard pile', fdeck: 'familiar deck' }[z]; open(() => `<h2>${mine ? 'Your' : esc(S.p[p].name) + '’s'} ${t}</h2><p class="dim">Tap a card to read it.</p><div class="sg">${l.slice().reverse().map((i) => cardBtn(S.name[i], { cls: 'lit', at: `data-a="read:${esc(S.name[i])}" data-k="read:${i}"`, k: C[S.name[i]].t === 'rune' ? null : C[S.name[i]].cost })).join('')}</div>${btn('Close', 'close', { cls: 'main' })}`, 'pile'); },
   // ----- in a game
   back() { mode(null); draw(); },
   heed() { st.warned = attacks(st.match.g.S); st.un = -1; draw(); },
@@ -711,6 +742,7 @@ const act = {
   trim() { const d = st.edit.deck; for (const [n, k] of extras(d)) for (let i = 0; i < k; i++) { const l = C[n].t === 'familiar' ? d.familiars : d.spells; l.splice(l.lastIndexOf(n), 1); } st.note = ''; draw(); },
   pickhero(h) { st.edit.deck.hero = h; draw(); },
   hero(h) { openCard({ n: h }); },
+  read(n) { openCard({ n }); },
   fill() { st.edit.deck = starter(st.edit.deck.hero); st.filter = 'In your deck'; draw(); },
   empty() { st.edit.deck.spells = []; st.edit.deck.familiars = []; st.edit.deck.haunts = []; st.filter = 'All'; draw(); },
   filter(f) { st.filter = f; draw(); const e = $('.stick'), y = e.nextElementSibling ? e.offsetTop : 0; if (scrollY > y) scrollTo(0, y); },
