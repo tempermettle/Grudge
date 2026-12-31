@@ -199,7 +199,7 @@ function tip() {
 function placeTip() {
   const e = $('.tip', app); if (!e) return; const m = st.match, all = (s) => (s ? [...app.querySelectorAll(s)] : []).filter((x) => x.offsetWidth);
   const lit = all('.glow').filter((x) => !e.contains(x)), about = st.tip ? all(st.tip.at) : all(m.look), on = about.length ? about : lit.filter((x) => !x.closest('.panel')).length ? lit.filter((x) => !x.closest('.panel')) : lit;
-  if (st.kind === 'lesson') about.forEach((x) => x.classList.add('seen'));
+  if (st.kind === 'lesson') [...about, ...(m.u().at === undefined ? [] : all(m.step?.also))].forEach((x) => x.classList.add('seen'));
   const box = (l) => l.map((x) => x.getBoundingClientRect()).reduce((a, r) => ({ l: Math.min(a.l, r.left), t: Math.min(a.t, r.top), r: Math.max(a.r, r.right), b: Math.max(a.b, r.bottom) }), { l: 1e5, t: 1e5, r: -1e5, b: -1e5 });
   const w = e.offsetWidth, h = e.offsetHeight, W = innerWidth, H = innerHeight, show = all('.show'), u = show.length ? { ...box(show), ay: (box([on[0]]).t + box([on[0]]).b) / 2, ax: (box([on[0]]).l + box([on[0]]).r) / 2 } : on.length ? box(on) : { l: W / 2, r: W / 2, t: H / 2, b: H / 2 }, cx = u.ax ?? (u.l + u.r) / 2, cy = u.ay ?? (u.t + u.b) / 2, gap = 16, keep = (v, n, max) => Math.max(8, Math.min(max - n - 8, v));
   const no = [...on, ...lit, ...all('.show')].map((x) => x.getBoundingClientRect()), pr = $('.panel', app).getBoundingClientRect(), over = (x, y, r) => Math.max(0, Math.min(x + w, r.right) - Math.max(x, r.left)) * Math.max(0, Math.min(y + h, r.bottom) - Math.max(y, r.top));
