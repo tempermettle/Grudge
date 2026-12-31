@@ -54,18 +54,11 @@ export const READY = [
    "The Line Cook",
    "The Line Cook",
    "Fire Inspector",
-   "Fireflies",
    "Moss’s Dog",
    "Night Guard",
    "Nosy Neighbour",
+   "Old Roommate",
    "The Arsonist"
-  ],
-  "haunts": [
-   "The Condemned Fire Hall",
-   "The Burn Barrel",
-   "The Last Bus Stop",
-   "The Rooftop",
-   "The Ringing Payphone"
   ]
  },
  {
@@ -118,22 +111,15 @@ export const READY = [
    "Jilted Groom",
    "Jilted Groom",
    "Jilted Groom",
-   "Ball and Chain",
-   "Ball and Chain",
    "Load-Bearing Promise",
    "Load-Bearing Promise",
-   "Something Borrowed",
-   "Something Borrowed",
    "Love Lock",
+   "Love Lock",
+   "Something Borrowed",
+   "Something Borrowed",
    "Mailbox",
+   "Nosy Neighbour",
    "The Best Man"
-  ],
-  "haunts": [
-   "The Wedding Chapel",
-   "The Tattoo Parlour",
-   "The Laundromat",
-   "The Last Bus Stop",
-   "The Ringing Payphone"
   ]
  },
  {
@@ -192,16 +178,9 @@ export const READY = [
    "Quicksilver",
    "Pigeon",
    "Secondhand Smoke",
+   "Tapeworm",
    "The Bartender",
-   "The Intern",
    "The Understudy"
-  ],
-  "haunts": [
-   "The Back of the Pharmacy",
-   "The Drained Pool",
-   "The All-Night Diner",
-   "The Last Bus Stop",
-   "The Ringing Payphone"
   ]
  },
  {
@@ -260,22 +239,15 @@ export const READY = [
    "Parking Meter",
    "Parking Meter",
    "Cold Spot",
-   "The Debt Collector",
+   "Nosy Neighbour",
    "The Landlord",
    "The Understudy"
-  ],
-  "haunts": [
-   "The Blood Clinic",
-   "The Pet Cemetery",
-   "The All-Night Diner",
-   "The Last Bus Stop",
-   "The Ringing Payphone"
   ]
  },
  {
   "hero": "Marlo",
   "name": "Last Bus",
-  "idea": "Get everybody into the street without spending actions on it.",
+  "idea": "Attack in twos and threes, then get everybody back on their feet.",
   "spells": [
    "Beast Rune",
    "Beast Rune",
@@ -331,13 +303,6 @@ export const READY = [
    "Old Roommate",
    "Soup Kitchen Cook",
    "The Understudy"
-  ],
-  "haunts": [
-   "The Bus Depot",
-   "The Rooftop",
-   "The Tattoo Parlour",
-   "The Last Bus Stop",
-   "The Ringing Payphone"
   ]
  },
  {
@@ -399,13 +364,6 @@ export const READY = [
    "Pack Mule",
    "The Auctioneer",
    "The Estate Lawyer"
-  ],
-  "haunts": [
-   "The Sixth Floor",
-   "The Lost and Found",
-   "The All-Night Diner",
-   "The Last Bus Stop",
-   "The Ringing Payphone"
   ]
  },
  {
@@ -460,20 +418,13 @@ export const READY = [
    "House Cat",
    "Monster Under the Bed",
    "Monster Under the Bed",
-   "Sleepwalker",
-   "Sleepwalker",
+   "Night Guard",
+   "Night Guard",
    "The Babysitter",
    "The Babysitter",
    "Group Photo",
-   "Night Guard",
+   "Sleepwalker",
    "The Sandman"
-  ],
-  "haunts": [
-   "The Mattress Shop",
-   "The Rooftop",
-   "The Tattoo Parlour",
-   "The Last Bus Stop",
-   "The Ringing Payphone"
   ]
  },
  {
@@ -528,26 +479,19 @@ export const READY = [
    "Echo",
    "Parrot",
    "Parrot",
+   "Alley Cats",
    "Buzzer Panel",
    "Cuckoo",
    "Group Photo",
-   "Moss’s Dog",
    "The City Clerk",
    "The Intern",
    "The Registrar"
-  ],
-  "haunts": [
-   "The Records Basement",
-   "The Tattoo Parlour",
-   "The Laundromat",
-   "The Last Bus Stop",
-   "The Ringing Payphone"
   ]
  },
  {
   "hero": "Stencil",
   "name": "Gated Community",
-  "idea": "Keep a ward at every hideout and make each attack a bad idea.",
+  "idea": "Keep wards set and make each attack a bad idea.",
   "spells": [
    "Devil Rune",
    "Devil Rune",
@@ -600,16 +544,9 @@ export const READY = [
    "The Sign Painter",
    "The Sign Painter",
    "Crossing Guard",
-   "Garden Gnome",
-   "Ghost Sign",
-   "Night Guard"
-  ],
-  "haunts": [
-   "The Sign Shop",
-   "The Tattoo Parlour",
-   "The Laundromat",
-   "The Last Bus Stop",
-   "The Ringing Payphone"
+   "Night Guard",
+   "Old Roommate",
+   "The Old Caretaker"
   ]
  },
  {
@@ -671,13 +608,6 @@ export const READY = [
    "Moss’s Dog",
    "Pigeon",
    "Soup Kitchen Cook"
-  ],
-  "haunts": [
-   "The Community Centre",
-   "The Tattoo Parlour",
-   "The All-Night Diner",
-   "The Last Bus Stop",
-   "The Ringing Payphone"
   ]
  }
 ];

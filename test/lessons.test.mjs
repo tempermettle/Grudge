@@ -29,7 +29,7 @@ test('the basics game plays to a win, and its numbers are right', () => {
 });
 test('quick tapping can’t run past the binding', () => {
   const u = { v: [], fs: [], pay: [], bind: [], pip: 0, bpip: 0 }, m = new Lesson('basics', { u: () => u }); while (!m.step.gate) m.talking ? m.next() : m.play(m.step.a(m.x));
-  Object.assign(u, { mode: 'use', i: 0, f: 1, at: 0, pay: [1, 2, 3] }); assert.ok(m.gated); assert.deepEqual(m.keys, ['next']); m.next(); assert.ok(!m.gated); assert.match(m.say, /favour/);
+  Object.assign(u, { mode: 'use', i: 0, f: 1, pay: [1, 2, 3] }); assert.ok(m.gated); assert.deepEqual(m.keys, ['next']); m.next(); assert.ok(!m.gated); assert.match(m.say, /favour/);
 });
 test('each tip has its own name and fits on a phone', () => { assert.equal(new Set(TIPS.map((t) => t.id)).size, TIPS.length); TIPS.forEach((t) => assert.ok(t.say.length < 210, t.id + t.say.length)); });
 test('the other Beast works too', () => {

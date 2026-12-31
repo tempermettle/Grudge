@@ -18,7 +18,7 @@ export const SCENES = {
     { at: 'tape', on: [], who: 'vesper', mood: 'calm', t: 'Now you’ve seen it too. Moss is on the left, and the killer is on the right. Which school did your killer come from? There’s no wrong answer.', ask: 'saw' },
     { at: 'hall', on: ['wick', 'vesper'], who: (s) => REPLY[s]?.[0] || 'wick', mood: (s) => REPLY[s]?.[1] || 'calm', t: (s) => REPLY[s]?.[2] || `You saw somebody from ${s}. I believe you, but I saw a different face on the same tape, and so did Vesper.` },
     { at: 'roof', on: ['wick', 'vesper'], who: 'wick', mood: 'calm', t: 'There’s something else you should know. Some people in this city think that you did it, and right now nobody can prove them wrong.' },
-    { who: 'vesper', mood: 'calm', t: 'When two people blame each other here, they settle it in the street. Each time you win a fight, more of the city believes your side of the story.' },
+    { who: 'vesper', mood: 'calm', t: 'When two people blame each other here, they settle it in the arena. Each time you win a fight, more of the city believes your side of the story.' },
     { who: 'wick', mood: 'sad', t: 'Each time you lose one, you have less left to fight with. If you lose too many, you’re finished, and nobody will ever listen to you again.' },
     { at: 'street', on: ['wick', 'sorrel'], t: 'Down in the street, somebody is waiting for the three of you outside a pharmacy.' },
     { who: 'sorrel', mood: 'calm', t: 'Good evening. I’m Sorrel. I lead Alchemy, the school of potions, and this is my street. When I watched the tape, I saw your face. I think you killed Moss.' },
@@ -30,7 +30,7 @@ export const SCENES = {
   short: { then: 'basics', last: 'Show me how', lines: [
     { at: 'city', on: [], t: 'Moss got along with every school in the city. Three nights ago, somebody killed Moss.' },
     { at: 'street', on: ['wick', 'sorrel'], t: 'You think your rival, Sorrel, did it. Sorrel thinks you did.' },
-    { t: 'Send your familiars into the street and fight over why: Revenge, Love, Money, Jealousy or Fear. Win enough fights and the city believes you. Lose too many and you’re finished.' },
+    { t: 'Send your familiars into the arena and fight over why: Revenge, Love, Money, Jealousy or Fear. Win enough fights and the city believes you. Lose too many and you’re finished.' },
   ] },
   two: { then: 'three', last: 'Keep reading', lines: [
     { at: 'street', on: ['wick', 'sorrel'], t: 'You won your first fight. People watched it from their windows, and a few of them are starting to believe you.' },

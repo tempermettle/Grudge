@@ -21,17 +21,17 @@ export const PARTS = ['Your two decks', 'Play a rune', 'Summon a familiar', 'Put
 const drew = { auto: () => ({ do: 'draw' }) };
 export const BASICS = { id: 'basics', hero: 'Wick', name: 'The basics', line: 'One short game that shows you how to win.', by: 'wick',
   done: 'You won your attack, so the marker moved to your end of the track. In a full game it starts in the middle, so you need three wins. New things get explained the first time they come up.',
-  you: { hand: ['Beast Rune', 'Road Flare', 'Road Flare', 'Chalk Dust', 'Fan the Flames', 'Promise Kept'], fdeck: ['Furnace Hound', 'Somebody’s Bear', 'Pilot Light', 'Toaster', 'The Intern'], haunts: ['The Ringing Payphone', 'The Burn Barrel', 'The Last Bus Stop'] },
-  rival: { hand: ['Evil Eye', 'Spit', 'Water It Down'], gr: ['Spit', 'Spit', 'Water It Down'], fdeck: ['Lab Rat'], haunts: ['The Pet Cemetery', 'The Laundromat', 'The Ringing Payphone'], fams: [['Moss’s Dog', 'a', 2]] }, track: 2,
+  you: { hand: ['Beast Rune', 'Road Flare', 'Road Flare', 'Chalk Dust', 'Fan the Flames', 'Promise Kept'], fdeck: ['Furnace Hound', 'Somebody’s Bear', 'Pilot Light', 'Toaster', 'The Intern'] },
+  rival: { hand: ['Evil Eye', 'Spit', 'Water It Down'], gr: ['Spit', 'Spit', 'Water It Down'], fdeck: ['Lab Rat'], fams: [['Moss’s Dog', 2]] }, track: 2,
   steps: [
     { who: 'wick', part: 0, look: () => '[data-k="plfdeck"]', say: 'Your **familiars** fight for you. You choose them from this deck.', next: 'How?' },
     { part: 0, look: () => '.pile.deck', say: 'With a **rune**. You draw runes from this deck.', next: 'Next' },
     { part: 1, say: (x) => (x.u.mode === 'chalk' ? '' : 'You have one. Tap your **Beast Rune**.'), keys: (x) => (x.u.mode === 'chalk' ? ['go'] : ['hd' + x.hand('Beast Rune')]), a: (x) => ({ do: 'chalk', c: x.hand('Beast Rune') }) },
     drew,
-    { also: '[data-k="plgr"]', part: (x) => (x.u.at !== undefined && x.u.pay.length > 2 ? 3 : 2), gate: { when: (x) => x.u.pay.length > 2, look: () => '.hand', say: 'Paid. It leaves when this round ends, unless you give it a **favour**.', next: 'Give it one' },
-      say: (x) => (x.u.i === undefined ? 'Tap the rune to choose a Beast.' : x.u.f === undefined ? 'Tap the Beast you want.' : x.u.at === undefined ? 'Tap **Here**. Familiars fight in the **street**.' : x.u.pay.length < 3 ? 'It costs 3 cards. Tap any 3 in your hand.' : !x.u.bind.length ? 'Tap one more card. Each favour keeps it here one more round.' : ''),
-      keys: (x) => (x.u.i === undefined ? ['cBeast'] : x.u.f === undefined ? ['Furnace Hound', 'Somebody’s Bear'].map((n) => 'summon:' + x.home(n)) : x.u.at === undefined ? ['ha', 'pha'] : x.u.pay.length < 3 || !x.u.bind.length ? x.spare(['Chalk Dust']) : ['go']),
-      a: (x) => { const l = x.pay(4, ['Chalk Dust']); return { do: 'use', i: 0, f: x.u.f ?? x.home('Furnace Hound'), at: 'a', pay: l.slice(0, 3), pip: 0, bind: l.slice(3), bpip: 0 }; } },
+    { also: '[data-k="plgr"]', part: (x) => (x.u.pay.length > 2 ? 3 : 2), gate: { when: (x) => x.u.pay.length > 2, look: () => '.hand', say: 'Paid. It leaves when this round ends, unless you give it a **favour**.', next: 'Give it one' },
+      say: (x) => (x.u.i === undefined ? 'Tap the rune to choose a Beast.' : x.u.f === undefined ? 'Tap the Beast you want.' : x.u.pay.length < 3 ? 'It costs 3 cards. Tap any 3 in your hand.' : !x.u.bind.length ? 'Tap one more card. Each favour keeps it here one more round.' : ''),
+      keys: (x) => (x.u.i === undefined ? ['cBeast'] : x.u.f === undefined ? ['Furnace Hound', 'Somebody’s Bear'].map((n) => 'summon:' + x.home(n)) : x.u.pay.length < 3 || !x.u.bind.length ? x.spare(['Chalk Dust']) : ['go']),
+      a: (x) => { const l = x.pay(4, ['Chalk Dust']); return { do: 'use', i: 0, f: x.u.f ?? x.home('Furnace Hound'), pay: l.slice(0, 3), pip: 0, bind: l.slice(3), bpip: 0 }; } },
     drew,
     { part: 4, say: (x) => (!x.u.mode ? 'Tap it to attack.' : !x.u.sin ? 'Pick your prize. Tap **Love**.' : ''), keys: (x) => (!x.u.mode ? ['fam' + x.mine.id] : x.u.sin ? ['go'] : ['sLove']), a: (x) => ({ do: 'clash', f: [x.mine.id], sin: 'Love' }) },
     { part: 4, look: (x) => `[data-k="fam${x.fam('Moss’s Dog')}"]`, say: 'Your rival, Sorrel, can block.', rival: (x) => ({ f: [x.fam('Moss’s Dog')] }) },
@@ -54,9 +54,9 @@ export const TIPS = [
   { id: 'leaving', on: 'ritual', if: (S, p) => mine(S, p).some((f) => !f.bind.length), at: (S, p) => `[data-k="fam${mine(S, p).find((f) => !f.bind.length).id}"]`, say: 'This familiar has no favours, so it leaves the table when this round ends. Attack with it first if you can.' },
   { id: 'rest', on: 'ritual', if: (S, p) => mine(S, p).some((f) => !f.up), at: (S, p) => `[data-k="fam${mine(S, p).find((f) => !f.up).id}"]`, say: 'This familiar is **resting**, because it was in a clash. It can’t attack or block again until the next round starts.' },
   { id: 'favour', on: 'ritual', if: (S, p) => S.p[p].pips > 0, at: () => '.who.me', say: 'You have a **favour** to use. When you summon a familiar, you can put it on them. Each favour keeps a familiar for one more round.' },
-  { id: 'ward', on: 'ritual', if: (S, p) => held(S, p, 'ward').length && S.p[p].circ.length, at: (S, p) => `[data-k="hd${held(S, p, 'ward')[0]}"]`, say: 'This card is a **ward**. Put it face down at one of your hideouts for free. When you’re attacked, you can pay its cost to use it.' },
+  { id: 'ward', on: 'ritual', if: (S, p) => held(S, p, 'ward').length && S.p[p].wards.includes(null), at: (S, p) => `[data-k="hd${held(S, p, 'ward')[0]}"]`, say: 'This card is a **ward**. Set it face down beside your runes for free. You can have three set. When you’re attacked, you can pay its cost to use it.' },
   { id: 'charm', on: 'ritual', if: (S, p) => held(S, p, 'charm').length && mine(S, p).length, at: (S, p) => `[data-k="hd${held(S, p, 'charm')[0]}"]`, say: 'This card is a **charm**. You put it on a familiar, and it stays there until that familiar leaves.' },
-  { id: 'motive', on: 'ritual', if: (S, p) => S.day > 1 && mine(S, p).some((f) => f.at === 'a' && f.up), at: () => '.sins', say: 'These are the **motives** you can fight for. Each gives the winner a different prize. The number is how many favours you also get for winning it.' },
+  { id: 'motive', on: 'ritual', if: (S, p) => S.day > 1 && mine(S, p).some((f) => f.up), at: () => '.sins', say: 'These are the **motives** you can fight for. Each gives the winner a different prize. The number is how many favours you also get for winning it.' },
 ];
 
 function build(L) {
@@ -67,8 +67,8 @@ function build(L) {
   [L.you, L.rival].forEach((o, p) => {
     const q = S.p[p], some = (n) => Array.from({ length: n }, (_, i) => mint(p, FILL[i % FILL.length]));
     q.hand = o.hand.map((n) => mint(p, n)); q.gr = (o.gr || []).map((n) => mint(p, n, true)); q.disc = []; q.deck = some(20); q.prize = some(o.prizes || 6);
-    q.circ = (o.circ || []).map((k) => ({ id: mint(p, k + ' Rune', true), k, up: true })); q.fdeck = o.fdeck.map((n) => mint(p, n)); q.haunts = o.haunts; q.wards = (o.wards || [null, null, null]).map((n) => (n ? mint(p, n) : null));
-    for (const [n, at, b] of o.fams || []) S.f.push({ id: mint(p, n, true), own: p, n, at, up: true, tok: 0, bind: Array(b).fill('pip'), charm: null, charmName: null });
+    q.circ = (o.circ || []).map((k) => ({ id: mint(p, k + ' Rune', true), k, up: true })); q.fdeck = o.fdeck.map((n) => mint(p, n)); q.wards = (o.wards || [null, null, null]).map((n) => (n ? mint(p, n) : null));
+    for (const [n, b] of o.fams || []) S.f.push({ id: mint(p, n, true), own: p, n, up: true, tok: 0, bind: Array(b).fill('pip'), charm: null, charmName: null });
   });
   return g;
 }

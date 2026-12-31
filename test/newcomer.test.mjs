@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Game } from '../docs/engine.js'; import { STARTERS } from '../docs/decks.js'; import { CARDS as C } from '../docs/cards.js'; import { botMove } from '../docs/bot.js'; import { pair, practice } from '../docs/pipes.js'; import { Match } from '../docs/match.js';
-const deal = (d, i, start) => new Game({ seed: 'n' + i, first: 1, players: [STARTERS[0], d].map((x, k) => ({ name: 'p' + k, hero: x.deck.hero, haunts: x.deck.haunts, deck: x.deck, secret: 's' + k + i, start: k === 1 && start })) });
+const deal = (d, i, start) => new Game({ seed: 'n' + i, first: 1, players: [STARTERS[0], d].map((x, k) => ({ name: 'p' + k, hero: x.deck.hero, deck: x.deck, secret: 's' + k + i, start: k === 1 && start })) });
 test('a newcomer always opens with a rune that fits a familiar in their deck', () => {
   let without = 0;
   for (const d of STARTERS) for (let i = 0; i < 60; i++) {
