@@ -136,9 +136,10 @@ function circleRow(p) {
   }).join('')}</div>`;
 }
 const heroChip = (q) => { const c = C[q.hero], once = c.text.startsWith('*Once a round'); return `<button class="hero1 ${once && q.hu ? 'spent' : ''}" data-a="hero:${esc(q.hero)}" data-k="hero${esc(q.hero)}" data-card="${esc(q.hero)}" aria-label="${esc(q.hero)}, ${c.school || 'no school'}. ${esc(c.text.replace(/\*/g, ''))}">${mug(q.hero)}<span><b>${esc(q.hero)}</b><small>${once && q.hu ? 'Used this round' : c.school || 'No school'}</small></span></button>`; };
+const twins = () => { const [a, b] = st.match.g.S.p; return a.hero === b.hero; };      // both players picked the same hero
 function stats(p) {
   const S = st.match.g.S, q = S.p[p], mine = p === st.match.seat;
-  return `<div class="who ${mine ? 'me' : 'rv'}"><h2>${mine ? 'You' : esc(q.name)}</h2>${heroChip(q)}
+  return `<div class="who ${mine ? 'me' : 'rv'}"><h2>${mine ? 'You' : esc(q.name) + (twins() ? ' (rival)' : '')}</h2>${heroChip(q)}
     <p class="st"><span><i class="num" data-m="z:${p}:pips" data-n="${q.pips}" data-loud>${pips(q.pips)}</i> ${q.pips === 1 ? 'favour' : 'favours'}</span>${mine ? '' : `<button class="link" data-a="pile:${p}:gr" data-k="rgr" data-m="z:${p}:gr" data-n="${q.gr.length}">Reserve ${q.gr.length}</button><button class="link" data-a="pile:${p}:disc" data-k="rdi" data-m="z:${p}:disc" data-n="${q.disc.length}">Discard ${q.disc.length}</button><span data-m="z:${p}:deck">Deck ${q.deck.length}</span><span data-m="z:${p}:fdeck">Familiars ${q.fdeck.length}</span>`}</p>
     ${mine ? '' : `<div class="fan" data-m="z:${p}:hand" data-n="${q.hand.length}" role="img" aria-label="${plural(q.hand.length, 'card')} in hand">${Array.from({ length: Math.min(12, q.hand.length) }, () => '<i></i>').join('')}<b>${q.hand.length}</b></div>`}
     <div class="prizes" data-m="z:${p}:prize" data-n="${q.prize.length}" role="img" aria-label="${plural(q.prize.length, 'life', 'lives')} left">${Array.from({ length: PRIZES }, (_, i) => `<i class="${i < q.prize.length ? 'has' : ''}"></i>`).join('')}</div><p class="pl">${plural(q.prize.length, 'life', 'lives')} left</p></div>`;
@@ -254,7 +255,7 @@ function moves() {
   return score + pickPanel(d);
 }
 function hint(q, S, fight) {
-  const p = st.match.seat; if (!q.circ.length) return 'Play a rune first. You need one to summon a familiar.';
+  const p = st.match.seat; if (!q.circ.length) return q.hand.some((i) => card(S, i).t === 'rune') ? 'Play a rune first. You need one to summon a familiar.' : 'You have no rune yet. Draw a card to look for one.';
   if (q.circ.some((c) => c.up) && !S.f.some((f) => f.own === p)) return 'You can summon a familiar now. Tap your rune.';
   if (!fight && fams(S, p).some((f) => f.at !== 'a')) return 'Your familiars are at hideouts. Send them into the street to attack or block.';
   return 'You can also tap cards, runes and familiars to use them.';
@@ -300,7 +301,7 @@ const ritTokens = (p) => { const q = st.match.g.S.p[p]; return `<div class="rits
 
 function tableView() {
   const m = st.match, S = m.g.S, p = m.seat, r = 1 - p, q = S.p[p];
-  return `<div class="table ${S.clash ? 'clashing' : ''} ${m.g.d ? (m.g.d.who === p ? 'mine' : 'theirs') : ''}"><h1 class="vh">Grudge, the table</h1>
+  return `<div class="table ${twins() ? 'twins' : ''} ${S.clash ? 'clashing' : ''} ${m.g.d ? (m.g.d.who === p ? 'mine' : 'theirs') : ''}"><h1 class="vh">Grudge, the table</h1>
   <aside class="rail">${stats(r)}${track()}${stats(p)}</aside>
   <section class="board">
     <div class="line rv">${circleRow(r)}<div class="haunts">${[0, 1, 2].map((i) => haunt(r, i)).join('')}</div></div>
@@ -349,7 +350,7 @@ const views = {
     <div class="bb">${s ? btn('Back to your game', 'resume', { cls: 'main big' }) : ''}${btn('Learn the basics', 'story:short', { k: 'learnplay', cls: s || !nl ? 'big' : 'main big' })}${btn('Play the computer', 'practice', { cls: s || nl ? 'big' : 'main big' })}${btn('Play a friend', 'online', { cls: 'big' })}${btn('Build a deck', 'build', { cls: 'big' })}${btn('How to play', 'help', { cls: 'big' })}${btn('Read the story', 'story:intro', { cls: 'big' })}</div></div>
     <div class="gang" aria-hidden="true">${['vesper', 'wick', 'sorrel'].map((k) => `<span>${person(k, k === 'sorrel' ? 'glad' : 'calm')}</span>`).join('')}</div>${credit}</div>`; },
   practice: () => `<div class="set"><h1>Play the computer</h1><p>Choose a deck to play, then choose your rival. The computer can’t see your hand.</p>${deckPick()}
-    <fieldset class="dp"><legend>Your rival</legend>${STARTERS.map((d) => btn(`<span class="mug">${person(castOf(d.deck.hero), 'calm', true)}</span><span><b>${d.deck.hero}</b><small>${C[d.deck.hero].school || 'No school'}. ${esc(d.name)}.</small></span>`, 'rdeck:' + d.id, { on: st.rdeck === d.id, cls: 'dk' })).join('')}${btn('<span><b>Surprise me</b><small>A random hero and deck</small></span>', 'rdeck:any', { on: st.rdeck === 'any', cls: 'dk' })}</fieldset>
+    <fieldset class="dp"><legend>Your rival</legend>${STARTERS.filter((d) => !novice() || d.deck.hero !== deckNow().deck.hero).map((d) => btn(`<span class="mug">${person(castOf(d.deck.hero), 'calm', true)}</span><span><b>${d.deck.hero}</b><small>${C[d.deck.hero].school || 'No school'}. ${esc(d.name)}.</small></span>`, 'rdeck:' + d.id, { on: st.rdeck === d.id, cls: 'dk' })).join('')}${btn('<span><b>Surprise me</b><small>A random hero and deck</small></span>', 'rdeck:any', { on: st.rdeck === 'any', cls: 'dk' })}</fieldset>
     <div class="bb">${btn('Start the game', 'startbot', { cls: 'main big' })}${btn('Back', 'home', { cls: 'big' })}</div></div>`,
   online: () => { const t = st.table; return `<div class="set"><h1>Play a friend</h1>${t === undefined ? '<p>Checking the connection…</p>' : t === null ? `<p>This page can’t carry a game between two people from where you’ve opened it. You can still play the computer.</p>${btn('Play the computer', 'practice', { cls: 'main' })}` : `
     <p>You both need this page open at the same time, for the whole game.${t.kind === 'claude' ? ' They need this page shared with them, and permission to change it.' : t.kind === 'peer' ? ' Your two browsers connect straight to each other, which can show each of you the other’s internet address, so play with people you know.' : ''}</p>${nameField()}${deckPick()}
@@ -379,11 +380,22 @@ function buildView() {
 }
 const foe = () => castOf(st.bot.m.deck.hero);      // who you're up against in practice
 const quote = (k, t, mood = 'calm') => `<div class="quote" style="--s:${colour(CAST[k].school)[0]};--l:${colour(CAST[k].school)[1]}"><span class="mug">${person(k, mood, true)}</span><p><b>${CAST[k].name}</b><span>${t}</span></p></div>`;
+// After a loss to the computer: what cost them the game, and one thing to try, taken from what they did.
+function lesson1(S, me) {
+  const t = S.tally[me], rv = S.p[1 - me].name, times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+  const try1 = !t.atk ? 'You never attacked. Winning attacks is what moves the marker your way. Next time, summon a familiar into the street and attack with it in the same round.'
+    : t.open && t.open >= t.left ? `You could have blocked but didn’t, ${times(t.open)}. Next time, keep a familiar standing in the street and block with it. Every attack you stop saves you a life.`
+    : t.left > 1 ? `${t.left} of your familiars left because they had no favours. Next time you summon, put a favour on your strongest familiar so it can fight again.`
+    : t.won < t.atk ? `You attacked ${times(t.atk)} and won ${t.won ? `${t.won} of them` : 'none of them'}. Before you attack, look at how much Power ${esc(rv)} can block with, and keep cards in your reserve to pay for a hex.`
+    : `You won every attack you made, but only made ${t.atk}. Next time, attack more often, so the marker keeps moving your way.`;
+  const a = S.tally[1 - me];
+  return `<div class="why"><p>${esc(rv)} won ${plural(a.won, 'attack')}, and you won ${t.won || 'none'}.</p><p><b>Try this next time</b></p><p>${try1}</p></div>`;
+}
 function overSheet() {
   if (st.match.n === 'basics') return `<div class="over"><h1>You win</h1><p>${esc(st.match.L.done)}</p><div class="bb">${btn('Play a full game', 'practice', { k: 'nextnight', cls: 'main big' })}${btn('Play the basics again', 'lesson:basics', { cls: 'big' })}${btn('Read the full story', 'story:intro', { cls: 'big' })}${btn('Back to the start', 'home', { cls: 'big' })}</div></div>`;
   const m = st.match, S = m.g.S, won = S.win === m.seat, rv = S.p[1 - m.seat].name;
   const how = { track: won ? 'You moved the marker to your end of the track.' : `${rv} moved the marker to their end of the track.`, prize: won ? `${rv} lost a clash with no lives left.` : 'You lost a clash with no lives left.', concede: won ? `${rv} gave up.` : 'You gave up.' }[S.how];
-  return `<div class="over"><h1>${won ? 'You win' : `${esc(rv)} wins`}</h1><p>${esc(how)}</p>${st.kind === 'bot' ? quote(foe(), esc(CAST[foe()][won ? 'lose' : 'win']), won ? 'cross' : 'glad') : ''}<p class="dim">Round ${S.day}. ${st.kind === 'bot' ? '' : m.checked === null ? 'Waiting for their deck so we can check it.' : m.checked === '' ? 'Both decks opened and checked. Every card was real.' : `Their deck didn’t check out. ${esc(m.checked)}`}</p><div class="bb">${st.kind === 'bot' ? btn('Play again', 'again', { cls: 'main big' }) + (st.undo.length ? btn('Take back your last move', 'undo', { cls: 'big' }) : '') : btn('Another game', 'online', { cls: 'main big' })}${btn('Look at the table', 'close', { cls: 'big' })}${btn('Back to the start', 'home', { cls: 'big' })}</div></div>`;
+  return `<div class="over"><h1>${won ? 'You win' : `${esc(rv)} wins`}</h1><p>${esc(how)}</p>${st.kind === 'bot' ? quote(foe(), esc(CAST[foe()][won ? 'lose' : 'win']), won ? 'cross' : 'glad') + (won || S.how === 'concede' ? '' : lesson1(S, m.seat)) : ''}<p class="dim">Round ${S.day}. ${st.kind === 'bot' ? '' : m.checked === null ? 'Waiting for their deck so we can check it.' : m.checked === '' ? 'Both decks opened and checked. Every card was real.' : `Their deck didn’t check out. ${esc(m.checked)}`}</p><div class="bb">${st.kind === 'bot' ? btn('Play again', 'again', { cls: 'main big' }) + (st.undo.length ? btn('Take back your last move', 'undo', { cls: 'big' }) : '') : btn('Another game', 'online', { cls: 'main big' })}${btn('Look at the table', 'close', { cls: 'big' })}${btn('Back to the start', 'home', { cls: 'big' })}</div></div>`;
 }
 
 // ---------- drawing
@@ -464,10 +476,15 @@ app.addEventListener('pointerleave', () => { mouse = null; look(null); });
 app.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) { clearTimeout(soon); peeked = spot(e.target) || null; paintPeek(); } });
 // Hold a finger on anything to read it.
 let press = null, held = 0;
-app.addEventListener('contextmenu', (e) => { if (matchMedia('(hover: none)').matches && (spot(e.target) || e.target.closest('.sin'))) e.preventDefault(); });
+const openSin = (s) => open(() => `<h2>${s}</h2><p>If you win a clash for ${s}: ${esc(MOTIVES[s])}</p>${btn('Close', 'close', { cls: 'main' })}`, 'card');
+// Right-click does the same with a mouse. On the table the browser's own menu never opens.
+addEventListener('contextmenu', (e) => {
+  const p = spot(e.target), s = e.target.closest?.('.sin')?.dataset.k?.slice(1); if (!p && !s && st.view !== 'table') return; e.preventDefault();
+  if (matchMedia('(hover: none)').matches || !sheet.hidden || holding) return; clearTimeout(soon); peeked = null; paintPeek(); if (p) openCard(p); else if (s) openSin(s);
+});
 app.addEventListener('pointerdown', (e) => {
   clearTimeout(press); if (e.pointerType === 'mouse') return; const p = spot(e.target), s = e.target.closest('.sin')?.dataset.k?.slice(1); if (!p && !s) return;
-  press = setTimeout(() => { press = null; held = performance.now(); if (p) openCard(p); else open(() => `<h2>${s}</h2><p>If you win a clash for ${s}: ${esc(MOTIVES[s])}</p>${btn('Close', 'close', { cls: 'main' })}`, 'card'); }, 420);
+  press = setTimeout(() => { press = null; held = performance.now(); if (p) openCard(p); else openSin(s); }, 420);
 });
 for (const n of ['pointerup', 'pointercancel', 'pointermove']) addEventListener(n, (e) => { if (press && (n !== 'pointermove' || Math.hypot(e.movementX, e.movementY) > 6)) { clearTimeout(press); press = null; } if (n === 'pointerup' && held) held = performance.now(); });
 addEventListener('click', (e) => { if (held && performance.now() - held < 350) { e.stopPropagation(); e.preventDefault(); } held = 0; }, true);
@@ -512,6 +529,7 @@ async function flip() {
 function changed() {
   const m = st.match; if (!m) return;
   if (st.kind === 'lesson') { if (m.done) store.set('basics', true); return draw(); }
+  if (st.kind === 'bot' && m.over && m.g.S.how !== 'concede') store.set('played', true);
   if (m.g || st.kind !== 'bot') store.set('match', m.over && m.checked !== null ? null : saved());
   if (st.view === 'waiting' && m.g) { flip(); return; }
   if (m.stuck && st.view === 'coin') { holding = false; st.view = m.g ? 'table' : 'waiting'; }
@@ -526,11 +544,15 @@ const saved = () => ({ kind: st.kind, code: st.code, key: st.key, me: st.match.s
 function clear() { st.match?.close(); st.bot?.close(); st.match = st.bot = null; st.over = st.auto = false; motion.clear(); st.un = -1; st.seen = 0; st.heard = 0; st.rang = -1; st.warned = -1; st.sung = null; st.status = ''; st.note = ''; holding = false; }
 const ready = () => st.view === 'table' && !motion.busy;
 const pace = (m) => { const d = m.g.d; return d.k === 'pick' ? 700 : d.k === 'act' ? 1300 : d.k === 'block' ? 1300 : 1100; };
+// Until somebody has finished a full game against the computer, they get a rune to start with and a rival who isn't their own hero.
+const novice = () => !store.get('played', false);
+const notMe = () => { const x = deckNow().deck.hero, d = STARTERS.find((d) => d.id === st.rdeck); if (novice() && d?.deck.hero === x) st.rdeck = STARTERS.find((d) => d.deck.hero !== x).id; };
 function startBot(call, s) {
   clear(); st.kind = 'bot'; st.undo = s?.undo || []; const [a, b] = pair(), any = () => mixed((n) => Math.floor(Math.random() * n));
-  const deck = s ? s.bot.deck : st.rdeck === 'any' ? any() : (STARTERS.find((d) => d.id === st.rdeck) || STARTERS[2]).deck;
+  let odd = any(); for (let i = 0; i < 30 && novice() && odd.hero === deckNow().deck.hero; i++) odd = any();
+  const deck = s ? s.bot.deck : st.rdeck === 'any' ? odd : (STARTERS.find((d) => d.id === st.rdeck) || STARTERS[2]).deck;
   st.bot = practice(a, { name: deck.hero, deck, saved: s?.bot, ready, wait: pace });
-  st.match = new Match({ seat: 1, name: 'You', deck: deckNow().deck, call, pipe: b, saved: s?.me, change: () => queueMicrotask(changed) });
+  st.match = new Match({ seat: 1, name: 'You', deck: deckNow().deck, call, pipe: b, saved: s?.me, start: novice(), change: () => queueMicrotask(changed) });
 }
 function startLesson(n) {
   shut(); clear(); st.kind = 'lesson'; st.match = new Lesson(n, { u: () => st.u, change: () => queueMicrotask(changed) });
@@ -567,15 +589,15 @@ const act = {
   skip() { if (st.story.id === 'short') startLesson('basics'); else act.home(); },
   next() { if (Date.now() - (st.nextAt || 0) < 350) return; st.nextAt = Date.now(); st.match.next(); },   // a double click shouldn't skip a page
   read(id) { shut(); clear(); st.level = id; st.view = 'learn'; draw(); scrollTo(0, 0); },
-  practice() { shut(); clear(); st.rdeck = st.rdeck || store.get('rdeck', 's3'); goodDeck(); st.view = 'practice'; draw(); },
-  startbot() { clear(); st.rdeck = st.rdeck || store.get('rdeck', 's3'); goodDeck(); st.view = 'coin'; draw(); },
+  practice() { shut(); clear(); st.rdeck = st.rdeck || store.get('rdeck', 's3'); goodDeck(); notMe(); st.view = 'practice'; draw(); },
+  startbot() { clear(); st.rdeck = st.rdeck || store.get('rdeck', 's3'); goodDeck(); notMe(); st.view = 'coin'; draw(); },
   flipbot(c) { st.view = 'waiting'; startBot(c); },
   again() { shut(); act.startbot(); },
   sit() { holding = false; st.view = 'table'; draw(); },
   resume,
   online() { shut(); clear(); goodDeck(); st.view = 'online'; draw(); line(); },
   call(c) { st.call = c; draw(); },
-  deck(id) { st.deckId = id; store.set('deck', id); draw(); },
+  deck(id) { st.deckId = id; store.set('deck', id); if (st.view === 'practice') notMe(); draw(); },
   rdeck(id) { st.rdeck = id; store.set('rdeck', id); draw(); },
   async host() { st.busy = 'Setting up…'; st.note = ''; draw(); st.code = newCode(); await seat(0); },
   async join() {

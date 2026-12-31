@@ -177,7 +177,7 @@ export function spellPower(S, p, name, paid = 0, h = 0) {
 export class Game {
   // o = { seed, first, players: [{ name, hero, haunts, deck, secret }, ...] }. deck and secret are null for a player whose cards are hidden here.
   constructor(o) {
-    const S = this.S = { name: [], owner: [], pub: [], f: [], p: [], track: 0, day: 1, first: o.first, who: o.first, part: 'wake', sins: {}, clash: null, result: null, win: null, how: '', log: [], n: 0 };
+    const S = this.S = { name: [], owner: [], pub: [], f: [], p: [], track: 0, day: 1, first: o.first, who: o.first, part: 'wake', sins: {}, clash: null, result: null, win: null, how: '', log: [], n: 0, tally: [0, 1].map(() => ({ atk: 0, won: 0, open: 0, left: 0 })) };      // tally: attacks made and won, attacks not blocked by somebody who could, familiars gone for want of a favour
     this.rng = o.players.map((q) => (q.secret ? stream(q.secret + '|' + o.seed) : null));
     this.history = []; this.shown = {}; this.actor = null;
     const table = this.table = stream('table|' + o.seed);
@@ -189,10 +189,18 @@ export class Game {
       me.fdeck = known.map((n) => this.mint(p, n));
       me.deck = this.mix(p, q.deck ? q.deck.spells : Array(40).fill(null));
       me.prize = me.deck.splice(0, PRIZES);
+      if (q.start && q.deck) this.easyStart(me);
     });
     for (const s in MOTIVES) S.sins[s] = { up: true, pips: 0 };
     this.run = this.main();
     this.d = this.run.next().value || null;
+  }
+  // A newcomer's first game against the computer: if there's no useful rune in the first six cards, trade one of them for a rune from further down.
+  easyStart(me) {
+    const S = this.S, top = me.deck.slice(0, 6), n = {}; for (const i of me.fdeck) { const c = C[S.name[i]]; if (c.cost <= 4) n[c.kind] = (n[c.kind] || 0) + 1; }
+    const rune = (i) => C[S.name[i]].t === 'rune' && n[C[S.name[i]].kind]; if (top.some(rune)) return;
+    const from = me.deck.slice(6).filter(rune).sort((a, b) => n[C[S.name[b]].kind] - n[C[S.name[a]].kind])[0], to = top.find((i) => C[S.name[i]].t !== 'rune') ?? top[0];
+    if (from !== undefined) [S.name[from], S.name[to]] = [S.name[to], S.name[from]];
   }
   mint(p, name) { const e = this.early?.[this.S.name.length]; if (e && name === null && p === this.actor) name = e; this.S.name.push(name); this.S.owner.push(p); this.S.pub.push(false); return this.S.name.length - 1; }
   // Shuffled cards get new numbers, so nobody can follow one through a shuffle.
@@ -457,7 +465,7 @@ export class Game {
       if (f.charmName === 'Side Effects' && f.bind.length) this.unbind(f);
     }
     // Everybody loses a binding at the same moment. Then whoever had none goes, one at a time.
-    const out = S.f.filter((f) => !f.bind.length || f.charmName === 'Lit Fuse'), gone = out.map((f) => f.n);
+    const out = S.f.filter((f) => !f.bind.length || f.charmName === 'Lit Fuse'), gone = out.map((f) => f.n); for (const f of out) if (!f.bind.length) S.tally[f.own].left++;
     for (const f of S.f) if (!out.includes(f)) f.bind.pop();
     const last = out.filter((f) => f.n === 'Last Witness'); for (const f of [...out.filter((f) => !last.includes(f)), ...last]) yield* this.leave(f);
     this.say(null, gone.length ? `The round ended. No favours left, so ${gone.length > 1 ? 'these' : 'this one'} left: ${gone.join(', ')}.` : 'The round ended. Everybody stayed.');
@@ -606,7 +614,7 @@ export class Game {
     const S = this.S, r = 1 - p, sin = S.sins[a.sin]; sin.up = false;
     const cl = S.clash = { by: p, sin: a.sin, atk: a.f.slice(), def: [], cards: [[], []], stay: [], wash: [], turn: r, step: 'declare', passes: 0,
       hexes: [], next: [0, 0], tax: [0, 0], shut: [false, false], nul: [], plus: {}, flips: 0, cons: [], ends: [], dare: false, tie: false, casting: false };
-    this.say(p, `{P} attacked for ${a.sin} with ${a.f.map((id) => fam(S, id).n).join(' and ')}${sin.pips ? `, with ${sin.pips} favour${sin.pips > 1 ? 's' : ''} on it` : ''}.`);
+    S.tally[p].atk++; this.say(p, `{P} attacked for ${a.sin} with ${a.f.map((id) => fam(S, id).n).join(' and ')}${sin.pips ? `, with ${sin.pips} favour${sin.pips > 1 ? 's' : ''} on it` : ''}.`);
     for (let i = 0; i < cl.atk.length; i++) yield* this.attacks(p, fam(S, cl.atk[i]));      // the list can grow
     const eager = fams(S, r).filter((f) => f.at !== 'a' && f.up && buttsIn(f));
     if (eager.length) { const v = yield* this.pickFam(r, eager, 'Guard', 'Move any of these into the street before you block.', { max: 3, may: true }); for (const f of v) if (f.at !== 'a') yield* this.enter(f); }
@@ -614,7 +622,7 @@ export class Game {
     const can = arena(S, r).filter((f) => f.up || f.n === 'Night Owl').map((f) => f.id);
     if (can.length) {
       const b = yield { k: 'block', who: r, from: can, check: (b) => (Array.isArray(b.f) && uniq(b.f) && b.f.every((x) => can.includes(x)) ? null : 'Pick standing familiars in the street.') };
-      cl.def = b.f.slice();
+      cl.def = b.f.slice(); if (!cl.def.length) S.tally[r].open++;
     }
     this.say(r, cl.def.length ? `{P} blocked with ${cl.def.map((id) => fam(S, id).n).join(' and ')}.` : can.length ? '{P} didn’t block.' : '{P} had nobody to block with.');
     cl.step = 'act';
@@ -753,7 +761,7 @@ export class Game {
       for (const f of s) if (!(cl.stay.includes(f.id) || (s.length > 1 && (company(f) || lodger)) || (w === r && f.charmName === 'Slippers'))) f.up = false;
     }
     const wash = cl.wash.slice(); S.clash = null;
-    S.result = { by: p, sin, A, D, won, tie };
+    S.result = { by: p, sin, A, D, won, tie }; if (won) S.tally[p].won++;
     for (const c of cl.cons) if (!tie && (c.p === p) !== won) { if (c.n === 'Sleep on It') for (const f of sides[c.p === p ? 0 : 1][1]) f.up = true; else this.draw(c.p, 2); this.say(c.p, `${c.n}: ${c.n === 'Sleep on It' ? '{P’s} familiars are standing' : '{P} drew 2 cards'}.`); }
     this.say(p, tie ? `The ${sin} clash was a tie${A === D ? ` at ${A}` : ''}. Nobody loses, and ${sin} is back with a favour on it.` : won ? `{P} won the ${sin} clash, ${A} to ${D}.` : `{P} lost the ${sin} clash, ${A} to ${D}.`);
     if (tie) { S.sins[sin].up = true; S.sins[sin].pips++; }

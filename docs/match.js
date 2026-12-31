@@ -21,7 +21,7 @@ export const coinOf = (seed) => (parseInt(sha256('coin|' + seed).slice(0, 8), 16
 export class Match {
   // o = { seat, name, deck, call, pipe, change, saved }. Seat 1 is the guest, who calls the coin.
   constructor(o) {
-    Object.assign(this, { seat: o.seat, name: o.name, deck: o.deck, call: o.call, pipe: o.pipe, change: o.change || (() => {}) });
+    Object.assign(this, { seat: o.seat, name: o.name, deck: o.deck, call: o.call, pipe: o.pipe, change: o.change || (() => {}), start: !!(o.saved ? o.saved.start : o.start) });
     this.secret = secret(); this.salt = secret(); this.mine = []; this.theirs = [];
     if (o.saved) for (const k of ['secret', 'salt', 'mine', 'name', 'deck', 'call', 'seat']) this[k] = o.saved[k];
     this.mi = 0; this.ti = 0; this.g = null; this.rival = null; this.coin = null; this.stuck = null; this.checked = null; this.fresh = !o.saved;
@@ -31,7 +31,7 @@ export class Match {
     if (o.saved) this.pipe.send(this.mine);
     this.pump();
   }
-  save() { return { seat: this.seat, name: this.name, deck: this.deck, call: this.call, secret: this.secret, salt: this.salt, mine: this.mine, autos: this.autos }; }
+  save() { return { seat: this.seat, name: this.name, deck: this.deck, call: this.call, secret: this.secret, salt: this.salt, mine: this.mine, autos: this.autos, start: this.start }; }
   post(m) { this.mine.push(JSON.parse(JSON.stringify(m))); this.pipe.send(this.mine); }
   get over() { return !!this.g && this.g.S.win !== null; }
   get myTurn() { return !!this.g && !!this.g.d && this.g.d.who === this.seat && !this.stuck; }
@@ -59,7 +59,7 @@ export class Match {
       if (!str(salt.salt, 64) || sha256('salt|' + salt.salt) !== this.rival.salt) return this.fail('Your rival changed their half of the coin flip.');
       const seed = sha256('seed|' + (this.seat ? salt.salt + '|' + this.salt : this.salt + '|' + salt.salt));
       this.coin = coinOf(seed); this.first = this.coin === this.call ? 1 : 0;
-      const me = { name: this.name, hero: this.deck.hero, haunts: this.deck.haunts, deck: this.deck, secret: this.secret }, them = { name: this.rival.name, hero: this.rival.hero, haunts: this.rival.haunts, deck: null, secret: null };
+      const me = { name: this.name, hero: this.deck.hero, haunts: this.deck.haunts, deck: this.deck, secret: this.secret, start: this.start }, them = { name: this.rival.name, hero: this.rival.hero, haunts: this.rival.haunts, deck: null, secret: null };
       this.setup = { seed, first: this.first, players: this.seat ? [them, me] : [me, them] };
       this.g = new Game(this.setup); this.mi = 2; this.ti = 2;
     }

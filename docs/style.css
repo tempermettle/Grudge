@@ -301,3 +301,6 @@ li>.sy{margin-right:3px}
 @media(max-width:999px){.wtag,button.wtag{right:2px;top:auto;bottom:-2px;font-size:0;line-height:0}.wtag i{width:23px;height:32px;border-radius:3px}button.wtag i{width:27px;height:37px}}
 /* a ward keeps clear of its hideout's words, and a small familiar shows its token as a symbol so the Power stays readable */
 @media(min-width:1000px){.haunt:has(.wtag) .hn{padding-right:42px}.unit.small .tags em span{display:none}.unit.small .tags em{padding:2px 4px}.unit.small .tags .sy{margin:0}}
+/* the same hero on both sides: the rival's picture is turned around and in the rival's colour */
+.twins .who.rv .mug,.twins .rv .hm .mug{scale:-1 1;filter:grayscale(1) sepia(.5) hue-rotate(210deg) saturate(2)}
+.over .why{text-align:left;border-left:4px solid var(--pip);padding:2px 0 2px 14px;margin:12px 0}.over .why p{margin:0 0 4px}
