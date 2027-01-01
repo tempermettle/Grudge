@@ -235,7 +235,7 @@ const hello = (say, b) => { said = say; return `<div class="tip hello" role="sta
 const tipBox = (say, b) => { const same = said === say; said = say; return `<div class="tip ${same ? 'same' : ''}" role="status"><i></i><p>${rich(say.replaceAll('**', '*'))}</p>${b}</div>`; };
 function tip() {
   const m = st.match; if (m.stuck) return '';
-  if (st.kind === 'lesson') { const k = m.done ? '' : m.keys[0]; return m.done ? '' : (m.step?.hello ? hello : tipBox)(m.say, m.talking ? btn(m.button, 'next', { cls: 'main' }) : k === 'pass' ? btn('Pass', 'pass', { cls: 'main' }) : k === 'go' ? btn({ chalk: 'Play it', use: 'Summon it', cast: 'Cast it', flip: 'Use it', charm: 'Play it', block: 'Block', clash: `Attack for ${st.u.sin}` }[phase()], 'go', { cls: 'main' }) : ''); }
+  if (st.kind === 'lesson') { const k = m.done ? '' : m.keys[0]; return m.done ? '' : (m.card ? `<div class="show">${face(m.card)}</div>` : '') + (m.step?.hello ? hello : tipBox)(m.say, m.talking ? btn(m.button, 'next', { cls: 'main' }) : k === 'pass' ? btn('Pass', 'pass', { cls: 'main' }) : k === 'go' ? btn({ chalk: 'Play it', use: 'Summon it', cast: 'Cast it', flip: 'Use it', charm: 'Play it', block: 'Block', clash: `Attack for ${st.u.sin}` }[phase()], 'go', { cls: 'main' }) : ''); }
   st.tip = null; if (st.kind !== 'bot' || m.over || !store.get('basics', false) || st.u.mode) return '';
   const S = m.g.S, h = phase(), seen = store.get('tips', []); if (st.tipped === S.n) return '';
   const know = stages(), t = TIPS.find((x) => x.on === h && !seen.includes(x.id) && !know.includes(x.taught) && (!x.if || x.if(S, m.seat, canCast))); if (!t) return '';
@@ -492,6 +492,7 @@ function draw() {
   document.documentElement.classList.toggle('fixed', ['table', 'story'].includes(st.view)); if (st.kind === 'lesson') point(); if (st.newDay && st.view === 'table') { st.newDay = false; const due = motion.left; motion.wait(due + 2600); setTimeout(() => st.view === 'table' && st.match === m && dayCard(m.g.S), due); }
   if (st.view === 'table') { watch(); placeTip(); clearTimeout(settle); settle = setTimeout(() => st.view === 'table' && placeTip(), 700); }
 }
+let pointer = null; addEventListener('pointerdown', (e) => { pointer = { x: e.clientX, y: e.clientY }; }, true); addEventListener('keydown', () => { pointer = null; }, true);      // where the last press was
 // One thing at a time: while a move is still being shown, no message, no glow and nothing to tap. Then a short pause, then the words.
 let watching = null;
 function watch() {
@@ -699,7 +700,7 @@ const act = {
   unsay() { if (st.story.i) { st.story.i--; draw(); } },
   saw(s) { store.set('saw', s); const d = STARTERS.find((x) => castOf(x.deck.hero) === heroIn(s)); if (d) act.rdeck(d.id); st.nextAt = 0; act.say(); },
   skip() { act.home(); },
-  next() { if (Date.now() - (st.nextAt || 0) < 350) return; st.nextAt = Date.now(); st.match.next(); },   // a double click shouldn't skip a page
+  next() { const a = st.nextPos, b = st.nextPos = pointer; if (Date.now() - (st.nextAt || 0) < 350 && a && b && Math.hypot(a.x - b.x, a.y - b.y) < 12) return; st.nextAt = Date.now(); st.match.next(); },   // a double click shouldn't skip a page
   read(id) { shut(); clear(); st.level = id; st.view = 'learn'; draw(); scrollTo(0, 0); },
   practice() { shut(); clear(); st.rdeck = st.rdeck || store.get('rdeck', 's3'); goodDeck(); notMe(); st.view = 'practice'; draw(); },
   startbot() { shut(); clear(); st.rdeck = st.rdeck || store.get('rdeck', 's3'); goodDeck(); notMe(); st.view = 'coin'; draw(); },
