@@ -231,10 +231,11 @@ function panel() {
 }
 // Words on the table, beside the thing they're about: every step of the short version, and first-time tips in the practice game after it.
 let said = '';
+const hello = (say, b) => { said = say; return `<div class="tip hello" role="status"><h2>${esc(st.match.step.hello)}</h2>${say.split('\n').map((t) => `<p>${rich(t)}</p>`).join('')}${b}</div>`; };      // the lesson opens on the table, with a welcome in the middle of it
 const tipBox = (say, b) => { const same = said === say; said = say; return `<div class="tip ${same ? 'same' : ''}" role="status"><i></i><p>${rich(say.replaceAll('**', '*'))}</p>${b}</div>`; };
 function tip() {
   const m = st.match; if (m.stuck) return '';
-  if (st.kind === 'lesson') { const k = m.done ? '' : m.keys[0]; return m.done ? '' : tipBox(m.say, m.talking ? btn(m.button, 'next', { cls: 'main' }) : k === 'pass' ? btn('Pass', 'pass', { cls: 'main' }) : k === 'go' ? btn({ chalk: 'Play it', use: 'Summon it', cast: 'Cast it', flip: 'Use it', charm: 'Play it', block: 'Block', clash: `Attack for ${st.u.sin}` }[phase()], 'go', { cls: 'main' }) : ''); }
+  if (st.kind === 'lesson') { const k = m.done ? '' : m.keys[0]; return m.done ? '' : (m.step?.hello ? hello : tipBox)(m.say, m.talking ? btn(m.button, 'next', { cls: 'main' }) : k === 'pass' ? btn('Pass', 'pass', { cls: 'main' }) : k === 'go' ? btn({ chalk: 'Play it', use: 'Summon it', cast: 'Cast it', flip: 'Use it', charm: 'Play it', block: 'Block', clash: `Attack for ${st.u.sin}` }[phase()], 'go', { cls: 'main' }) : ''); }
   st.tip = null; if (st.kind !== 'bot' || m.over || !store.get('basics', false) || st.u.mode) return '';
   const S = m.g.S, h = phase(), seen = store.get('tips', []); if (st.tipped === S.n) return '';
   const know = stages(), t = TIPS.find((x) => x.on === h && !seen.includes(x.id) && !know.includes(x.taught) && (!x.if || x.if(S, m.seat, canCast))); if (!t) return '';
@@ -242,7 +243,7 @@ function tip() {
 }
 // Beside the thing, never on it: tries each side and keeps the one that covers least.
 function placeTip() {
-  const e = $('.tip', app); if (!e) return; const m = st.match, all = (s) => (s ? [...app.querySelectorAll(s)] : []).filter((x) => x.offsetWidth);
+  const e = $('.tip', app); if (!e || e.classList.contains('hello')) return; const m = st.match, all = (s) => (s ? [...app.querySelectorAll(s)] : []).filter((x) => x.offsetWidth);
   const lit = all('.glow').filter((x) => !e.contains(x)), about = st.tip ? all(st.tip.at) : m.own ? all(m.at) : all(m.look), on = about.length ? about : lit.filter((x) => !x.closest('.panel')).length ? lit.filter((x) => !x.closest('.panel')) : lit;
   if (st.kind === 'lesson') [...(m.own ? [] : about), ...(m.u().f === undefined ? [] : all(m.step?.also))].forEach((x) => x.classList.add('seen'));
   const box = (l) => l.map((x) => x.getBoundingClientRect()).reduce((a, r) => ({ l: Math.min(a.l, r.left), t: Math.min(a.t, r.top), r: Math.max(a.r, r.right), b: Math.max(a.b, r.bottom) }), { l: 1e5, t: 1e5, r: -1e5, b: -1e5 });
@@ -394,7 +395,7 @@ function learn(inGame) {
 const stages = () => store.get('stages', store.get('basics', false) ? ['fundamentals'] : []);
 const nextStage = () => LESSONS.find((l) => !stages().includes(l.id));
 function stageList() {
-  const did = stages(), up = nextStage()?.id, row = (l) => btn(`<span><b>${l.level < 3 ? `${l.level}. ` : ''}${l.name}</b><small>${l.line}</small></span><em>${did.includes(l.id) ? 'Done' : l.id === up ? 'Next' : ''}</em>`, l.id === 'fundamentals' && !did.length ? 'story:short' : 'lesson:' + l.id, { k: 'stage:' + l.id, cls: `lsn ${l.id === up ? 'up' : ''}` });
+  const did = stages(), up = nextStage()?.id, row = (l) => btn(`<span><b>${l.level < 3 ? `${l.level}. ` : ''}${l.name}</b><small>${l.line}</small></span><em>${did.includes(l.id) ? 'Done' : l.id === up ? 'Next' : ''}</em>`, 'lesson:' + l.id, { k: 'stage:' + l.id, cls: `lsn ${l.id === up ? 'up' : ''}` });
   return `<div class="stages">${LESSONS.filter((l) => l.level < 3).map(row).join('')}<h3>3. Advanced <small>If you want more. Pick any.</small></h3>${LESSONS.filter((l) => l.level === 3).map(row).join('')}</div>`;
 }
 // ---------- the story, one line at a time
@@ -403,7 +404,7 @@ function storyView() {
   const { id, i } = st.story, f = frame(id, i, saw()), was = i ? frame(id, i - 1, saw()) : { on: [] }, w = f.who && CAST[f.who];
   const side = (k, n) => `<div class="${n ? 'r' : 'l'} ${f.on.length === 1 ? 'solo' : ''} ${k === f.who ? 'talk' : 'hush'} ${was.at === f.at && was.on[n] === k ? '' : 'new'}">${person(k, k === f.who ? f.mood : 'calm')}</div>`;
   return `<div class="vn ${was.at === f.at ? '' : 'cut'}">${PLACES[f.at]()}<div class="folk" aria-hidden="true">${f.on.map(side).join('')}${f.sprite ? `<div class="thing ${was.sprite === f.sprite ? '' : 'new'}">${ic(f.sprite)}</div>` : ''}</div>
-    <div class="vtop">${i ? btn('Back', 'unsay') : '<span></span>'}${btn(id === 'short' ? 'Skip to the game' : 'Close the story', 'skip')}</div>
+    <div class="vtop">${i ? btn('Back', 'unsay') : '<span></span>'}${btn('Close the story', 'skip')}</div>
     <div class="talkbox ${w ? '' : 'told'}" ${w ? `style="--s:${SCHOOLS[w.school][0]};--l:${SCHOOLS[w.school][1]}"` : ''}>${w ? `<p class="nm"><b>${w.name}</b> <span>${w.school}</span></p>` : ''}<p class="ln">${f.t.split(' ').map((x, n) => `<span style="animation-delay:${n * 28}ms">${esc(x)}</span>`).join(' ')}</p>
       ${f.ask ? `<div class="faces">${Object.keys(SCHOOLS).map((s) => btn(`${ic(s)}<span>${s}</span>`, 'saw:' + s)).join('')}</div>` : btn(f.end ? SCENES[id].last : 'Next', 'say', { k: 'say', cls: f.end ? 'main' : 'more2' })}</div></div>`;
 }
@@ -411,7 +412,7 @@ const views = {
   story: storyView,
   learn: () => learn(false),
   home: () => { const s = store.get('match', null), nl = !store.get('basics', false); return `<div class="home"><div class="sky" aria-hidden="true">${PLACES.city()}</div><div class="hero"><h1>Grudge</h1><p class="lead">A card game for two players.</p>${BUILD.includes('preview') ? '<p class="dim">This is a preview of the new tutorial, rules and wording.</p>' : ''}<p>Somebody killed Moss. You think your rival did it, and they think you did. Fight it out until the city believes one of you.</p><p class="dim">${s ? 'You have a game in progress.' : store.get('basics', false) ? 'Play the computer, or play a friend online.' : 'New here? Learn to play first. It’s one short game, and you can’t lose it.'}</p>
-    <div class="bb">${s ? btn('Back to your game', 'resume', { cls: 'main big' }) : ''}${btn('Learn to play', stages().length ? 'stages' : 'story:short', { k: 'learnplay', cls: s || !nl ? 'big' : 'main big' })}${btn('Play the computer', 'practice', { cls: s || nl ? 'big' : 'main big' })}${btn('Play a friend', 'online', { cls: 'big' })}${btn('Build a deck', 'build', { cls: 'big' })}${btn('How to play', 'help', { cls: 'big' })}${btn('Read the story', 'story:intro', { cls: 'big' })}</div></div>
+    <div class="bb">${s ? btn('Back to your game', 'resume', { cls: 'main big' }) : ''}${btn('Learn to play', stages().length ? 'stages' : 'lesson:fundamentals', { k: 'learnplay', cls: s || !nl ? 'big' : 'main big' })}${btn('Play the computer', 'practice', { cls: s || nl ? 'big' : 'main big' })}${btn('Play a friend', 'online', { cls: 'big' })}${btn('Build a deck', 'build', { cls: 'big' })}${btn('How to play', 'help', { cls: 'big' })}${btn('Read the story', 'story:intro', { cls: 'big' })}</div></div>
     <div class="gang" aria-hidden="true">${['vesper', 'wick', 'sorrel'].map((k) => `<span>${person(k, k === 'sorrel' ? 'glad' : 'calm')}</span>`).join('')}</div>${credit}</div>`; },
   practice: () => `<div class="set"><h1>Play the computer</h1><p>Choose a deck to play, then choose your rival. The computer can’t see your hand.</p>
     <fieldset class="dp hard"><legend>How hard</legend>${STEPS.map((k) => btn(`<span><b>${k}</b><small>${HARD[k]}</small></span>`, 'hard:' + k, { on: st.hard === k, cls: 'dk' })).join('')}</fieldset>${deckPick()}
@@ -696,7 +697,7 @@ const act = {
   say() { if (Date.now() - (st.nextAt || 0) < 250) return; st.nextAt = Date.now(); if (st.story.i + 1 >= SCENES[st.story.id].lines.length) { const t = SCENES[st.story.id].then; return SCENES[t] ? act.story(t) : act.skip(); } st.story.i++; draw(); $('.vn [data-k=say]')?.focus({ preventScroll: true }); },
   unsay() { if (st.story.i) { st.story.i--; draw(); } },
   saw(s) { store.set('saw', s); const d = STARTERS.find((x) => castOf(x.deck.hero) === heroIn(s)); if (d) act.rdeck(d.id); st.nextAt = 0; act.say(); },
-  skip() { if (st.story.id === 'short') startLesson('fundamentals'); else act.home(); },
+  skip() { act.home(); },
   next() { if (Date.now() - (st.nextAt || 0) < 350) return; st.nextAt = Date.now(); st.match.next(); },   // a double click shouldn't skip a page
   read(id) { shut(); clear(); st.level = id; st.view = 'learn'; draw(); scrollTo(0, 0); },
   practice() { shut(); clear(); st.rdeck = st.rdeck || store.get('rdeck', 's3'); goodDeck(); notMe(); st.view = 'practice'; draw(); },
@@ -846,7 +847,7 @@ function boot(d = {}) {
   if (d.name) st.name = d.name;
   if (hotSave && ['table', 'coin', 'waiting'].includes(d.view)) return resume();
   if (d.view === 'build' && d.edit) { st.edit = { ...d.edit, deck: upToDate(d.edit.deck) }; st.view = 'build'; return draw(); }
-  if (['#learn', '#basics'].includes(location.hash)) return act.story('short');
+  if (['#learn', '#basics'].includes(location.hash)) return startLesson('fundamentals');
   if (location.hash === '#story') return act.story('intro');
   if (location.hash === '#how-to-play') { st.view = 'learn'; return draw(); }
   if (j) { st.code = j[1].toLowerCase(); return store.get('match', null)?.code === st.code ? resume() : act.online(); }

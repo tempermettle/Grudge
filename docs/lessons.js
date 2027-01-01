@@ -45,6 +45,7 @@ export const LESSONS = [
   you: { hand: ['Beast Rune', 'Road Flare', 'Road Flare', 'Fan the Flames'], fdeck: [...beasts, 'Pilot Light', 'Toaster', 'The Intern'] },
   rival: { hand: ['Evil Eye', 'Spit', 'Water It Down'], fdeck: ['Lab Rat'], fams: [['Moss’s Dog', 3]], prizes: 1 },
   steps: [
+    { part: 0, hello: 'Welcome to Grudge', say: 'Somebody killed Moss. You and Sorrel blame each other, so you’ll fight it out here.\nYour side is at the bottom. Take your time. You can’t lose this game.', next: 'Show me how' },
     { part: 0, look: () => '[data-k="plfdeck"]', say: '**Familiars** fight for you. You draw **runes** from your spell deck, and a rune brings a familiar out of this one, your **familiar deck**.', next: 'Next' },
     { part: 0, say: (x) => (x.u.mode === 'chalk' ? '' : 'Tap your **Beast Rune**.'), keys: (x) => (x.u.mode === 'chalk' ? ['go'] : ['hd' + x.hand('Beast Rune')]), a: (x) => ({ do: 'chalk', c: x.hand('Beast Rune') }) },
     drew,
