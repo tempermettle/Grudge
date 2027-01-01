@@ -65,10 +65,11 @@ function frame(now) {
   if (live) {
     const src = spec.from.map($).filter(Boolean), end = spec.done ? $(spec.done) : null;
     if (src.length && (!spec.done || end)) {
-      const r0 = src[0].getBoundingClientRect(), goal = end ? mid(end.getBoundingClientRect()) : ptr || wander(t, { x: mid(r0).x, y: r0.top });
+      const r0 = src[0].getBoundingClientRect(), hit = !end && ptr ? document.elementFromPoint(ptr.x, ptr.y) : null, held = ptr && !hit?.closest?.('.b,.panel') ? ptr : null,      // it never points at a button: over one, it turns back to the cards and zones
+        goal = end ? mid(end.getBoundingClientRect()) : held || wander(t, { x: mid(r0).x, y: r0.top });
       if (!tip) { tip = edge(r0, goal); lag = { ...tip }; }
-      const e1 = motion.off ? 1 : ease(ptr && !end ? 26 : 7, dt), px = tip.x, py = tip.y; tip.x = mix(tip.x, goal.x, e1); tip.y = mix(tip.y, goal.y, e1); const e2 = motion.off ? 1 : ease(8, dt); lag.x = mix(lag.x, tip.x, e2); lag.y = mix(lag.y, tip.y, e2);
-      const u = !end && ptr ? document.elementFromPoint(ptr.x, ptr.y)?.closest?.(spec.to || '#none') : null; if (u && u !== over && !(over && !over.isConnected)) play('brush'); over = u || null;
+      const e1 = motion.off ? 1 : ease(held && !end ? 26 : 7, dt), px = tip.x, py = tip.y; tip.x = mix(tip.x, goal.x, e1); tip.y = mix(tip.y, goal.y, e1); const e2 = motion.off ? 1 : ease(8, dt); lag.x = mix(lag.x, tip.x, e2); lag.y = mix(lag.y, tip.y, e2);
+      const u = held ? hit?.closest?.(spec.to || '#none') : null; if (u && u !== over && !(over && !over.isConnected)) play('brush'); over = u || null;
       glow = mix(glow, over ? 1 : 0, ease(12, dt)); near = mix(near, Math.min(1, Math.hypot(tip.x - px, tip.y - py) / Math.max(dt, 0.004) / 1400), ease(6, dt));
       lines = src.map((s, i) => {
         const r = s.getBoundingClientRect(), a = edge(r, { x: mix(mid(r).x, lag.x, 0.45), y: lag.y }), b = end ? edge(end.getBoundingClientRect(), a) : { ...tip }, d = Math.hypot(b.x - a.x, b.y - a.y);

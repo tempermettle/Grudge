@@ -134,7 +134,7 @@ function circleRow(p) {
     const l = q.circ.filter((c) => c.k === k), up = l.filter((c) => c.up).length, can = mine && up && (h === 'ritual' || (h === 'use' && st.u.i === undefined)), want = h === 'pick' && d.type === (mine ? 'mycircle' : 'theircircle') ? d.from.find((i) => q.circ[i].k === k) : undefined;
     const txt = up === l.length ? (l.length > 1 ? `${l.length} ready` : 'Ready') : up ? `${up} of ${l.length} ready` : 'Used', tap = can || want !== undefined;
     return `<${tap ? 'button' : 'div'} data-m="o:${p}:${k}" data-n="${l.length}" data-up="${up}" class="circle ${up ? '' : 'used'} ${tap ? 'lit' : ''} ${l.length > 1 ? 'pair' : ''}" style="--r:${l.length}" ${tap ? `data-a="${can ? `circle:${k}` : `pick:${want}`}" data-k="${mine ? '' : 'r'}c${k}"` : 'tabindex="0"'} data-card="${k} Rune" aria-label="${plural(l.length, k + ' Rune')}, ${txt}${l.length > 1 ? `. ${k}s arrive boosted` : ''}"><span class="rs">${l.map((c) => `<i class="${c.up ? '' : 'down'}">${ic(k + ' Rune')}</i>`).join('')}</span><span class="rt"><b>${k}${l.length > 1 ? '<em>Boosted</em>' : ''}</b><small>${txt}</small></span></${tap ? 'button' : 'div'}>`;
-  }).concat(mine && h === 'chalk' && st.u.c !== undefined && st.kind !== 'lesson' ? '<button class="slot none lit" data-a="go" data-k="c-1" aria-label="Play the rune in your rune zone"><span>Play rune</span></button>' : []), mine ? 'Runes go here. Each one summons a familiar every round.' : 'No runes yet');
+  }).concat(mine && h === 'chalk' && st.u.c !== undefined ? '<button class="slot none lit" data-a="go" data-k="c-1" aria-label="Play the rune in your rune zone"><span>Play rune</span></button>' : []), mine ? 'Runes go here. Each one summons a familiar every round.' : 'No runes yet');
 }
 const heroChip = (q) => { const c = C[q.hero], once = c.text.startsWith('*Once a round'); return `<button class="hero1 ${once && q.hu ? 'spent' : ''}" data-a="hero:${esc(q.hero)}" data-k="hero${esc(q.hero)}" data-card="${esc(q.hero)}" aria-label="${esc(q.hero)}, ${c.school || 'no school'}. ${esc(c.text.replace(/\*/g, ''))}">${mug(q.hero)}<span><b>${esc(q.hero)}</b><small>${once && q.hu ? 'Used this round' : c.school || 'No school'}</small></span></button>`; };
 const twins = () => { const [a, b] = st.match.g.S.p; return a.hero === b.hero; };      // both players picked the same hero
@@ -218,7 +218,7 @@ const heroBonus = (p) => { const S = st.match.g.S; return heroPower(S, p, sideOf
 function strip() {
   const m = st.match, S = m.g.S, cl = S.clash, d = m.g.d, rv = esc(S.p[1 - m.seat].name);
   const side = (p) => `<div class="side ${p === m.seat ? 'me' : 'rv'}"><strong data-m="tot:${p}" data-n="${total(S, p)}" data-loud aria-label="${p === m.seat ? 'You' : rv}, ${total(S, p)} Power">${total(S, p)}</strong><div class="played">${cl.cards[p].map((c, i) => `<span class="mc" style="${skin(c.name)}" data-m="x:${p}:${i}" data-card="${esc(c.name)}" tabindex="0" role="img" aria-label="${esc(c.name)}, ${c.n} Power">${ic(c.name)}<b>${c.n < 0 ? '−' : '+'}${Math.abs(c.n)}</b></span>`).join('')}${heroBonus(p) ? `<span class="mc hm" style="${skin(S.p[p].hero)}" data-card="${esc(S.p[p].hero)}" tabindex="0" role="img" aria-label="${esc(S.p[p].hero)}, ${heroBonus(p)} Power">${mug(S.p[p].hero)}<b>+${heroBonus(p)}</b></span>` : ''}</div></div>`;
-  return `<div class="strip" data-m="strip">${side(m.seat)}<div class="for"><span>${ic(cl.sin)}<b>${cl.sin}</b></span><small>${cl.by === m.seat ? 'You’re attacking' : 'You’re defending'}</small><small class="turn">${cl.step === 'declare' ? 'Starting' : cl.step === 'block' ? 'Choosing blockers' : cl.passes ? (d?.who === m.seat ? `${rv} passed` : 'You passed') : d?.who === m.seat ? 'Your go' : `${rv}’s go`}</small></div>${side(1 - m.seat)}</div>`;
+  const free = ['cast', 'flip'].includes(phase()) && !need(); return `<div class="strip ${free ? 'lit' : ''}" data-m="strip" ${free ? 'data-a="go" data-k="strip"' : ''}>${side(m.seat)}<div class="for"><span>${ic(cl.sin)}<b>${cl.sin}</b></span><small>${cl.by === m.seat ? 'You’re attacking' : 'You’re defending'}</small><small class="turn">${cl.step === 'declare' ? 'Starting' : cl.step === 'block' ? 'Choosing blockers' : cl.passes ? (d?.who === m.seat ? `${rv} passed` : 'You passed') : d?.who === m.seat ? 'Your go' : `${rv}’s go`}</small></div>${side(1 - m.seat)}</div>`;
 }
 const CARD_NAMES = new RegExp('(' + Object.keys(C).sort((a, b) => b.length - a.length).map((n) => esc(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{L}])', 'gu');
 const named = (t) => esc(t).replace(CARD_NAMES, (n) => `<span class="cn" data-card="${n}">${n}</span>`);
@@ -476,14 +476,15 @@ function overSheet() {
 // What the magic line joins right now (aim.js): the card, rune or familiar you picked, and what you could pick next.
 function aiming() {
   const m = st.match, S = m?.g?.S, d = m?.g?.d; if (st.view !== 'table' || !d || st.setup || S.win !== null) return null;
-  const u = st.u, h = phase(), at = (k) => `#app [data-k="${k}"]`, tint = (n) => (SCHOOLS[C[n]?.school] || ['', '#F0CF8A'])[1], go = '.do .b.main:not([aria-disabled=true]),.tip .b.main';
+  const u = st.u, h = phase(), at = (k) => `#app [data-k="${k}"]`, tint = (n) => (SCHOOLS[C[n]?.school] || ['', '#F0CF8A'])[1];
   const line = (from, to, n, done) => ({ key: [S.n, h, done ? '' : h === 'clash' ? 'open' : from.join()].join('|'), from, to, done, tint: tint(n) });
+  const paying = (from, n) => (!need() ? line(from, '.strip.lit', n) : paid() < need() ? line(from, '.shelf .card.lit:not(.on)', n) : line(from, '', n, at('pay:' + u.pay.at(-1))));      // a hex or a ward goes to the cards that pay for it, or straight into the clash if it's free
   if (u.c !== undefined && ['chalk', 'ward', 'charm', 'cast'].includes(h)) {
     const from = [at('hd' + u.c)], n = S.name[u.c];
     if (h === 'charm') return u.f === undefined ? line(from, '.unit.lit', n) : line(from, '', n, at('fam' + u.f));
-    return line(from, { chalk: '.slot.lit,' + go, ward: '.slot.lit', cast: '.shelf .card.lit:not(.on),.shelf .b.main:not([aria-disabled=true]),' + go }[h], n);
+    return h === 'cast' ? paying(from, n) : line(from, '.slot.lit', n);
   }
-  if (h === 'flip') return line([at('w' + u.h)], '.shelf .card.lit:not(.on),.shelf .b.main:not([aria-disabled=true]),' + go, S.name[myWards()[u.h]]);
+  if (h === 'flip') return paying([at('w' + u.h)], S.name[myWards()[u.h]]);
   if (h === 'clash') {
     const l = u.fs.map((i) => at('fam' + i)), n = u.fs.length ? fam(S, u.fs[0]).n : '';
     if (!l.length) return u.sin ? line([at('s' + u.sin)], '.unit.lit', '') : null;
@@ -841,7 +842,7 @@ addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]'); if (!b || (!app.contains(b) && !sheet.contains(b))) return;
   if (b.getAttribute('aria-disabled') === 'true') { shake(b); return; }
   if (st.kind === 'lesson' && app.classList.contains('watch') && app.contains(b) && !['menu', 'undo', 'leave'].includes(b.dataset.a.split(':')[0])) return;      // still showing the last move
-  if (st.kind === 'lesson' && st.view === 'table' && app.contains(b) && !['help', 'leave', 'showover', 'pile', 'speed', 'menu', 'happened', 'undo', 'hero'].includes(b.dataset.a.split(':')[0]) && !st.match.keys.includes(b.dataset.k) && !(!st.match.talking && [...st.u.pay, ...st.u.bind].some((i) => ['hd' + i, 'pay:' + i].includes(b.dataset.k)))) { if (st.match.own) { st.match.help(); shake($(`[data-k="${CSS.escape(b.dataset.k)}"]`)); return; } st.note = st.match.talking ? 'Read this first, then press the button.' : 'Not that one yet. Tap what’s glowing.'; draw(); shake($(`[data-k="${CSS.escape(b.dataset.k)}"]`)); return; }
+  if (st.kind === 'lesson' && st.view === 'table' && app.contains(b) && !['help', 'leave', 'showover', 'pile', 'speed', 'menu', 'happened', 'undo', 'hero'].includes(b.dataset.a.split(':')[0]) && !st.match.keys.includes(b.dataset.k) && !(b.dataset.a === 'go' && st.match.keys.includes('go')) && !(!st.match.talking && [...st.u.pay, ...st.u.bind].some((i) => ['hd' + i, 'pay:' + i].includes(b.dataset.k)))) { if (st.match.own) { st.match.help(); shake($(`[data-k="${CSS.escape(b.dataset.k)}"]`)); return; } st.note = st.match.talking ? 'Read this first, then press the button.' : 'Not that one yet. Tap what’s glowing.'; draw(); shake($(`[data-k="${CSS.escape(b.dataset.k)}"]`)); return; }
   const i = b.dataset.a.indexOf(':'), k = i < 0 ? b.dataset.a : b.dataset.a.slice(0, i); act[k]?.(i < 0 ? undefined : b.dataset.a.slice(i + 1));
 });
 addEventListener('input', (e) => { const v = e.target.value; if (e.target.id === 'name') { st.name = v; store.set('name', v); } if (e.target.id === 'code') st.code = v; if (e.target.id === 'dname') st.edit.name = v; });

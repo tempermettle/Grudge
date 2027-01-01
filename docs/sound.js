@@ -14,8 +14,8 @@ const SOUNDS = {
   hex: () => note(520, 0, 0.22, 0.07, 'square', 880),
   drop: () => note(240, 0, 0.07, 0.06, 'triangle', 150),
   tick: () => note(660, 0, 0.04, 0.035, 'square'),
-  brush: () => { note(988, 0, 0.16, 0.022, 'sine', 1046); },
-  settle: () => { note(587, 0, 0.22, 0.05, 'sine'); note(880, 0.06, 0.34, 0.035, 'sine'); },
+  brush: () => { note(1245, 0, 0.16, 0.022, 'sine', 1319); },
+  settle: () => { note(740, 0, 0.22, 0.05, 'sine'); note(1109, 0.06, 0.34, 0.035, 'sine'); },
   unaim: () => note(330, 0, 0.24, 0.035, 'sine', 196),
   favour: () => { note(784, 0, 0.12, 0.06, 'sine'); note(1046, 0.07, 0.2, 0.05, 'sine'); },
   leave: () => [330, 294, 247].forEach((f, i) => note(f, i * 0.16, 0.2, 0.06, 'sine')),
@@ -39,16 +39,16 @@ export const hum = {
   get on() { return !!h; },
   start() {
     if (h || !on || !ctx || document.hidden) return; const t = ctx.currentTime, out = ctx.createGain(), trem = ctx.createGain(), low = ctx.createBiquadFilter(), stop = [];
-    out.gain.setValueAtTime(0, t); out.gain.setTargetAtTime(1, t, 0.16); low.type = 'lowpass'; low.frequency.value = 900; low.Q.value = 0.8; low.connect(trem).connect(out).connect(ctx.destination);
+    out.gain.setValueAtTime(0, t); out.gain.setTargetAtTime(1, t, 0.16); low.type = 'lowpass'; low.frequency.value = 1100; low.Q.value = 0.8; low.connect(trem).connect(out).connect(ctx.destination);
     const osc = (f, v, type = 'sine', to = low) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f; g.gain.value = v; o.connect(g).connect(to); o.start(t); stop.push(o); return g; };
-    osc(146.8, 0.05); osc(147.7, 0.035, 'triangle'); osc(220.2, 0.03); osc(293.1, 0.016, 'triangle');
-    const high = osc(440.4, 0), top = osc(587.9, 0);                                          // these two come in when you're on something you can choose
+    osc(185, 0.05); osc(186.1, 0.035, 'triangle'); osc(277.5, 0.03); osc(369.3, 0.016, 'triangle');
+    const high = osc(554.9, 0), top = osc(740.7, 0);                                          // these two come in when you're on something you can choose
     osc(0.37, 260, 'sine', low.frequency); osc(4.6, 0.13, 'sine', trem.gain);      // a slow swell, and a flutter
     const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     const n = ctx.createBufferSource(), band = ctx.createBiquadFilter(), air = ctx.createGain(); n.buffer = buf; n.loop = true; band.type = 'bandpass'; band.frequency.value = 2100; band.Q.value = 5; air.gain.value = 0.012; n.connect(band).connect(air).connect(out); n.start(t); stop.push(n); osc(0.23, 700, 'sine', band.frequency);
     h = { out, low, high, top, air, stop, quiet: false };
   },
-  set(speed, near) { if (!h) return; glide(h.air.gain, 0.012 + 0.05 * speed, 0.08); glide(h.low.frequency, 900 + 900 * speed + 700 * near, 0.1); glide(h.high.gain, 0.022 * near, 0.07); glide(h.top.gain, 0.012 * near, 0.07); },
+  set(speed, near) { if (!h) return; glide(h.air.gain, 0.012 + 0.05 * speed, 0.08); glide(h.low.frequency, 1100 + 900 * speed + 700 * near, 0.1); glide(h.high.gain, 0.022 * near, 0.07); glide(h.top.gain, 0.012 * near, 0.07); },
   hush(v) { if (h && h.quiet !== v) { h.quiet = v; glide(h.out.gain, v ? 0 : 1, 0.1); } },       // a window is open over the table
   stop() { if (!h) return; const x = h; h = null; x.out.gain.cancelScheduledValues(ctx.currentTime); glide(x.out.gain, 0, 0.09); for (const o of x.stop) o.stop(ctx.currentTime + 0.7); setTimeout(() => x.out.disconnect(), 900); },
 };
