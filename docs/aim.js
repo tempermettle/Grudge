@@ -60,7 +60,7 @@ function lamp(p, tint, t, alpha) {
 function size() { const d = Math.min(2, devicePixelRatio || 1), k = `${innerWidth} ${innerHeight} ${d}`; if (k === box) return; box = k; can.width = innerWidth * d; can.height = innerHeight * d; g.setTransform(d, 0, 0, d, 0, 0); }
 
 function frame(now) {
-  raf = 0; const dt = Math.min(0.05, (now - was) / 1000 || 0.016), t = now / 1000; was = now; size(); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, innerWidth, innerHeight); g.globalCompositeOperation = 'lighter';
+  raf = 0; const dt = Math.max(0, Math.min(0.05, (now - was) / 1000 || 0.016)), t = now / 1000; was = now; size(); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, innerWidth, innerHeight); g.globalCompositeOperation = 'lighter';
   const shut = !document.querySelector('#sheet')?.hidden, live = spec && !shut;
   if (live) {
     const src = spec.from.map($).filter(Boolean), end = spec.done ? $(spec.done) : null;
