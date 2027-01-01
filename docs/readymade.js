@@ -491,7 +491,7 @@ export const READY = [
  {
   "hero": "Stencil",
   "name": "Gated Community",
-  "idea": "Keep wards set and make each attack a bad idea.",
+  "idea": "Keep cards set and make each attack a bad idea.",
   "spells": [
    "Devil Rune",
    "Devil Rune",

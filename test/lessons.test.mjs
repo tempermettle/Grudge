@@ -19,7 +19,7 @@ test('the deck rules: a hero, any number of schools, each card’s own limit, 8 
 });
 
 import { TIPS, LESSONS } from '../docs/lessons.js';
-const blank = () => ({ mode: null, v: [], fs: [], pay: [], bind: [], pip: 0, bpip: 0 });
+const blank = () => ({ mode: null, v: [], fs: [], pay: [], up: [], bind: [] });
 const play = (id, choose = (m) => m.step.a(m.x)) => {
   const u = blank(), m = new Lesson(id, { u: () => u }), said = [], own = new Set();
   for (let k = 0; !m.done; k++) { assert.ok(k < 60, id); assert.equal(m.stuck, null, id); assert.ok(m.say.length < 160, m.say); assert.ok(m.part < m.L.parts.length); assert.notEqual(m.g.S.win, 1);
@@ -28,8 +28,8 @@ const play = (id, choose = (m) => m.step.a(m.x)) => {
 };
 test('every stage plays to a win, uses its ideas a second time unaided, and can be undone', () => { for (const L of LESSONS) { const { m, own, said } = play(L.id); assert.ok(own.size >= 3, L.id); assert.ok(L.done && said.join(' ').split(' ').length < 220, L.id); m.undo(); assert.ok(!m.done); } });
 test('any motive and either familiar works, so no choice can lose a stage', () => {
-  const alt = { 'Furnace Hound': ['Somebody’s Bear', 'House Cat'] };
-  for (const L of LESSONS) for (const sin of ['Revenge', 'Love', 'Money', 'Jealousy', 'Fear']) for (const swap of [0, 1]) play(L.id, (m) => { const a = m.step.a(m.x), S = m.g.S; if (a.do === 'clash' && !(L.id === 'fundamentals' && !m.step.own) && S.sins[sin].up) a.sin = sin; if (swap && a.do === 'use') { const o = S.p[0].fdeck.find((i) => alt[S.name[a.f]]?.includes(S.name[i])); if (o) { a.f = o; a.pay = S.p[0].hand.filter((i) => !['Road Flare', 'Beast Rune'].includes(S.name[i])).slice(0, CARDS[S.name[o]].cost); if (a.pay.length < CARDS[S.name[o]].cost) a.pay = S.p[0].hand.slice(0, CARDS[S.name[o]].cost); } } return a; });
+  const alt = { 'Furnace Hound': ['House Cat'] };
+  for (const L of LESSONS) for (const sin of ['Revenge', 'Love', 'Money', 'Jealousy', 'Fear']) for (const swap of [0, 1]) play(L.id, (m) => { const a = m.step.a(m.x), S = m.g.S; if (a.do === 'clash' && !(L.id === 'fundamentals' && !m.step.own) && S.sins[sin].up) a.sin = sin; if (swap && a.do === 'use') { const o = S.p[0].fdeck.find((i) => alt[S.name[a.f]]?.includes(S.name[i])); if (o) { a.f = o; a.pay = S.p[0].hand.filter((i) => !['Road Flare', 'Beast Rune'].includes(S.name[i])).slice(0, CARDS[S.name[o]].cost[0]); } } return a; });
 });
 test('each tip has its own name and fits on a phone', () => { assert.equal(new Set(TIPS.map((t) => t.id)).size, TIPS.length); TIPS.forEach((t) => { const s = typeof t.say === 'function' ? t.say({ p: [{ hero: 'Marlo' }] }, 0) : t.say; assert.ok(s.length < 215, t.id + s.length); }); });
 import { LEVELS, W0 } from '../docs/bot.js';

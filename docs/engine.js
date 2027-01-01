@@ -7,7 +7,7 @@
 import { CARDS, MOTIVES, KINDS, HEROES } from './cards.js';
 import { stream, shuffle } from './rand.js';
 
-export const PRIZES = 5, HAND = 6, DRAW = 4, RITUALS = 3, JAR = 4, BOOST = 1;      // BOOST: the extra cards for winning a motive with two copies out
+export const PRIZES = 5, HAND = 6, DRAW = 4, RITUALS = 3, JAR = 4, BOOST = 1, PAIR = 2;      // BOOST: the extra cards for winning a motive with two copies out
 const C = CARDS;
 // The cards that do more when they're used from where they were set. These add Power; the rest have their own line in useSet.
 const SET2 = ['Fire Drill', 'Cross My Heart', 'Trial and Error', 'Snap Back', 'It Might Be Useful', 'Sleep on It', 'Tip of My Tongue', 'Measure Twice'];
@@ -58,14 +58,13 @@ export const generic = (f) => !C[f.n].school;                   // no school sym
 const generics = (l) => l.filter(generic).length;
 const PAIR2 = ['Short Fuse', 'Quicksilver', 'Mosquito', 'Bin Raccoon', 'Moss’s Dog', 'Mailbox', 'Old Roommate'];
 
-export function cost(S, p, name) {           // from the hand for familiars and charms, from the reserve for hexes and wards
-  const c = C[name];
-  if (c.t === 'rune') return 0;
-  let n = c.cost;
-  if (c.t === 'hex') { n += S.f.filter((f) => f.own !== p && f.n === 'The Pawnbroker').length; n += S.clash?.tax[p] || 0; }
-  if (c.t === 'ward' && fams(S, p).some((f) => f.n === 'Garden Gnome')) return 0;
-  return n;
+// What a card costs right now: [cards from your hand, cards from your reserve].
+export function costs(S, p, name) {
+  const c = C[name]; let [h, r] = c.cost;
+  if (c.t === 'hex') r += S.f.filter((f) => f.own !== p && f.n === 'The Pawnbroker').length + (S.clash?.tax[p] || 0);
+  return c.t === 'ward' && fams(S, p).some((f) => f.n === 'Garden Gnome') ? [0, 0] : [h, r];
 }
+export const canPay = (S, p, name, not) => { const [h, r] = costs(S, p, name), q = S.p[p]; return q.hand.filter((i) => i !== not).length >= h && q.gr.length >= r; };
 
 // Power, with the reasons, so the table can show its working.
 // `defending` is true or false in a clash (or while planning one) and null for a familiar that's only standing around.
@@ -205,7 +204,7 @@ export class Game {
   }
   // A newcomer's first game against the computer: if there's no useful rune in the first six cards, trade one of them for a rune from further down.
   easyStart(me) {
-    const S = this.S, top = me.deck.slice(0, 6), n = {}; for (const i of me.fdeck) { const c = C[S.name[i]]; if (c.cost <= 4) n[c.kind] = (n[c.kind] || 0) + 1; }
+    const S = this.S, top = me.deck.slice(0, 6), n = {}; for (const i of me.fdeck) { const c = C[S.name[i]]; if (!c.cost[1]) n[c.kind] = (n[c.kind] || 0) + 1; }
     const rune = (i) => C[S.name[i]].t === 'rune' && n[C[S.name[i]].kind]; if (top.some(rune)) return;
     const from = me.deck.slice(6).filter(rune).sort((a, b) => n[C[S.name[b]].kind] - n[C[S.name[a]].kind])[0], to = top.find((i) => C[S.name[i]].t !== 'rune') ?? top[0];
     if (from !== undefined) [S.name[from], S.name[to]] = [S.name[to], S.name[from]];
@@ -310,6 +309,8 @@ export class Game {
   stand(f) { if (!f.up) { f.up = true; this.say(f.own, `${f.n} stood up.`); } }
   one(p, why) { this.draw(p); this.say(p, `${why}: {P} drew a card.`); }
   setWard(p, id) { const q = this.S.p[p], i = wardSpot(this.S, p); q.wards[i] = this.take(q.hand, id); q.wset[i] = this.S.day; q.wseen[i] = false; this.say(p, '{P} set a card.'); }
+  // Hand cards go to the reserve, reserve cards go under the deck. Sorted out first, so a hand card never pays twice.
+  spend(p, ids) { const q = this.S.p[p], h = ids.filter((id) => q.hand.includes(id)), r = ids.filter((id) => !h.includes(id)); this.pay(p, h, 'hand', 'gr'); this.pay(p, r, 'gr', 'deck'); }
   pay(p, ids, from, to) { const q = this.S.p[p]; for (const id of ids) { this.take(q[from], id); this.show(id); q[to].push(id); } }
 
   // ---------- asking for choices
@@ -447,16 +448,16 @@ export class Game {
   }
 
   // ---------- rituals
-  checkPay(p, a, need, list, not) {
-    const q = this.S.p[p];
+  checkPay(p, a, [h, r], not) {
+    const q = this.S.p[p], from = (l, z) => l.filter((id) => q[z].includes(id)).length;
     if (!Array.isArray(a.pay) || !uniq(a.pay)) return 'You can’t pay with that.';
-    if (!a.pay.every((id) => q[list].includes(id) && id !== not)) return 'You can’t pay with that.';
-    return a.pay.length === need ? null : `That costs ${need}.`;
+    if (!a.pay.every((id) => id !== not && (q.hand.includes(id) || q.gr.includes(id)))) return 'You can’t pay with that.';
+    return from(a.pay, 'hand') === h && from(a.pay, 'gr') === r ? null : `That costs ${h} from your hand and ${r} from your reserve.`;
   }
   checkWear(p, a, id) {
     const S = this.S, n = S.name[id], f = fam(S, a.f); if (!f || f.charm !== null) return 'Pick a familiar without a charm.';
     if ((f.own === p) === forRival(n)) return forRival(n) ? 'That one goes on a rival familiar.' : 'Pick one of your own familiars.';
-    return this.checkPay(p, a, cost(S, p, n), 'hand', id);
+    return this.checkPay(p, a, costs(S, p, n), id);
   }
   checkRitual(p, a) {
     const S = this.S, q = S.p[p], inHand = (t) => q.hand.includes(a.c) && card(S, a.c)?.t === t;
@@ -468,7 +469,8 @@ export class Game {
       const c = q.circ[a.i]; if (!c || !c.up) return 'That rune’s been used this round.';
       if (!q.fdeck.includes(a.f)) return 'That familiar isn’t in your deck.';
       const f = card(S, a.f); if (!f || f.t !== 'familiar' || f.kind !== c.k) return `That rune summons a ${c.k}.`;
-      const bad = this.checkPay(p, a, cost(S, p, S.name[a.f]), 'hand'); if (bad) return bad;
+      const bad = this.checkPay(p, a, costs(S, p, S.name[a.f])); if (bad) return bad;
+      if (a.boost !== undefined && !(Array.isArray(a.boost) && a.boost.length === PAIR && circles(S, p, c.k) > 1 && uniq([...a.boost, ...a.pay]) && a.boost.every((id) => q.gr.includes(id)))) return `Boosting takes two ${c.k} runes and ${PAIR} cards from your reserve.`;
       if (!Array.isArray(a.bind) || !uniq([...a.bind, ...a.pay]) || !a.bind.every((id) => q.hand.includes(id))) return 'You can’t use that for a favour.';
       return null;
     }
@@ -485,14 +487,14 @@ export class Game {
     if (a.do === 'pass') this.say(p, '{P} passed.');
     else if (a.do === 'chalk') {
       const n = this.show(a.c); this.take(q.hand, a.c); q.circ.push({ id: a.c, k: C[n].kind, up: true });
-      this.say(p, `{P} played a ${n}.${circles(S, p, C[n].kind) === 2 ? ` That’s two, so {their} ${C[n].kind}s arrive boosted.` : ''}`);
+      this.say(p, `{P} played a ${n}.${circles(S, p, C[n].kind) === 2 ? ` That’s two, so {they} can pay to boost {their} ${C[n].kind}s.` : ''}`);
     } else if (a.do === 'ward') this.setWard(p, a.c);
     else if (a.do === 'charm') { this.take(q.hand, a.c); yield* this.playCharm(p, a, a.c); }
     else if (a.do === 'use') yield* this.summon(p, a);
     else yield* this.clash(p, a);
   }
   *playCharm(p, a, id) {
-    const S = this.S, f = fam(S, a.f), n = this.show(id); this.pay(p, a.pay, 'hand', 'gr');
+    const S = this.S, f = fam(S, a.f), n = this.show(id); this.spend(p, a.pay);
     // the charm belongs to whoever played it, but leaves with the familiar
     f.charm = id; f.charmName = n; this.say(p, `{P} put the ${n} on ${f.n}.`);
     if (n === 'Promise Ring' || n === 'Packed Lunch') this.topBind(f);
@@ -506,13 +508,13 @@ export class Game {
   }
   *summon(p, a) {
     const S = this.S, q = S.p[p], cir = q.circ[a.i], n = this.show(a.f), r = 1 - p;
-    cir.up = false; this.pay(p, a.pay, 'hand', 'gr');
+    cir.up = false; this.spend(p, a.pay); if (a.boost) this.pay(p, a.boost, 'gr', 'deck');
     for (const id of a.bind) this.take(q.hand, id);
     this.take(q.fdeck, a.f);
     const f = { id: a.f, own: p, n, up: true, moved: S.day, tok: 0, bind: a.bind.slice(), charm: null, charmName: null };
     S.f.push(f); q.came = S.day; this.say(p, `{P} summoned ${n}${f.bind.length ? ` with ${f.bind.length === 1 ? 'a favour' : f.bind.length + ' favours'}` : ''}.`);
     const mine = () => fams(S, p).filter((x) => x !== f);
-    const pair = circles(S, p, cir.k) > 1; if (pair) { f.tok = 1; this.say(p, `${n} arrived boosted.`); }      // two of its circles out
+    const pair = !!a.boost; if (pair) { f.tok = 1; this.say(p, `{P} paid ${PAIR} reserve cards, so ${n} arrived boosted.`); }      // needs two of its runes out
     // Your others that stand up when somebody arrives: first the ones that do it by themselves, then the ones that ask.
     for (const x of mine()) if (x.n === 'Tailgater' || x.charmName === 'Carpool') this.stand(x);
     for (const x of mine()) if (x.n === 'Escalator' && x.used !== S.day && (yield* this.standOne(p, fams(S, p), x.n, true))) x.used = S.day;
@@ -576,11 +578,11 @@ export class Game {
     const S = this.S, q = S.p[p];
     if (a.do === 'pass') return null;
     if (a.do === 'hex' && S.clash.shut[p]) return 'You can’t cast any more hexes in this clash.';
-    if (a.do === 'hex') return q.hand.includes(a.c) && card(S, a.c)?.t === 'hex' ? this.checkPay(p, a, cost(S, p, S.name[a.c]), 'gr') : 'That isn’t a hex in your hand.';
-    if (a.do === 'ward') { if (S.clash.by === p) return 'Only the defender uses wards.'; const id = q.wards[a.h]; return id === null || id === undefined || card(S, id)?.t !== 'ward' ? 'There’s no ward there.' : this.checkPay(p, a, cost(S, p, S.name[id]), 'gr'); }
+    if (a.do === 'hex') return q.hand.includes(a.c) && card(S, a.c)?.t === 'hex' ? this.checkPay(p, a, costs(S, p, S.name[a.c]), a.c) : 'That isn’t a hex in your hand.';
+    if (a.do === 'ward') { if (S.clash.by === p) return 'Only the defender uses wards.'; const id = q.wards[a.h]; return id === null || id === undefined || card(S, id)?.t !== 'ward' ? 'There’s no ward there.' : this.checkPay(p, a, costs(S, p, S.name[id])); }
     if (a.do === 'set') {
       const id = q.wards[a.h], t = id === null || id === undefined ? null : card(S, id)?.t;
-      if (t === 'hex') return S.clash.shut[p] ? 'You can’t cast any more hexes in this clash.' : this.checkPay(p, a, cost(S, p, S.name[id]), 'gr');
+      if (t === 'hex') return S.clash.shut[p] ? 'You can’t cast any more hexes in this clash.' : this.checkPay(p, a, costs(S, p, S.name[id]));
       if (t !== 'charm') return 'There’s no hex or charm there.';
       const f = fam(S, a.f), bad = this.checkWear(p, a, id); return bad || (sideOf(S, f.own).includes(f) ? null : 'Pick a familiar in this clash.');
     }
@@ -640,7 +642,7 @@ export class Game {
   }
   *hex(p, a) {
     const S = this.S, q = S.p[p], r = 1 - p, cl = S.clash, n = this.show(a.c), old = sideOf(S, p).concat(sideOf(S, r));
-    if (a.h === undefined) this.take(q.hand, a.c); this.pay(p, a.pay, 'gr', 'deck');
+    if (a.h === undefined) this.take(q.hand, a.c); this.spend(p, a.pay);
     cl.casting = true; const pow = spellPower(S, p, n, 0, a.h ?? null), e = { name: n, n: pow, p }; cl.casting = false; cl.next[p] = 0; cl.tax[p] = 0;
     cl.cards[p].push(e); cl.hexes.push(e); this.say(p, a.h === undefined ? `{P} cast ${n} for ${pow}.` : `{P} used a set card. It’s ${n}, for ${pow}.`);
     const more = (k) => { if (k) { e.n += k; this.say(p, `${n} added ${k} more.`); } };
@@ -701,7 +703,7 @@ export class Game {
     }
     q.disc.push(a.c);
   }
-  *ward(p, a) { this.pay(p, a.pay, 'gr', 'deck'); yield* this.flip(p, a.h); }
+  *ward(p, a) { this.spend(p, a.pay); yield* this.flip(p, a.h); }
   *flip(p, h) {
     yield* this.reveal(p, [this.S.p[p].wards[h]], 'Your ward', 'You use it.');
     const S = this.S, q = S.p[p], r = 1 - p, cl = S.clash, id = q.wards[h], n = this.show(id), foes = () => sideOf(S, r), pow = spellPower(S, p, n, 0, h), jar = Math.min(JAR, S.day - q.wset[h]);

@@ -1,5 +1,5 @@
 // How to play, in three levels. {{Name}} becomes that card's or symbol's drawing. The page fills in <!--sins-->.
-import { PRIZES, DRAW, HAND, BOOST } from './engine.js';
+import { PRIZES, DRAW, HAND, BOOST, PAIR } from './engine.js';
 export const LEVELS = [
 { id: 'fundamental', name: 'Fundamentals', line: 'Enough to play your first game.', html: `
 <p>Moss got along with every school in the city. Three nights ago, somebody killed Moss. You think your rival did it. They think you did.</p>
@@ -17,7 +17,7 @@ export const LEVELS = [
 <h2>Your turn</h2>
 <p>You take one <b>action</b>, then your rival takes one. You get three each per round. Here’s a good first round:</p>
 <ol><li><b>Play a rune</b> from your hand. It opens your familiar deck for one kind of familiar.</li>
-<li><b>Summon a familiar</b> of that kind from your familiar deck. It goes in the <b>arena</b>, the space in front of you, and it can attack or block right away. You pay with cards from your hand, as many as the number at the top right of its card.</li>
+<li><b>Summon a familiar</b> of that kind from your familiar deck. It goes in the <b>arena</b>, the space in front of you, and it can attack or block right away. The top right corner of its card is the cost: a pale fan means cards from your hand, and a dark pile means cards from your <b>reserve</b>, the cards you’ve already used.</li>
 <li><b>Attack with it</b>, or save it to block.</li></ol>
 <p>Instead of a rune, you can play another card. If there’s nothing you want to do, <b>pass</b>. That uses up the action too.</p>
 <h2>A clash</h2>
@@ -50,16 +50,16 @@ export const LEVELS = [
 <p>Your rival can see how many cards you’ve set, but not what they are. It could be a ward, a hex, a charm or a bluff. Set as many as you like.</p>
 <ul><li><b>You pay when you use it,</b> in a clash. You can use it in the same round you set it.</li>
 <li><b>Hexes and wards</b> add their Power, then go to your discard pile.</li>
-<li><b>Charms</b> go on a familiar in the clash, and you pay for them from your hand.</li>
+<li><b>Charms</b> go on a familiar in the clash.</li>
 <li><b>Only the defender can use wards.</b> Either side can use set hexes and charms.</li>
 <li><b>If this was set</b> is a line on some cards. It only counts when you use the card from where you set it, not from your hand.</li></ul>
 <p><b>Why set a hex when you can cast it from your hand?</b> Your rival has to guess what it is, nothing can make you discard it from your hand, and some hexes do more if they were set.</p>
 <h2>Paying</h2>
-<p>The symbols at the top right of a card are its cost. The picture says which pile pays, the number says how many cards, and a 0 means it’s free.</p>
-<ul><li><!--ball--> <b>A pale fan is paid from your hand.</b> The number is how many cards. Any cards will do. Put them into your <b>reserve</b>, the face-up pile beside your deck. Familiars and charms cost these.</li>
-<li><!--take--> <b>A dark pile is paid from your reserve.</b> Put that many cards from it on the bottom of your spell deck. Hexes and wards cost these.</li>
+<p>The symbols at the top right of a card are its cost. The picture says which pile pays, and the number says how many cards. Some cards cost both, and a 0 means it’s free.</p>
+<ul><li><!--ball--> <b>A pale fan is paid from your hand.</b> The number is how many cards. Any cards will do. Put them into your <b>reserve</b>, the face-up pile beside your deck.</li>
+<li><!--take--> <b>A dark pile is paid from your reserve.</b> Put that many cards from it on the bottom of your spell deck.</li>
 </ul>
-<p>So the cards that pay for a familiar are the ones that pay for your hexes later. Favours end up in your reserve too.</p>
+<p>So the cards you pay from your hand can pay for something else later. Favours end up in your reserve too. If a card costs both, one card can’t pay for both parts.</p>
 <h2>Your hero</h2>
 <p>Your hero has one school, or none, and an ability that works all game. You can use cards from any school. Cards from other schools cost the same, but you get 1 fewer copy of each in your deck. A card with no school is <b>generic</b>, and any hero can have all its copies.</p>
 <!--heroes-->
@@ -84,12 +84,12 @@ export const LEVELS = [
 <h2>What each motive gives you</h2><!--sins-->
 <p>You each bring one of every motive, shuffled into one deck of 10. They come out until five different ones are on the table. If a second copy of one turns up, it goes on top of the first and that motive is <b>boosted</b>: an attacker who wins it takes the prize, then draws ${BOOST} card. When the motive deck runs out, the used ones get shuffled back in.</p>
 <h2>Wards and charms</h2>
-<ul class="pics"><li>{{The Small Print}}<span><b>A ward</b> is a card you use when you’re attacked. You have to set it first. You pay its cost from your reserve when you use it. It works in any clash you’re defending, even if nobody blocks.</span></li>
+<ul class="pics"><li>{{The Small Print}}<span><b>A ward</b> is a card you use when you’re attacked. You have to set it first. You pay its cost when you use it. It works in any clash you’re defending, even if nobody blocks.</span></li>
 <li>{{Promise Ring}}<span><b>A charm</b> changes a familiar’s Power, and most do something else too. It stays on until that familiar leaves. Play it as an action, or set it and use it in a clash.</span></li></ul>
 <h2>With backup</h2>
 <p>A line that starts <b>With backup</b> counts when that familiar is in a clash beside another of yours. <b>It stays standing</b> means it doesn’t rest after, win or lose.</p>
 <h2>Favours</h2>
-<p>A favour is a card face down under a familiar. Each one keeps it here one more round, and a familiar can have any number. When a favour comes off, it goes to its owner’s reserve, so it pays for a hex or a ward later. If a familiar leaves early, all its favours go there.</p>
+<p>A favour is a card face down under a familiar. Each one keeps it here one more round, and a familiar can have any number. When a favour comes off, it goes to its owner’s reserve, so it can pay for a card later. If a familiar leaves early, all its favours go there.</p>
 <p>When a card says to <b>put a favour on</b> a familiar, use the top card of your spell deck, unless it says to use one from your hand or your reserve. You can look at your own favours any time. Your rival can only count them.</p>
 <h2>Boosted and weakened familiars</h2>
 <p>These are the two ends of one card, the <b>boost card</b>. A <b>boosted</b> familiar has +2 Power. A <b>weakened</b> one has −2, but never below 0. The card stays until the familiar leaves. (A boosted motive is different: it also draws you ${BOOST} card.)</p>` },
@@ -98,7 +98,7 @@ export const LEVELS = [
 <p>Six familiars have a <b>When boosted</b> line. Do it each time that familiar becomes boosted. For the rest, being boosted is just +2 Power.</p>
 <ul><li><b>The two sides cancel.</b> Boost a weakened familiar and its boost card comes off. It isn’t boosted yet, so its line doesn’t happen. It works the same the other way around.</li>
 <li><b>A familiar never holds two boost cards.</b> Boosting one that’s already boosted does nothing.</li>
-<li><b>Two runes of a kind</b> make that kind arrive boosted, even if one of the runes is resting. In this version, its When summoned line goes first and its When boosted line goes second.</li></ul>
+<li><b>Two runes of a kind</b> let you boost as you summon. Pay the familiar’s cost, then put ${PAIR} more cards from your reserve on the bottom of your spell deck, and it arrives boosted. It works even if one of the runes is resting. In this version, its When summoned line goes first and its When boosted line goes second.</li></ul>
 <h2>Timing in a clash</h2>
 <ul><li><b>A familiar made to rest in the middle of a clash</b> keeps fighting, unless a card says it leaves the clash.</li>
 <li><b>You can defend with nobody.</b> You can still cast hexes and use set cards.</li>
@@ -127,7 +127,7 @@ export const LEVELS = [
 <h2>Things to think about</h2>
 <ul><li><b>Attacking rests your fighters.</b> Look at who’s left to block before you send everybody.</li>
 <li><b>Watch for boosted motives.</b> Your rival wants them too. Tap a motive to see which ones have been used.</li>
-<li><b>Your reserve pays for your hexes.</b> Summoning fills it and hexes empty it. Your rival can see it, so they know what you can afford.</li>
+<li><b>Watch your reserve.</b> Paying from your hand fills it, and paying from it empties it. Your rival can see it, so they know what you can afford.</li>
 <li><b>Don’t lose a clash just for the card.</b> You also give up the motive’s prize, and the card costs you a life.</li></ul>
 <h2>Building a deck</h2>
 <ul><li>Pick a hero. Use as many schools as you like, from none to all nine, and remember that you get 1 fewer copy of any card that isn’t from your hero’s school. If its limit is 1, you can’t have it.</li>
