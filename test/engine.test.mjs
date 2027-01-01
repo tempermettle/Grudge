@@ -11,7 +11,7 @@ test('starter decks follow the deck rules', () => { for (const d of STARTERS) as
 function wander(g, rnd) {
   const S = g.S, d = g.d, p = d.who, q = S.p[p], any = (l) => l[Math.floor(rnd() * l.length)]; if (rnd() < 0.4) return null;
   if (d.k === 'act') {
-    const o = [...q.hand.filter((i) => CARDS[S.name[i]].t === 'hex').map((c) => ({ do: 'hex', c, n: S.name[c] })), ...(S.clash.by === p ? [] : q.wards.flatMap((w, h) => (w === null ? [] : [{ do: 'ward', h, n: S.name[w] }])))].filter((a) => !(a.do === 'hex' && S.clash.shut[p]) && cost(S, p, a.n) <= q.gr.length);
+    const o = [...q.hand.filter((i) => CARDS[S.name[i]].t === 'hex').map((c) => ({ do: 'hex', c, n: S.name[c] })), ...(S.clash.by === p ? [] : q.wards.flatMap((w, h) => (w === null || CARDS[S.name[w]].t !== 'ward' ? [] : [{ do: 'ward', h, n: S.name[w] }])))].filter((a) => !(a.do === 'hex' && S.clash.shut[p]) && cost(S, p, a.n) <= q.gr.length);
     if (!o.length) return null; const { n, ...a } = any(o), k = cost(S, p, n), pip = Math.max(0, k - q.gr.length); return { ...a, pip, pay: q.gr.slice(0, k - pip) };
   }
   if (d.k === 'ritual') {
@@ -38,7 +38,7 @@ test('bots play whole games; two browsers that each hide a hand stay in step; th
       if (S_result(g[0]) && S_result(g[0]) !== total0) { total0 = S_result(g[0]); st.clash++; st.win += total0.won; }
       assert.ok(++n < 3000, 'game never ends');
     }
-    for (const l of g[0].S.log) for (const m of [/cast (.+) for \d+\./, /flipped a ward\. It’s (.+), for/, /put the (.+) on /, /\{P\} summoned (.+)\./]) { const x = m.exec(l.t); if (x) st.used.add(x[1]); }
+    for (const l of g[0].S.log) for (const m of [/cast (.+) for \d+\./, /used a (?:ward|set card)\. It’s (.+), for/, /put the (.+) on /, /\{P\} summoned (.+)\./]) { const x = m.exec(l.t); if (x) st.used.add(x[1]); }
     st.days += g[0].S.day; st.first += g[0].S.win === 0; 
     assert.equal(audit(full, g[0].history), null); assert.equal(audit(full, g[1].history), null);
   }
@@ -90,7 +90,7 @@ test('put as many of your cards under it as you like: they stay hidden, and one 
   assert.ok(g.submit({ do: 'use', i: 0, f, pay: l.slice(0, 3), bind: [l[0]] }).error); assert.ok(g.submit({ do: 'use', i: 0, f, pay: l.slice(0, 2), bind: l.slice(2) }).error);
   const gr = q.gr.length; go({ do: 'use', i: 0, f, pay: l.slice(0, 3), bind: l.slice(3) }); const x = S.f.at(-1);
   assert.deepEqual(x.bind, l.slice(3)); assert.equal(q.gr.length, gr + 3); assert.ok(l.slice(3).every((i) => !S.pub[i]));
-  while (S.day === 1) go({ do: 'draw' }); assert.equal(x.bind.length, 1); assert.equal(q.gr.length, gr + 4); assert.ok(S.pub[q.gr.at(-1)]);
+  while (S.day === 1) go({ do: 'pass' }); assert.equal(x.bind.length, 1); assert.equal(q.gr.length, gr + 4); assert.ok(S.pub[q.gr.at(-1)]);
 });
 test('a tie costs nobody and the motive stays out', () => {
   const { S, put, go } = table(); const a = put(0, 'The Notary'), b = put(1, 'Moss’s Dog');
@@ -106,7 +106,7 @@ test('focus: two circles of a kind and it arrives focused, and its When focused 
   const { g, S, go, put } = table(); const q = S.p[0]; q.circ.push(...['Beast', 'Beast', 'Devil', 'Devil'].map((k) => ({ id: 0, k, up: true })));
   const b = put(1, 'Dumpster', { bind: ['pip', 'pip'] }), id = (n) => q.fdeck.find((i) => S.name[i] === n);
   go({ do: 'use', i: 0, f: id('Furnace Hound'), pay: [], pip: 3, bind: [] }); const h = S.f.at(-1); assert.equal(h.tok, 1); assert.equal(g.d.k, 'ritual');      // most only get the Power
-  go({ do: 'draw' }); go({ do: 'use', i: 2, f: id('The Landlord'), pay: [], pip: cost(S, 0, 'The Landlord'), bind: [] }); if (g.d.k === 'pick') go({ v: [b.id] });
+  go({ do: 'pass' }); go({ do: 'use', i: 2, f: id('The Landlord'), pay: [], pip: cost(S, 0, 'The Landlord'), bind: [] }); if (g.d.k === 'pick') go({ v: [b.id] });
   const f = S.f.at(-1); assert.equal(b.bind.length, 1); assert.equal(power(S, f, [f], false).n, CARDS['The Landlord'].power + 2);
 });
 test('focusing an unfocused familiar only takes the token off', () => {
@@ -128,7 +128,7 @@ test('losing with no lives left loses the game', () => {
 });
 test('the Toll takes a binding, sends the unbound home, and lays out new motives', () => {
   const { S, put, go, give } = table(); const a = put(0, 'Dumpster', { bind: ['pip'] }), b = put(0, 'Pilot Light'), c = give(0, 'Fat Leech'); S.p[0].hero = 'Dr. Pell'; const r = put(1, 'Lab Rat'); S.sins.Love = { up: false, n: 0 }; S.mdeck = ['Fear', 'Love', 'Money']; const n = S.p[0].gr.length, pay = give(0, 'Spit');
-  go({ do: 'charm', c, f: r.id, pay: [pay] }); assert.equal(power(S, r, [r], false).n, 0); for (let i = 0; i < 5; i++) go({ do: 'draw' });
+  go({ do: 'charm', c, f: r.id, pay: [pay] }); assert.equal(power(S, r, [r], false).n, 0); for (let i = 0; i < 5; i++) go({ do: 'pass' });
   assert.equal(S.day, 2); assert.ok(S.f.includes(a) && !S.f.includes(b)); assert.equal(a.bind.length, 0); assert.equal(S.p[0].gr.length, n + 2); assert.ok(S.sins.Love.up); assert.equal(Object.values(S.sins).filter((x) => x.up).length, 5); assert.ok(S.p[0].disc.includes(c)); assert.equal(S.first, 1);
 });
 test('Hello My Name Is counts as every kind', () => { const f = (n, w) => ({ n, charm: w ? 1 : null, charmName: w ? 'Hello My Name Is' : null }); assert.equal(kinds([f('Lab Rat'), f('Parrot', 1)]), 2); assert.equal(kinds([f('Lab Rat'), f('Parrot')]), 1); });
@@ -146,5 +146,5 @@ test('there are five motives, and Jealousy binds one of yours or takes a binding
 test('a summoned familiar arrives standing and can attack in the same round', () => {
   const { S, give, go } = table(undefined, undefined), q = S.p[0]; q.circ.push({ id: 0, k: 'Beast', up: true });
   const l = [1, 2, 3].map(() => give(0, 'Spit')); go({ do: 'use', i: 0, f: q.fdeck.find((i) => S.name[i] === 'Furnace Hound'), pay: l, pip: 0, bind: [] });
-  const h = S.f.at(-1); assert.ok(h.up); assert.equal(h.bind.length, 0); go({ do: 'draw' }); go({ do: 'clash', f: [h.id], sin: 'Love' }); assert.ok(S.clash);
+  const h = S.f.at(-1); assert.ok(h.up); assert.equal(h.bind.length, 0); go({ do: 'pass' }); go({ do: 'clash', f: [h.id], sin: 'Love' }); assert.ok(S.clash);
 });

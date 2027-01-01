@@ -105,7 +105,7 @@ export function after(app, was, o) {                         // o = { S, me, d, 
       let kind = null, to = b;
       if (plays && !hidden && ((fromHand && (!b || b.endsWith(':disc')) && kit.type(S.name[id]) === 'hex') || a.startsWith('w:')) && !used.has('x' + p)) { kind = 'play'; to = `x:${p}:${now.plays[p] - 1}`; used.add('x' + p); }
       else if (b === 'u:' + id && !had.fams.has(id)) kind = 'play';
-      else if (fromHand && (b?.startsWith('o:') || b?.endsWith(':worn'))) kind = 'play';
+      else if ((fromHand && b?.startsWith('o:')) || ((fromHand || a.startsWith('w:')) && b?.endsWith(':worn'))) kind = 'play';
       else if (fromHand && b?.startsWith('w:')) kind = 'ward';
       if (!to || (a.endsWith(':deck') && to.endsWith(':deck'))) continue; if (o.quiet && hidden && p !== o.me && !kind) continue;
       flights.push({ id, p, a, to, hidden, kind, face: hidden ? null : S.name[id], turned: !hidden && !(a.startsWith('c:') || a.endsWith(':gr') || a.endsWith(':disc') || a.startsWith('u:') || a.startsWith('o:') || (p === o.me && !a.endsWith(':deck') && !a.endsWith(':prize'))) });

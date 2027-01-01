@@ -1,6 +1,6 @@
 // The practice rival. It scores what it could do and takes the best one. It only looks at what a player in its seat could see.
 import { CARDS as C, MOTIVES, KINDS } from './cards.js';
-import { card, fam, fams, cost, power, kinds, company, sideOf, total, spellPower, base, forRival, hasKind, sameKind, canBlock, generic, heroPower, findType, DOT } from './engine.js';
+import { card, fam, fams, cost, power, kinds, company, sideOf, total, spellPower, base, forRival, hasKind, sameKind, canBlock, generic, heroPower, findType, ifSet, canSet, DOT } from './engine.js';
 
 const top = (l, f) => l.reduce((b, x) => (b === undefined || f(x) > f(b) ? x : b), undefined);
 const EXTRA = { 'Crossing Guard': 1.5, 'Short Fuse': 0.8, 'Quicksilver': 0.8, 'Mosquito': 1, 'Corner Spider': 1.5, 'Bin Raccoon': 1.2, 'Sleepwalker': 2.5, 'Furnace Hound': 0.5, 'Fire Inspector': 1, 'Monster Under the Bed': 1.5, 'Slot Machine': 1 };
@@ -10,11 +10,12 @@ const rush = (f) => (f.n === 'Toaster' && f.tok < 1 ? 2 : f.n === 'Something Bor
 const val = (f) => base(f) + 2 * f.tok + (f.charm !== null ? C[f.charmName].power : 0) + 3.75 * (1 - 0.6 ** f.bind.length);
 
 // What the bot thinks things are worth. Found by playing sets of numbers against each other.
-export const W0 = { draw: 0.9, rune: 2.6, runeB: 0.875, rune2: 0.8, ward: 2.1, wardB: 0.3, chA: -0.2, chP: 0.5, chB: 0.625, chR: 1, brood: 0.4, sP: 0.62, sC: 0.75, sCard: 0.312, sB: 1.12, sQ: 0.6, sTwo: 2.7, cl0: 5, clLose: 3, clBold: 4, clS: 1.172, tired: 0.15, ward0: 1.8, arr: 1, ex: 1, mRevenge: 0.85, mLove: 1.38, mMoney: 1.4, mJealousy: 1.2, mFear: 1.25, noise: 1.2, hx: 0.35 };
+export const W0 = { setH: 1.5, setC: 1, setB: 1.2, draw: 0.9, rune: 2.6, runeB: 0.875, rune2: 0.8, ward: 2.1, wardB: 0.3, chA: -0.2, chP: 0.5, chB: 0.625, chR: 1, sP: 0.62, sC: 0.75, sCard: 0.312, sB: 1.12, sQ: 0.6, sTwo: 2.7, cl0: 5, clLose: 3, clBold: 4, clS: 1.172, tired: 0.15, ward0: 1.8, arr: 1, ex: 1, mRevenge: 0.85, mLove: 1.38, mMoney: 1.4, mJealousy: 1.2, mFear: 1.25, noise: 1.2, hx: 0.35 };
 // How well the rival plays. The rules never change: an easier rival attacks less, brings fewer familiars, adds fewer cards and picks its second-best move more often.
 //   shake  how often it picks something other than its best move    atk, crew  attacks a round, and familiars in each
+//   idle   how little it thinks of passing, so a low number has it attack sooner than do nothing    sets  cards it keeps set at once
 //   wait   the first round it attacks in    off  it never attacks in every third round    cards  hexes and wards in one clash    miss  how often it lets a clash go    favs  favours it adds to a new familiar
-export const LEVELS = { Easy: { shake: 2, atk: 1, crew: 1, wait: 2, off: 3, cards: 1, miss: 0.6, favs: 1, wall: 1 }, Medium: { shake: 1.5, atk: 1, crew: 2, wait: 1, cards: 1, miss: 0.45, favs: 1, wall: 2 }, Hard: { shake: 0.3, atk: 9, crew: 9, wait: 1, cards: 99, miss: 0, favs: 99, wall: 9 } };
+export const LEVELS = { Easy: { shake: 2, atk: 1, crew: 1, wait: 2, off: 3, cards: 1, miss: 0.6, favs: 1, wall: 1, idle: -4, sets: 2 }, Medium: { shake: 1.5, atk: 1, crew: 2, wait: 1, cards: 1, miss: 0.45, favs: 1, wall: 2, idle: -3, sets: 3 }, Hard: { shake: 0.3, atk: 9, crew: 9, wait: 1, cards: 99, miss: 0, favs: 99, wall: 9, idle: -1, sets: 8 } };
 export function botMove(g, rnd = Math.random, q = W0, lv = LEVELS.Hard) {
   const S = g.S, d = g.d, p = d.who, me = S.p[p], rv = S.p[1 - p];
   const nm = (id) => S.name[id], have = (k) => me.circ.filter((c) => c.k === k).length;
@@ -28,6 +29,8 @@ export function botMove(g, rnd = Math.random, q = W0, lv = LEVELS.Hard) {
   if (d.k === 'act') return act();
   return ritual();
 
+  // what it's worth to have this card face down: a surprise, safe from discards, and for some cards a bonus
+  function setting(id) { const n = nm(id), c = C[n]; return c.t === 'ward' ? q.ward : (ifSet(n) ? q.setB : 0) + (c.t === 'hex' ? q.setH * (0.6 + 0.13 * c.power) : q.setC); }
   function pick() {
     const n = d.max, from = d.from, F = (id) => fam(S, id), mine = (id) => F(id).own === p;
     if (d.type === 'fam') {
@@ -48,7 +51,9 @@ export function botMove(g, rnd = Math.random, q = W0, lv = LEVELS.Hard) {
       const l = from.slice().sort((a, b) => score(b) - score(a));
       return d.may ? l.slice(0, n).filter((id) => score(id) > 0) : l.slice(0, n);
     }
-    if (d.type === 'ward') return from.filter((id) => C[nm(id)].t === 'ward').slice(0, 1);
+    if (d.type === 'ward') { const l = from.filter((id) => canSet(nm(id))); return l.length ? [top(l, setting)] : []; }
+    if (d.ok && d.type === 'myward') { const l = from.filter(d.ok); return l.length ? [top(l, (h) => spellPower(S, p, nm(me.wards[h]), 0, h))] : []; }
+    if (d.type === 'myward') return [top(from, (h) => -setting(me.wards[h]))];
     if (d.type === 'deck') { const l = from.filter((id) => C[nm(id)].t === findType(d)); return l.length ? [top(l, keep)] : []; }
     if (d.type === 'kind') { const l = fams(S, 1 - p).filter((f) => f.up); return [top(from, (k) => l.filter((f) => hasKind(f, k)).reduce((a, f) => a + val(f), 0))]; }
     if (d.type === 'look') { const l = from.filter((id) => C[nm(id)].t === 'hex'); return n && l.length ? [top(l, keep)] : []; }
@@ -71,7 +76,7 @@ export function botMove(g, rnd = Math.random, q = W0, lv = LEVELS.Hard) {
     const o = [], mine = sideOf(S, p), theirs = sideOf(S, 1 - p);
     const add = (id, a) => {
       const n = nm(id), k = cost(S, p, n), pay = payWith(me.gr, k); if (!pay) return;
-      let v = spellPower(S, p, n, pay.pay.length, a.h), out = fams(S, p).filter((f) => !f.up && !mine.includes(f)), mx = (l) => Math.max(0, ...l), pw = (f, s) => power(S, f, s, s === mine ? def : !def).n;
+      let v = spellPower(S, p, n, pay.pay.length, a.h ?? null), out = fams(S, p).filter((f) => !f.up && !mine.includes(f)), mx = (l) => Math.max(0, ...l), pw = (f, s) => power(S, f, s, s === mine ? def : !def).n;
       const join = (l) => mx(l.map((f) => power(S, f, [...mine, f], def).n)), gone = (l) => mx(l.map((f) => pw(f, theirs)));
       if (n === 'Fan the Flames') v += 2 * mine.some((f) => f.tok < 1);
       if (n === 'Ask Anybody') v += 2 * mine.some((f) => generic(f) && f.tok < 1);
@@ -98,16 +103,28 @@ export function botMove(g, rnd = Math.random, q = W0, lv = LEVELS.Hard) {
       if (n === 'Lullaby') v += gone(theirs);
       if (n === 'Restraining Order') v += mx(KINDS.map((k) => theirs.filter((f) => hasKind(f, k)).reduce((x, f) => x + pw(f, theirs), 0)));
       if (n === 'Road Closed') v = need;
-      if (n === 'Tripwire') v += mx(me.wards.map((w, h) => (w === null || h === a.h ? 0 : spellPower(S, p, nm(w), 0, h))));
+      if (a.do === 'set' && ['Whatever', 'Cry About It'].includes(n)) v += 0.5;
+      if (n === 'Tripwire') v += mx(me.wards.map((w, h) => (w === null || h === a.h || card(S, w).t !== 'ward' ? 0 : spellPower(S, p, nm(w), 0, h))));
       if (n === 'Clothesline') v += Math.max(0, ...theirs.map((f) => power(S, f, theirs, false).n));
       if (me.hero === 'Aunt Dot') v -= Math.min(2, Math.floor(me.gr.length / DOT.per)) - Math.min(2, Math.floor((me.gr.length - pay.pay.length) / DOT.per));      // spending the Grudge costs Dot Power
       if (v > 0) o.push({ v, c: k * q.hx + (a.do === 'hex' ? keep(id) : 1), a: { ...a, ...pay } });
     };
+    // a set charm, on whoever in the clash it does the most for
+    const wear = (n, h) => {
+      const k = cost(S, p, n), pay = payWith(me.hand, k), foe = forRival(n), side = foe ? theirs : mine, d1 = foe ? !def : def; if (!pay) return;
+      for (const f of side) if (f.charm === null) {
+        const was = power(S, f, side, d1).n, now = power(S, { ...f, charm: 0, charmName: n, tok: n === 'Road Flare' ? Math.min(1, f.tok + 1) : f.tok }, side, d1).n, v = foe ? was - now : now - was;
+        if (v > 0) o.push({ v, c: 1.2 * k - 0.4 * f.bind.length, a: { do: 'set', h, f: f.id, ...pay } });
+      }
+    };
     if (!cl.shut[p]) for (const id of me.hand) if (card(S, id).t === 'hex') add(id, { do: 'hex', c: id });
-    if (def) me.wards.forEach((id, h) => { if (id !== null) add(id, { do: 'ward', h }); });
+    me.wards.forEach((id, h) => {
+      if (id === null) return; const n = nm(id), t = C[n].t;
+      if (t === 'ward') { if (def) add(id, { do: 'ward', h }); } else if (t === 'hex') { if (!cl.shut[p]) add(id, { do: 'set', h }); } else wear(n, h);
+    });
     const ok = o.filter((x) => x.v >= need); if (ok.length) return top(ok, (x) => -x.c).a;
-    // a ward somebody looked at is no secret: don't spend cards on a clash it would turn
-    const trap = def ? 0 : Math.max(0, ...rv.wards.map((w, h) => (w !== null && rv.wseen[h] && cost(S, 1 - p, nm(w)) <= rv.gr.length ? spellPower(S, 1 - p, nm(w), 0, h) : 0)));
+    // a ward you've looked at is no secret: don't spend cards on a clash it would turn
+    const trap = def ? 0 : Math.max(0, ...rv.wards.map((w, h) => (w !== null && rv.wseen[h] && card(S, w).t === 'ward' && cost(S, 1 - p, nm(w)) <= rv.gr.length ? spellPower(S, 1 - p, nm(w), 0, h) : 0)));
     const reach = o.map((x) => x.v).sort((a, b) => b - a).slice(0, 3).reduce((a, b) => a + b, 0);
     return reach >= need + trap ? top(o, (x) => x.v - x.c).a : { do: 'pass' };
   }
@@ -121,18 +138,18 @@ export function botMove(g, rnd = Math.random, q = W0, lv = LEVELS.Hard) {
   }
 
   function ritual() {
-    const o = [[q.draw, { do: 'draw' }]];
+    const o = [[lv.idle ?? -1, { do: 'pass' }]];
     const mx = (l) => Math.max(0, ...l), tired = me.rit > 1 ? fams(S, p).filter((f) => !f.up) : [], best = mx(tired.map(base));      // standing somebody up is only worth it with an action left
+    const ns = me.wards.filter((w) => w !== null).length;
     for (const c of new Set(me.hand)) {
       const x = card(S, c), n = nm(c);
       if (x.t === 'rune') { const h = have(x.kind); o.push([q.rune - q.runeB * h - 0.15 * me.circ.length + (h === 1 ? q.rune2 * me.fdeck.filter((f) => C[nm(f)].kind === x.kind).length / 3 : 0), { do: 'chalk', c }]); }
-      if (x.t === 'ward') o.push([q.ward - q.wardB * me.wards.filter((w) => w !== null).length, { do: 'ward', c }]);
+      if (canSet(n) && ns < (lv.sets ?? 8)) o.push([setting(c) - q.wardB * ns, { do: 'ward', c }]);
       if (x.t === 'charm') {
         const pay = payWith(me.hand.filter((i) => i !== c), cost(S, p, n)), bad = ['Lit Fuse', 'Side Effects'].includes(n), f = top(fams(S, forRival(n) ? 1 - p : p).filter((f) => f.charm === null), (f) => base(f) * 0.2 + (bad ? -2 : 2) * f.bind.length + f.up);
-        if (pay && f) o.push([q.chA + q.chP * (forRival(n) ? q.chR : 1) * Math.abs(x.power) * (1 + (bad ? 0 : q.chB * f.bind.length)) + (['Short Leash', 'Strong Coffee', 'Energy Drink', 'Weighted Blanket'].includes(n) && !f.up ? 1.5 : 0) + (n === 'Tote Bag' && me.gr.length > 1 ? 1.5 : 0) + (n === 'Tool Belt' && me.hand.some((i) => card(S, i).t === 'ward') ? 0.8 : 0) + (n === 'Moss’s Jacket' ? 0.6 * Math.min(3, fams(S, p).filter((y) => y !== f && generic(y)).length) : 0) + (n === 'House Key' ? 0.5 * me.wards.filter((w) => w !== null).length : 0) + (n === 'Heavy Locket' ? 0.6 * f.bind.length : 0) + (CHARMS[n] || 0), { do: 'charm', c, f: f.id, ...pay }]);
+        if (pay && f) o.push([q.chA + q.chP * (forRival(n) ? q.chR : 1) * Math.abs(x.power) * (1 + (bad ? 0 : q.chB * f.bind.length)) + (['Short Leash', 'Strong Coffee', 'Energy Drink', 'Weighted Blanket'].includes(n) && !f.up ? 1.5 : 0) + (n === 'Tote Bag' && me.gr.length > 1 ? 1.5 : 0) + (n === 'Tool Belt' && me.hand.some((i) => i !== c && canSet(nm(i))) ? 0.8 : 0) + (n === 'Moss’s Jacket' ? 0.6 * Math.min(3, fams(S, p).filter((y) => y !== f && generic(y)).length) : 0) + (n === 'House Key' ? 0.5 * me.wards.filter((w) => w !== null).length : 0) + (n === 'Heavy Locket' ? 0.6 * f.bind.length : 0) + (CHARMS[n] || 0), { do: 'charm', c, f: f.id, ...pay }]);
       }
     }
-    if (me.gr.length) { const l = cheap(me.gr); o.push([q.brood + 0.1 * keep(l[l.length - 1]), { do: 'brood', take: l[l.length - 1], bury: l.length > 1 ? l[0] : null }]); }
     me.circ.forEach((c, i) => {
       if (!c.up) return; const two = have(c.k) > 1;
       for (const f of me.fdeck) {

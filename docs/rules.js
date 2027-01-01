@@ -19,6 +19,7 @@ export const LEVELS = [
 <ol><li><b>Play a rune</b> from your hand. It opens your familiar deck for one kind of familiar.</li>
 <li><b>Summon a familiar</b> of that kind from your familiar deck. It goes in the <b>arena</b>, the space in front of you, and it can attack or block right away. You pay with cards from your hand, as many as the number at the top right of its card.</li>
 <li><b>Attack with it</b>, or save it to block.</li></ol>
+<p>Instead of a rune, you can play another card. If there’s nothing you want to do, <b>pass</b>. That uses up the action too.</p>
 <h2>A clash</h2>
 <ol><li>Choose which of your familiars will attack. Then choose a <b>motive</b> from the row in the middle. If you win, you get its prize, and each motive gives a different one.</li>
 <li>Your rival chooses which of their familiars will block.</li>
@@ -36,14 +37,23 @@ export const LEVELS = [
 <li><b>End phase.</b> This is the end of the round. One favour comes off each familiar and goes to its owner’s reserve. A familiar with no favour to remove <b>leaves</b> and goes back to your familiar deck. New motives come out until five different ones are on the table. The other player goes first next round.</li></ol>
 <p><b>Why a set number?</b> You draw ${DRAW} however many cards you’re holding. So the card you take when you lose a life is an extra card, and it helps you catch up. You start with ${HAND} because you have nothing on the table yet.</p>
 <p><b>No rune in your first hand?</b> You can show it to your rival, shuffle it back in and draw ${HAND} again. You can do that once.</p>
-<h2>The seven actions</h2>
-<ul><li><b>Play a rune.</b> It’s free, and you can use it straight away.</li>
+<h2>Your actions</h2>
+<p>Each action is one of three things.</p>
+<ul><li><b>Play a card.</b> There are three ways:
+<ul><li>Play a <b>rune</b>. It’s free, and you can use it straight away.</li>
+<li>Put a <b>charm</b> on a familiar. Each familiar holds one.</li>
+<li><b>Set</b> a hex, ward or charm face down beside your hero. It’s free.</li></ul></li>
 <li><b>Summon a familiar</b> with a rune of its kind. It goes in the arena, standing. Put as many cards from your hand under it as favours as you like. Each rune works once a round.</li>
-<li><b>Attack</b> with one or more standing familiars.</li>
-<li><b>Set a ward</b> face down beside your hero. You can have as many set as you like.</li>
-<li><b>Play a charm</b> on a familiar. Each familiar holds one.</li>
-<li><b>Draw</b> a card.</li>
-<li><b>Take back.</b> Take a card from your reserve into your hand, then put another one from it on the bottom of your spell deck.</li></ul>
+<li><b>Attack</b> with one or more standing familiars.</li></ul>
+<p>If there’s nothing you want to do, pass. That uses up the action.</p>
+<h2>Set cards</h2>
+<p>Your rival can see how many cards you’ve set, but not what they are. It could be a ward, a hex, a charm or a bluff. Set as many as you like.</p>
+<ul><li><b>You pay when you use it,</b> in a clash. You can use it in the same round you set it.</li>
+<li><b>Hexes and wards</b> add their Power, then go to your discard pile.</li>
+<li><b>Charms</b> go on a familiar in the clash, and you pay for them from your hand.</li>
+<li><b>Only the defender can use wards.</b> Either side can use set hexes and charms.</li>
+<li><b>If this was set</b> is a line on some cards. It only counts when you use the card from where you set it, not from your hand.</li></ul>
+<p><b>Why set a hex when you can cast it from your hand?</b> Your rival has to guess what it is, nothing can make you discard it from your hand, and some hexes do more if they were set.</p>
 <h2>Paying</h2>
 <p>The symbols at the top right of a card are its cost. The picture says which pile pays, the number says how many cards, and a 0 means it’s free.</p>
 <ul><li><!--ball--> <b>A pale fan is paid from your hand.</b> The number is how many cards. Any cards will do. Put them into your <b>reserve</b>, the face-up pile beside your deck. Familiars and charms cost these.</li>
@@ -57,7 +67,7 @@ export const LEVELS = [
 <h2>A clash, step by step</h2>
 <ol><li><b>Start it.</b> Pick standing familiars and one of the motives. Then do anything that says <b>When it attacks</b>.</li>
 <li><b>Block.</b> The defender picks from their standing familiars. All, some or none. A familiar with <b>guard</b> can block even while it’s resting.</li>
-<li><b>Fight.</b> Starting with the defender, take turns casting a hex, using a ward (defender only) or passing. Two passes in a row end it.</li>
+<li><b>Fight.</b> Starting with the defender, take turns casting a hex from your hand, using a set card or passing. Two passes in a row end it.</li>
 <li><b>Finish.</b> Everyone in the clash rests. More Power wins, and the loser loses a life. If the attack won, the attacker gets the motive’s prize. A defender who wins doesn’t get it. Then the motive is used up and goes to its discard pile.</li></ol>
 <p>A <b>tie</b> costs nobody anything. The motive stays out, so either of you can fight for it later this round.</p>
 <h2>The nine schools</h2>
@@ -74,8 +84,8 @@ export const LEVELS = [
 <h2>What each motive gives you</h2><!--sins-->
 <p>You each bring one of every motive, shuffled into one deck of 10. They come out until five different ones are on the table. If a second copy of one turns up, it goes on top of the first and that motive is <b>boosted</b>: an attacker who wins it takes the prize, then draws ${BOOST} card. When the motive deck runs out, the used ones get shuffled back in.</p>
 <h2>Wards and charms</h2>
-<ul class="pics"><li>{{The Small Print}}<span><b>A ward</b> is a card you use when you’re attacked. It’s free to put face down. You pay its cost from your reserve when you turn it over and use it. It works in any clash you’re defending, even if nobody blocks. Your rival can see you have one, but not which.</span></li>
-<li>{{Promise Ring}}<span><b>A charm</b> changes a familiar’s Power, and most do something else too. It stays on until that familiar leaves.</span></li></ul>
+<ul class="pics"><li>{{The Small Print}}<span><b>A ward</b> is a card you use when you’re attacked. You have to set it first. You pay its cost from your reserve when you use it. It works in any clash you’re defending, even if nobody blocks.</span></li>
+<li>{{Promise Ring}}<span><b>A charm</b> changes a familiar’s Power, and most do something else too. It stays on until that familiar leaves. Play it as an action, or set it and use it in a clash.</span></li></ul>
 <h2>With backup</h2>
 <p>A line that starts <b>With backup</b> counts when that familiar is in a clash beside another of yours. <b>It stays standing</b> means it doesn’t rest after, win or lose.</p>
 <h2>Favours</h2>
@@ -91,7 +101,7 @@ export const LEVELS = [
 <li><b>Two runes of a kind</b> make that kind arrive boosted, even if one of the runes is resting. In this version, its When summoned line goes first and its When boosted line goes second.</li></ul>
 <h2>Timing in a clash</h2>
 <ul><li><b>A familiar made to rest in the middle of a clash</b> keeps fighting, unless a card says it leaves the clash.</li>
-<li><b>You can defend with nobody.</b> You can still cast hexes and use wards.</li>
+<li><b>You can defend with nobody.</b> You can still cast hexes and use set cards.</li>
 <li><b>A failed attack counts as a loss.</b> The attacker loses a life, and nobody gets the prize.</li>
 <li><b>Passing doesn’t lock you out.</b> If your rival casts something after you pass, you get another go.</li>
 <li><b>The attacker’s prize comes first.</b> Then anything that happens when the clash ends or when a side wins, attacker’s side first. Everyone’s already resting by then, so a card that stands somebody up works.</li></ul>
@@ -106,22 +116,25 @@ export const LEVELS = [
 <ul><li><b>Can a familiar attack on the round I summon it?</b> Yes. It arrives standing.</li>
 <li><b>How many familiars can I have in the arena?</b> As many as you can keep. There’s no limit.</li>
 <li><b>Is there a limit on my hand?</b> No. Keep every card you don’t use.</li>
-<li><b>How many wards can I have set?</b> As many as you like. There’s no limit.</li>
-<li><b>How many wards can I use in one clash?</b> As many as you’ve set and can pay for, one each time it’s your turn to act.</li>
+<li><b>How many cards can I have set?</b> As many as you like. There’s no limit.</li>
+<li><b>How many set cards can I use in one clash?</b> As many as you can pay for, one each time it’s your turn to act.</li>
+<li><b>Do I have to set a hex before I cast it?</b> No. You can cast it from your hand, whether you’re attacking or defending.</li>
+<li><b>Can I set a rune?</b> No. Only hexes, wards and charms.</li>
+<li><b>Can I look at my own set cards?</b> Yes, any time.</li>
 <li><b>Does a familiar’s school have to match the motive?</b> No. Schools and motives have nothing to do with each other.</li>
 <li><b>I lost my last life. Is it over?</b> Not yet. You lose the game the next time you lose a clash.</li>
-<li><b>My spell deck ran out.</b> Your discard pile gets shuffled into a new one.</li></ul>
+<li><b>My spell deck ran out.</b> Your discard pile gets shuffled into a new one. If that’s empty too, your reserve does.</li></ul>
 <h2>Things to think about</h2>
 <ul><li><b>Attacking rests your fighters.</b> Look at who’s left to block before you send everybody.</li>
 <li><b>Watch for boosted motives.</b> Your rival wants them too. Tap a motive to see which ones have been used.</li>
 <li><b>Your reserve pays for your hexes.</b> Summoning fills it and hexes empty it. Your rival can see it, so they know what you can afford.</li>
-<li><b>Don’t lose a clash just for the card.</b> You also give up the motive’s prize, and the Draw action gets you a card without losing a life.</li></ul>
+<li><b>Don’t lose a clash just for the card.</b> You also give up the motive’s prize, and the card costs you a life.</li></ul>
 <h2>Building a deck</h2>
 <ul><li>Pick a hero. Use as many schools as you like, from none to all nine, and remember that you get 1 fewer copy of any card that isn’t from your hero’s school. If its limit is 1, you can’t have it.</li>
 <li>40 spells. Each card says how many copies you can have. At least 8 must be runes, and about 12 works best.</li>
 <li>12 familiars, with the same kind of limits.</li>
 <li>Check your runes match your familiars. A Golem is no use without a Golem Rune.</li></ul>
 <h2>Playing a person online</h2>
-<p>A coin decides who goes first, and the one who joined calls it. Your hand, wards and deck stay on your own computer until the game’s over. Then both decks open, and each side checks that every card was real.</p>
+<p>A coin decides who goes first, and the one who joined calls it. Your hand, set cards and deck stay on your own computer until the game’s over. Then both decks open, and each side checks that every card was real.</p>
 <p>You can ask to undo your last move. Your rival sees what it would take back, and decides.</p>` },
 ];

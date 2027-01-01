@@ -10,13 +10,13 @@
 //   look, at          what the words are about: look outlines it, at only stands beside it
 //   part              which line of the lesson's parts this belongs to
 // x has S (the game), u (what you've picked so far) and the finders below.
-import { Game, total, PRIZES, DRAW } from './engine.js';
+import { Game, total, ifSet, PRIZES, DRAW } from './engine.js';
 import { CARDS } from './cards.js';
 import { starter } from './decks.js';
 
 const FILL = ['Chalk Dust', 'Road Flare', 'Add Fuel', 'Fan the Flames', 'Promise Kept', 'I Gave My Word', 'Cross My Heart', 'Evil Eye'];
 
-const drew = { auto: () => ({ do: 'draw' }) }, passed = { auto: () => ({ do: 'pass' }) };
+const passed = { auto: () => ({ do: 'pass' }) };
 const nobody = { auto: (x) => (x.d?.k === 'block' ? { f: [] } : null) };
 const strikes = (n, sin) => ({ auto: (x) => ({ do: 'clash', f: [x.up(n, 1).id], sin }) });
 const own = (part, say, keys, hint, a, at) => ({ own: true, part, say, keys, hint, a, at });
@@ -31,7 +31,7 @@ const attack = { keys: (l, only) => (x) => { const f = l.map((n) => x.up(n)).fil
   a: (l, only) => (x) => ({ do: 'clash', f: l.map((n) => x.up(n)?.id).filter((i) => i !== undefined), sin: only || Object.keys(x.S.sins).find((k) => x.S.sins[k].up) }) };
 const block = { keys: (n) => (x) => (x.u.fs.length ? ['go'] : ['fam' + x.fam(n)]), a: (n) => (x) => ({ f: [x.fam(n)] }) };
 const cast = { keys: (n) => (x) => (x.u.mode !== 'cast' ? x.all(n).map((i) => 'hd' + i) : x.u.pay.length < 2 ? x.res() : ['go']), a: (n) => (x) => ({ do: 'hex', c: x.hand(n), pay: x.S.p[0].gr.slice(0, 2) }) };
-const trap = { keys: (x) => (x.u.mode !== 'flip' ? ['w' + x.wi] : x.u.pay.length < 3 ? x.res() : ['go']), a: (x) => ({ do: 'ward', h: x.wi, pay: x.S.p[0].gr.slice(0, 3) }) };
+const trap = { cost: (x) => CARDS[x.S.name[x.S.p[0].wards[x.wi]]].cost, keys: (x) => (x.u.mode !== 'flip' ? ['w' + x.wi] : x.u.pay.length < trap.cost(x) ? x.res() : ['go']), a: (x) => ({ do: CARDS[x.S.name[x.S.p[0].wards[x.wi]]].t === 'ward' ? 'ward' : 'set', h: x.wi, pay: x.S.p[0].gr.slice(0, trap.cost(x)) }) };
 const set = (n) => ({ keys: (x) => (x.u.mode !== 'ward' ? ['hd' + x.hand(n)] : ['w-1']), a: (x) => ({ do: 'ward', c: x.hand(n) }) });
 const charm = { keys: (l) => (x) => (x.u.mode !== 'charm' ? x.all('Road Flare').map((i) => 'hd' + i) : x.u.f === undefined ? l.map((n) => 'fam' + x.fam(n)) : x.u.pay.length < 1 ? x.spare(['Beast Rune']).filter((k) => k !== 'hd' + x.u.c) : ['go']),
   a: (n) => (x) => { const c = x.hand('Road Flare'); return { do: 'charm', c, f: x.fam(n), pay: x.pay(99, ['Beast Rune']).filter((i) => i !== c).slice(0, 1) }; } };
@@ -48,18 +48,18 @@ export const LESSONS = [
     { part: 0, hello: 'Welcome to Grudge', say: 'Somebody killed Moss. You and Sorrel blame each other, so you’ll fight it out here.\nYour side is at the bottom. Take your time. You can’t lose this game.', next: 'Show me how' },
     { part: 0, look: () => '[data-k="plfdeck"]', say: '**Familiars** fight for you. You draw **runes** from your spell deck, and a rune brings a familiar out of this one, your **familiar deck**.', next: 'Next' },
     { part: 0, say: (x) => (x.u.mode === 'chalk' ? '' : 'Tap your **Beast Rune**.'), keys: (x) => (x.u.mode === 'chalk' ? ['go'] : ['hd' + x.hand('Beast Rune')]), a: (x) => ({ do: 'chalk', c: x.hand('Beast Rune') }) },
-    drew,
+    passed,
     { also: '[data-k="plgr"]', part: 1, say: (x) => (x.u.i === undefined ? 'Tap the rune to choose a Beast.' : x.u.f === undefined ? 'Tap the Beast you want.' : x.u.pay.length < 3 ? 'It costs 3 cards. Tap any 3 in your hand.' : ''), keys: summon.keys('Beast', beasts), a: summon.a('Beast', 'Furnace Hound') },
-    drew,
+    passed,
     { part: 1, card: (x) => x.mine.n, look: () => '.show .pw', say: (x) => `Every familiar has **Power**: the number in the bottom right corner of its card. ${x.mine.n} has ${CARDS[x.mine.n].power}. In a fight, the most Power wins.`, next: 'Next' },
     { part: 2, say: (x) => (!x.u.mode ? 'Time to attack. Tap your familiar.' : !x.u.sin ? 'Now pick a **motive**. If you win, you get its prize. Tap **Love**.' : ''), keys: (x) => (!x.u.mode ? ['fam' + x.mine.id] : x.u.sin ? ['go'] : ['sLove']), a: (x) => ({ do: 'clash', f: [x.mine.id], sin: 'Love' }) },
     { part: 2, look: (x) => `[data-k="fam${x.fam('Moss’s Dog')}"]`, say: 'Your rival, Sorrel, can block.', rival: (x) => ({ f: [x.fam('Moss’s Dog')] }) },
     { part: 2, look: () => '.strip', say: (x) => `Compare the **Power**. ${score(x)}`, rival: () => ({ do: 'pass' }) },
     { part: 2, say: 'You’re ahead. **Pass** to end the clash and win.', keys: () => ['pass'], a: () => ({ do: 'pass' }) },
     { part: 2, look: () => '.who.rv .lives', say: 'You won, so Sorrel lost a **life**. That was their last one. Beat them once more and you win the game.', next: 'Next' },
-    drew, drew,
+    passed, passed,
     own(3, 'It’s a new round. Your familiar went back to its deck, but your rune stays. **You try:** summon a Beast.', summon.keys('Beast', beasts), summon.hint('Beast'), summon.a('Beast', 'Furnace Hound'), () => '.line.me .runes'),
-    drew,
+    passed,
     own(3, 'Now attack. Tap your familiar, then tap the motive you want to win.', attack.keys(beasts.length ? Object.assign([...beasts], { any: true }) : []), attack.hint('Tap your familiar.'), attack.a(beasts), () => '.arena.me'),
     { auto: (x) => ({ f: [x.fam('Moss’s Dog')] }) }, passed,
     finish(3),
@@ -84,19 +84,20 @@ export const LESSONS = [
     passed,
     finish(3),
   ] },
-{ id: 'wards', level: 3, name: 'Wards', line: 'Set a ward, then use it when you’re attacked.', hero: 'Vesper', parts: ['Set a ward', 'Use it when you’re attacked', 'Do it on your own'],
-  done: 'You stopped both attacks without a single familiar. Your rival can see how many wards you have, but not what they are.',
-  you: { hand: ['Do Not Enter', 'Deadbolt', 'Beast Rune'], gr: ['Chalk Dust', 'Road Flare', 'Evil Eye', 'Cross My Heart', 'Shade Rune', 'Add Fuel'], fdeck: ['Pigeon'] },
-  rival: { hand: ['Evil Eye', 'Spit', 'Water It Down'], fdeck: ['Lab Rat'], fams: [['Old Roommate', 3], ['Short Fuse', 3]], prizes: 1 },
+{ id: 'wards', level: 3, name: 'Set cards', line: 'Hide a card face down, then use it in a clash.', hero: 'Vesper', parts: ['Set a ward', 'Use it when you’re attacked', 'Set a hex on your own'],
+  done: 'You stopped both attacks without a single familiar. Your rival can see how many cards you’ve set, but not what they are. You can set charms too.',
+  you: { hand: ['Do Not Enter', 'Sleep on It', 'Beast Rune'], gr: ['Chalk Dust', 'Road Flare', 'Evil Eye', 'Cross My Heart', 'Shade Rune', 'Add Fuel'], fdeck: ['Pigeon'] },
+  rival: { hand: ['Evil Eye', 'Spit', 'Water It Down'], fdeck: ['Lab Rat'], fams: [['Old Roommate', 3], ['Pigeon', 3]], prizes: 1 },
   steps: [
-    { part: 0, say: (x) => (x.u.mode !== 'ward' ? 'A **ward** is a trap for your rival. Setting it is free. Tap Do Not Enter.' : 'Now tap your ward zone to set it face down.'), ...set('Do Not Enter') },
+    { part: 0, say: (x) => (x.u.mode !== 'ward' ? 'A **ward** is a trap for your rival. Setting it is free. Tap Do Not Enter.' : 'Now tap your **Set cards** zone to put it there, face down.'), ...set('Do Not Enter') },
     strikes('Old Roommate', 'Money'),
     { part: 1, say: (x) => (x.u.mode !== 'flip' ? `Sorrel is attacking with ${x.sum(1)} Power, and you have nobody to block. Tap your ward to use it.` : x.u.pay.length < 3 ? 'You pay for wards from your **reserve**. Tap 3 cards.' : ''), keys: trap.keys, a: trap.a },
     passed,
     { part: 1, say: (x) => `${score(x)} **Pass** to finish.`, keys: () => ['pass'], a: () => ({ do: 'pass' }) },
-    own(2, 'Sorrel has no lives left. **You try:** set another ward.', set('Deadbolt').keys, (x) => (x.u.mode !== 'ward' ? 'Tap Deadbolt.' : 'Now tap your ward zone to set it.'), set('Deadbolt').a, () => '.zone.wards'),
-    strikes('Short Fuse', 'Love'),
-    own(2, 'Sorrel is attacking again. Use your ward.', trap.keys, (x) => (x.u.mode !== 'flip' ? 'Tap your ward.' : x.u.pay.length < 3 ? 'Tap 3 cards in your reserve to pay.' : 'Now use it.'), trap.a, () => '.strip'),
+    { part: 2, look: () => '.line.me .wards', say: 'You can set **hexes** here too. Sorrel only sees the back of the card, so they have to guess what it is.', next: 'Next' },
+    own(2, 'Sorrel has no lives left. Your hex adds 2 more Power if you set it first. **You try:** set it.', set('Sleep on It').keys, (x) => (x.u.mode !== 'ward' ? 'Tap Sleep on It, your hex.' : 'Now tap your Set cards zone.'), set('Sleep on It').a, () => '.line.me .wards'),
+    strikes('Pigeon', 'Love'),
+    own(2, (x) => `Sorrel is attacking with ${x.sum(1)} Power. Use the card you set.`, trap.keys, (x) => (x.u.mode !== 'flip' ? 'Tap your set card.' : x.u.pay.length < trap.cost(x) ? 'Tap 2 cards in your reserve to pay.' : 'Now use it.'), trap.a, () => '.strip'),
     passed,
     finish(2),
   ] },
@@ -106,18 +107,18 @@ export const LESSONS = [
   rival: { hand: ['Evil Eye', 'Spit', 'Water It Down'], fdeck: ['Lab Rat'], fams: [['Golden Goose', 3]], prizes: 1 }, double: 'Love',
   steps: [
     { part: 0, say: (x) => (x.u.mode !== 'charm' ? 'A **charm** goes on a familiar and stays there. Tap Road Flare.' : x.u.f === undefined ? 'Tap your familiar to put it on.' : x.u.pay.length < 1 ? 'It costs 1 card from your hand. Tap one.' : ''), keys: charm.keys(['Somebody’s Bear']), a: charm.a('Somebody’s Bear') },
-    drew,
+    passed,
     { part: 0, say: (x) => (!x.u.fs.length ? 'That’s 2 more Power. Tap your familiar to attack.' : !x.u.sin ? 'There are two Love cards, so Love is **boosted**. Win it and you also draw 1 more card. Tap it.' : ''), keys: attack.keys(['Somebody’s Bear'], 'Love'), a: attack.a(['Somebody’s Bear'], 'Love') },
     { auto: (x) => ({ f: [x.fam('Golden Goose')] }) }, passed,
     { part: 0, say: (x) => `${score(x)} The charm made the difference. **Pass** to win.`, keys: () => ['pass'], a: () => ({ do: 'pass' }) },
-    drew,
-    { part: 1, say: (x) => (x.u.mode !== 'chalk' ? 'You drew 3 cards for Love, and 1 more because it was boosted. Now play your second Beast Rune.' : ''), keys: (x) => (x.u.mode === 'chalk' ? ['go'] : x.all('Beast Rune').map((i) => 'hd' + i)), a: (x) => ({ do: 'chalk', c: x.hand('Beast Rune') }) },
+    passed,
+    { part: 1, say: (x) => (x.u.mode !== 'chalk' ? 'You passed 3 cards for Love, and 1 more because it was boosted. Now play your second Beast Rune.' : ''), keys: (x) => (x.u.mode === 'chalk' ? ['go'] : x.all('Beast Rune').map((i) => 'hd' + i)), a: (x) => ({ do: 'chalk', c: x.hand('Beast Rune') }) },
     { part: 1, look: () => '.line.me .circle', say: 'Two runes of the same kind mean every Beast you summon arrives **boosted**, with 2 more Power.', next: 'Next' },
-    drew, drew,
+    passed, passed,
     own(2, 'It’s a new round, and one more win ends it. **You try:** summon a boosted Beast.', summon.keys('Beast', ['Furnace Hound', 'House Cat'], ['Road Flare', 'Beast Rune']), summon.hint('Beast'), summon.a('Beast', 'Furnace Hound', ['Road Flare', 'Beast Rune']), () => '.line.me .runes'),
-    drew,
+    passed,
     own(2, 'Make it even stronger.', (x) => charm.keys([x.new.n])(x), (x) => (x.u.mode !== 'charm' ? 'Tap Road Flare, your charm.' : x.u.f === undefined ? `Tap ${x.new.n}.` : x.u.pay.length < 1 ? 'Tap 1 card to pay.' : 'Now play it.'), (x) => charm.a(x.new.n)(x), () => '.arena.me'),
-    drew,
+    passed,
     own(2, 'Now attack and win. Tap your familiar, then tap a motive.', (x) => attack.keys(Object.assign([x.new.n], { any: true }))(x), attack.hint('Tap the familiar you made stronger.'), (x) => attack.a([x.new.n])(x), () => '.arena.me'),
     { auto: (x) => ({ f: [x.fam('Golden Goose')] }) }, passed,
     finish(2),
@@ -157,12 +158,13 @@ export const TIPS = [
   { id: 'draw', on: 'ritual', if: (S) => S.day === 2, at: () => '.hand', say: `You both draw ${DRAW} cards every round, however many you’re holding. Cards you keep are still yours.` },
   { id: 'leaving', taught: 'basics', on: 'ritual', if: (S, p) => mine(S, p).some((f) => !f.bind.length), at: (S, p) => `[data-k="fam${mine(S, p).find((f) => !f.bind.length).id}"]`, say: 'This familiar has no favours, so it leaves when this round ends. Attack with it first. Next time you summon, tap an extra card to put it under the familiar. That’s a favour, and it keeps them one more round.' },
   { id: 'rest', on: 'ritual', if: (S, p) => mine(S, p).some((f) => !f.up), at: (S, p) => `[data-k="fam${mine(S, p).find((f) => !f.up).id}"]`, say: 'This familiar is **resting**, because it was in a clash. It can’t attack or block again until the next round starts.' },
-  { id: 'ward', taught: 'wards', on: 'ritual', if: (S, p) => held(S, p, 'ward').length > 0, at: (S, p) => `[data-k="hd${held(S, p, 'ward')[0]}"]`, say: 'This card is a **ward**. Set it face down beside your hero for free. You can set as many as you like. When you’re attacked, you can pay its cost to use it.' },
+  { id: 'ward', taught: 'wards', on: 'ritual', if: (S, p) => held(S, p, 'ward').length > 0, at: (S, p) => `[data-k="hd${held(S, p, 'ward')[0]}"]`, say: 'This card is a **ward**. Set it face down beside your hero for free. When you’re attacked, you can pay its cost to use it.' },
+  { id: 'theirset', taught: 'wards', on: 'ritual', if: (S, p) => S.p[1 - p].wards.some((w) => w !== null), at: () => '.line.rv .wards', say: 'Your rival **set** a card face down. You can’t see what it is. It could be a ward, a hex or a charm, and they can use it in a clash.' },
+  { id: 'set', on: 'ritual', if: (S, p) => S.day > 1 && S.p[p].hand.some((i) => ifSet(S.name[i])), at: (S, p) => `[data-k="hd${S.p[p].hand.find((i) => ifSet(S.name[i]))}"]`, say: 'This card does more **if it was set**. Set it face down for free, then use it in a clash and pay its cost then. Your rival can’t see what it is.' },
   { id: 'charm', taught: 'boosts', on: 'ritual', if: (S, p) => held(S, p, 'charm').length && mine(S, p).length, at: (S, p) => `[data-k="hd${held(S, p, 'charm')[0]}"]`, say: 'This card is a **charm**. You put it on a familiar, and it stays there until that familiar leaves.' },
   { id: 'motive', on: 'ritual', if: (S, p) => S.day > 1 && mine(S, p).some((f) => f.up), at: () => '.sins', say: 'These are the **motives** you can fight for. Attack for one and win, and you get its prize. Used ones go away, and new ones come out until there are five different ones again.' },
   { id: 'boost', taught: 'boosts', on: 'ritual', if: (S, p) => S.day > 1 && Object.values(S.sins).some((x) => x.up && x.n > 1), at: (S) => `[data-k="s${Object.keys(S.sins).find((s) => S.sins[s].up && S.sins[s].n > 1)}"]`, say: 'This motive is **boosted**, because both copies of it came out. Attack for it and win, and you get its prize, then draw 1 more card.' },
   { id: 'pair', taught: 'boosts', on: 'ritual', if: (S, p) => S.p[p].circ.some((c, i, l) => l.findIndex((o) => o.k === c.k) !== i), at: () => '.line.me .circle.pair', say: 'You have two runes of the same kind, so familiars of that kind arrive **boosted**, with 2 more Power.' },
-  { id: 'back', on: 'ritual', if: (S, p) => S.day > 1 && S.p[p].gr.length > 3, at: () => '[data-k="plgr"]', say: 'Your **reserve** pays for hexes and wards. You can also use an action to take a card back from it. Tap it to look.' },
 ];
 
 function build(L) {
