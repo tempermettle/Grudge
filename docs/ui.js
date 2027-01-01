@@ -45,8 +45,8 @@ const orb = (s) => sy(s || 'generic', 'orb');
 const kindWord = (t) => t[0].toUpperCase() + t.slice(1);
 const typeLine = (c) => (c.t === 'familiar' ? `${c.kind} familiar` : c.t === 'rune' ? 'Summoning rune' : kindWord(c.t)) + (c.t === 'rune' ? '' : `, ${c.school || 'generic'}`);
 const costWord = (c) => (c.t === 'hex' || c.t === 'ward' ? 'reserve' : 'Hand');
-const plain = { 'Spit': 'It’s free.', 'Chalk Dust': 'That’s all it does.', 'Evil Eye': 'That’s all it does.', 'Everything I Never Said': 'That’s all it does.', 'Road Flare': 'That’s all it does.', 'The Small Print': 'That’s all it does.' };
-const textOf = (n) => rich(C[n].text || plain[n] || '');
+const plain = (c) => (c.t === 'hex' || c.t === 'ward' ? `Adds ${c.power} Power to your side of the clash.` : c.t === 'charm' ? `Its familiar has +${c.power} Power.` : c.t === 'familiar' ? 'No abilities. It just fights.' : '');      // a card with no words of its own still says what it's for
+const textOf = (n) => rich(C[n].text || plain(C[n]));
 // Costs, the same as the printed cards. A pale fan of cards is paid from your hand, a dark pile from your reserve, and a free card says 0.
 const pay = (k, w) => `<b class="pay p-${w}"><span>${k}</span></b>`, coin = (k) => `<b class="sy cn1" style="background-position:${SYM.number}">${k}</b>`;
 const price = (n, k = C[n].cost) => { const hand = costWord(C[n]) === 'Hand'; return `<span class="see" role="img" aria-label="${k ? `Costs ${k} from your ${hand ? 'hand' : 'reserve'}` : 'Free'}">${k ? pay(k, hand ? 'hand' : 'reserve') : coin(0)}</span>`; };
@@ -121,7 +121,7 @@ const crowd = (p) => (fams(st.match.g.S, p).length > 4 ? 'crowd' : '');      // 
 function wardRow(p) {
   const m = st.match, S = m.g.S, q = S.p[p], mine = p === m.seat, h = phase(), d = m.g.d, l = q.wards.flatMap((w, i) => (w === null ? [] : [i])); if (mine && h === 'ward' && st.u.c !== undefined) l.push(-1);
   return zone('wards', 'Wards', l.map((i) => {
-    if (i < 0) return '<button class="slot none lit" data-a="ward:-1" data-k="w-1" aria-label="Set the ward here"><span>Here</span></button>';
+    if (i < 0) return '<button class="slot none lit" data-a="ward:-1" data-k="w-1" aria-label="Set the ward in your ward zone"><span>Set ward</span></button>';
     const seen = mine || q.wseen[i], n = seen ? S.name[q.wards[i]] : '', can = h === 'pick' && d.type === (mine ? 'myward' : 'theirward') && d.from.includes(i), flip = mine && h === 'act' && S.clash?.by !== p && canFlip(q.wards[i]), tap = can || flip;
     return `<${tap ? 'button' : 'div'} class="slot ${tap ? 'lit' : ''} ${mine && h === 'flip' && st.u.h === i ? 'on' : ''}" data-m="w:${p}:${i}" ${tap ? `data-a="${can ? 'ward' : 'flip'}:${i}" data-k="${mine ? '' : 'r'}w${i}"` : 'tabindex="0"'} ${seen ? `data-card="${esc(n)}"` : 'data-say="A ward, face down. You can’t see which one it is."'} aria-label="${seen ? esc(n) + ', ' : ''}a ward, face down"><i>${seen ? ic(n) : ''}</i><span>${flip ? '<b>Use</b>' : can ? '<b>This one</b>' : ''}${seen ? esc(n) : 'Ward'}</span></${tap ? 'button' : 'div'}>`;
   }), mine ? 'Wards go here, face down.' : 'No wards');
@@ -273,7 +273,7 @@ function moves() {
     return h2(`Your turn. ${q.rit === 1 ? 'Last action' : `${q.rit} actions left`}.`) + didLast(S, p) + `<p>${hint(q, S, fight)}</p><p class="dim">To draw, tap your spell deck. To take a card back, tap your reserve.</p>`;
   }
   if (h === 'chalk') return h2('Play a rune') + (u.c === undefined ? '<p>Pick a rune from your hand.</p>' : `<p>${esc(S.name[u.c])}. It’s free, and you can use it right away.</p>${q.circ.some((c) => c.k === card(S, u.c).kind) ? `<p>This is your second one, so your ${card(S, u.c).kind}s will arrive boosted, with +2 Power.</p>` : ''}` + btn('Play it', 'go', { cls: 'main' })) + back;
-  if (h === 'ward') return h2('Set a ward') + (u.c === undefined ? '<p>Pick a ward from your hand.</p>' : `<p>Tap <b>Here</b> to put ${esc(S.name[u.c])} in your ward zone. It goes face down, so ${rv} can’t see which ward it is.</p>`) + back;
+  if (h === 'ward') return h2('Set a ward') + (u.c === undefined ? '<p>Pick a ward from your hand.</p>' : `<p>Tap your ward zone to set ${esc(S.name[u.c])} there. It goes face down, so ${rv} can’t see which ward it is.</p>`) + back;
   if (h === 'clash') {
     const s = u.fs.map((i) => fam(S, i)), def = fams(S, 1 - p).filter(canBlock), sum = s.reduce((a, f) => a + power(S, f, s, false).n, 0) + (s.length ? heroPower(S, p, s, []) : 0), dn = def.reduce((a, f) => a + power(S, f, def, true).n, 0) + heroPower(S, 1 - p, def, s);
     return h2(s.length ? `Attack with ${sum} Power` : 'Attack') + `<p>${!s.length ? (u.sin ? `You picked ${u.sin}. Now tap the familiars you’re attacking with.` : 'Tap the familiars you’re attacking with.') : !u.sin ? 'Now tap a motive. That’s your prize if you win.' : `If you win: ${esc(MOTIVES[u.sin])}${S.sins[u.sin].n > 1 ? ` It’s <b>boosted</b>, so you also draw ${BOOST} card.` : ''}`}</p><p class="dim foe">${def.length ? `${rv} can block with up to ${dn}, and can add cards.` : `${rv} can’t block, but can still add cards.`}</p>` + (s.length && u.sin ? btn(`Attack for ${u.sin}`, 'go', { cls: 'main' }) : '') + back;
