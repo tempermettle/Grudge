@@ -78,7 +78,7 @@ export const LESSONS = [
     { part: 0, say: (x) => (x.u.i === undefined ? 'Tap your Beast Rune.' : x.u.f === undefined ? 'Tap Furnace Hound.' : owe(x, x.u.f)[0] ? 'Tap 2 cards in your hand to pay for it.' : !x.u.bind.length ? 'Paid. Now tap 1 more card to put under it as a **favour**, so it stays for another round.' : ''), keys: summon.keys('Beast', ['Furnace Hound'], ['Evil Eye'], true), a: summon.a('Beast', 'Furnace Hound', ['Evil Eye'], true) },
     strikes('Golden Goose', 'Money'),
     { part: 1, say: (x) => (x.u.fs.length ? '' : `Sorrel is attacking you with ${x.sum(1)} Power. Tap your familiar to **block**.`), keys: block.keys('Furnace Hound'), a: block.a('Furnace Hound') },
-    { part: 2, also: '[data-k="plgr"]', say: (x) => (x.u.mode !== 'cast' ? `${score(x)} A **hex** adds Power. Tap this one.` : owe(x, x.u.c)[0] ? 'This one has two costs. The pale card means your hand, so tap a card in your hand.' : owe(x, x.u.c)[1] ? 'The dark pile means your **reserve**: the cards you already used. Tap one of them.' : ''), keys: cast.keys('Evil Eye'), a: cast.a('Evil Eye') },
+    { part: 2, also: '[data-k="plgr"]', say: (x) => (x.u.mode !== 'cast' ? `${score(x)} A **hex** adds Power. Tap this one.` : owe(x, x.u.c)[0] ? 'This one has two costs. {hand} means 1 card from your hand. Tap one.' : owe(x, x.u.c)[1] ? '{reserve} means 1 card from your **reserve**: the cards you already used. Tap one.' : ''), keys: cast.keys('Evil Eye'), a: cast.a('Evil Eye') },
     passed,
     { part: 2, say: (x) => `${score(x)} **Pass** to finish.`, keys: () => ['pass'], a: () => ({ do: 'pass' }) },
     { part: 2, look: () => '.who.rv .lives', say: 'You stopped the attack, so Sorrel lost a **life**. That was the last one, so beat them once more and you win.', next: 'Next' },
@@ -96,7 +96,7 @@ export const LESSONS = [
   steps: [
     { part: 0, say: (x) => (x.u.mode !== 'ward' ? 'A **ward** is a trap for your rival. Setting it is free. Tap Do Not Enter.' : 'Now tap your **Set cards** zone to put it there, face down.'), ...set('Do Not Enter') },
     strikes('Old Roommate', 'Money'),
-    { part: 1, say: (x) => (x.u.mode !== 'flip' ? `Sorrel is attacking with ${x.sum(1)} Power, and you have nobody to block. Tap your ward to use it.` : owe(x, trap.id(x))[0] ? 'Now you pay for it. Tap a card in your hand.' : owe(x, trap.id(x))[1] ? 'Now tap a card in your **reserve**.' : ''), keys: trap.keys(['Sleep on It']), a: trap.a(['Sleep on It']) },
+    { part: 1, say: (x) => (x.u.mode !== 'flip' ? `Sorrel is attacking with ${x.sum(1)} Power, and you have nobody to block. Tap your ward to use it.` : owe(x, trap.id(x))[0] ? 'Now pay for it. {hand} means a card in your hand. Tap one.' : owe(x, trap.id(x))[1] ? '{reserve} means a card in your **reserve**. Tap one.' : ''), keys: trap.keys(['Sleep on It']), a: trap.a(['Sleep on It']) },
     passed,
     { part: 1, say: (x) => `${score(x)} **Pass** to finish.`, keys: () => ['pass'], a: () => ({ do: 'pass' }) },
     { part: 2, look: () => '.line.me .wards', say: 'You can set **hexes** here too. Sorrel only sees the back of the card, so they have to guess what it is.', next: 'Next' },

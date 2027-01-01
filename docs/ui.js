@@ -226,7 +226,7 @@ function shelf() {
     return box('Choose from your familiar deck', l.some((x) => C[x.n].kind === k) ? `Your ${k} Rune summons one ${k} each round.` : `Every ${k} you have is already on the table.`, l.map((x) => cardBtn(x.n, { cls: x.why ? '' : 'lit', at: `data-a="summon:${x.i}" data-k="summon:${x.i}" ${x.why ? 'aria-disabled="true"' : ''}`, k: x.pay, why: x.why, many: x.many })).join(''));
   }
   const n = buying(), [, r] = need();
-  if (n && (r || canBoost())) {
+  if (n && owe()[0] <= 0 && (r || canBoost())) {      // one cost at a time: your hand first, then the reserve opens
     return box(r ? 'Pay from your reserve' : 'Boost it from your reserve?', shelfSay(n), q.gr.map((i) => { const tag = u.pay.includes(i) ? 'Paying' : u.up.includes(i) ? 'Boost' : ''; return cardBtn(S.name[i], { cls: `${owe()[1] || canBoost() || tag ? 'lit' : ''} ${tag ? 'on' : ''}`, at: `data-a="pay:${i}" data-k="pay:${i}" aria-pressed="${!!tag}"`, k: C[S.name[i]].t === 'rune' ? null : C[S.name[i]].cost, tag }); }).join(''), btn({ cast: 'Cast it', flip: 'Use it', wear: 'Use it', charm: 'Play it', use: 'Summon it' }[h], 'go', { k: 'shgo', cls: 'main', off: !okGo() })).replace('class="shelf"', 'class="shelf paying"');
   }
   if (h === 'pick') return pickShelf(m.g.d, box);
@@ -234,10 +234,10 @@ function shelf() {
   return '';
 }
 
-// What's left to pay, pile by pile.
+// What to pay next. The hand part always comes first.
 function oweSay(here) {
-  const [h, r] = owe(), l = []; if (h) l.push(`${plural(h, 'card')} in your hand`); if (r) l.push(here ? (h ? `${r} of these` : `${r}${st.u.pay.length && need()[1] > r ? ' more' : ''} of these cards`) : `${h ? r : plural(r, 'card')} in your reserve`);
-  return l.length ? `Tap ${l.join(' and ')}.` : 'Paid.';
+  const [h, r] = owe(), more = st.u.pay.length && need()[1] > r ? ' more' : '';
+  return h > 0 ? `Tap ${plural(h, 'card')} in your hand.${r ? ` Then pay ${r} from your reserve.` : ''}` : r ? `Tap ${here ? `${r}${more} of these cards` : `${plural(r, `${more.trim()} card`.trim())} in your reserve`}.` : 'Paid.';
 }
 const boostSay = () => { const u = st.u; return u.up.length === PAIR ? `It arrives boosted, with 2 more Power.` : u.up.length ? `Tap ${PAIR - u.up.length} more to boost it.` : `You can also tap ${PAIR} ${need()[1] ? 'more ' : ''}reserve cards to boost it, for 2 more Power.`; };
 const shelfSay = (n) => `${esc(n)} costs ${costSay(need())}. ${oweSay(true)}${canBoost() ? ' ' + boostSay() : ''}${st.u.mode === 'use' && okGo() ? ` ${st.u.bind.length ? `It has ${plural(st.u.bind.length, 'favour')}.` : 'Tap cards in your hand to put favours under it.'}` : ''}`;
@@ -261,7 +261,7 @@ function panel() {
 // Words on the table, beside the thing they're about: every step of the short version, and first-time tips in the practice game after it.
 let said = '';
 const hello = (say, b) => { said = say; return `<div class="tip hello" role="status"><h2>${esc(st.match.step.hello)}</h2>${say.split('\n').map((t) => `<p>${rich(t)}</p>`).join('')}${b}</div>`; };      // the lesson opens on the table, with a welcome in the middle of it
-const tipBox = (say, b) => { const same = said === say; said = say; return `<div class="tip ${same ? 'same' : ''}" role="status"><i></i><p>${rich(say.replaceAll('**', '*'))}</p>${b}</div>`; };
+const tipBox = (say, b) => { const same = said === say; said = say; return `<div class="tip ${same ? 'same' : ''}" role="status"><i></i><p>${rich(say.replaceAll('**', '*')).replace(/\{(hand|reserve)\}/g, (_, w) => pay(1, w))}</p>${b}</div>`; };      // {hand} and {reserve} draw the cost symbols
 function tip() {
   const m = st.match; if (m.stuck) return '';
   if (st.kind === 'lesson') { const k = m.done ? '' : m.keys[0]; return m.done ? '' : (m.card ? `<div class="show">${face(m.card)}</div>` : '') + (m.step?.hello ? hello : tipBox)(m.say, m.talking ? btn(m.button, 'next', { cls: 'main' }) : k === 'pass' ? btn('Pass', 'pass', { cls: 'main' }) : k === 'go' ? btn({ chalk: 'Play it', use: 'Summon it', cast: 'Cast it', flip: 'Use it', charm: 'Play it', block: 'Block', clash: `Attack for ${st.u.sin}` }[phase()], 'go', { cls: 'main' }) : ''); }
@@ -274,7 +274,7 @@ function tip() {
 function placeTip() {
   const e = $('.tip', app); if (!e || e.classList.contains('hello')) return; const m = st.match, all = (s) => (s ? [...app.querySelectorAll(s)] : []).filter((x) => x.offsetWidth);
   const lit = all('.glow').filter((x) => !e.contains(x)), about = st.tip ? all(st.tip.at) : m.own ? all(m.at) : all(m.look), on = about.length ? about : lit.filter((x) => !x.closest('.panel')).length ? lit.filter((x) => !x.closest('.panel')) : lit;
-  if (st.kind === 'lesson') [...(m.own ? [] : about), ...(m.u().f === undefined ? [] : all(m.step?.also))].forEach((x) => x.classList.add('seen'));
+  if (st.kind === 'lesson') [...(m.own ? [] : about), ...(m.u().f === undefined ? [] : all(m.step?.also)), ...(m.u().mode === 'cast' ? all(`[data-k="hd${m.u().c}"]`) : m.u().mode === 'flip' ? all(`[data-k="w${m.u().h}"]`) : [])].forEach((x) => x.classList.add('seen'));
   const box = (l) => l.map((x) => x.getBoundingClientRect()).reduce((a, r) => ({ l: Math.min(a.l, r.left), t: Math.min(a.t, r.top), r: Math.max(a.r, r.right), b: Math.max(a.b, r.bottom) }), { l: 1e5, t: 1e5, r: -1e5, b: -1e5 });
   const w = e.offsetWidth, h = e.offsetHeight, W = innerWidth, H = innerHeight, show = all('.show'), u = show.length ? { ...box(show), ay: (box([on[0]]).t + box([on[0]]).b) / 2, ax: (box([on[0]]).l + box([on[0]]).r) / 2 } : on.length ? box(on) : { l: W / 2, r: W / 2, t: H / 2, b: H / 2 }, cx = u.ax ?? (u.l + u.r) / 2, cy = u.ay ?? (u.t + u.b) / 2, gap = 16, keep = (v, n, max) => Math.max(8, Math.min(max - n - 8, v));
   const no = [...on, ...lit, ...(m.own ? m.keys.flatMap((k) => all(`[data-k="${CSS.escape(k)}"]`)).filter((x) => !e.contains(x)) : []), ...all('.show'), ...all('.seen'), ...all('.shelf .card'), ...(m.own ? all('.board .lit') : []), ...(st.kind === 'lesson' ? all('.strip') : [])].map((x) => { const q = x.getBoundingClientRect(), f = x.closest('.sg')?.getBoundingClientRect(); return f ? { left: q.left, right: q.right, top: Math.max(q.top, f.top), bottom: Math.min(q.bottom, f.bottom) } : q; }), pr = $('.panel', app).getBoundingClientRect(), over = (x, y, r) => Math.max(0, Math.min(x + w, r.right) - Math.max(x, r.left)) * Math.max(0, Math.min(y + h, r.bottom) - Math.max(y, r.top));
@@ -354,7 +354,7 @@ function usePanel(back) {
   if (u.f === undefined) return h2(`Summon a ${k}`) + `<p>Tap one of your ${k}s on the table. They come from your familiar deck.</p>` + back;
   const n = S.name[u.f];
   const done = okGo(), b = u.bind.length;
-  return h2(`Summon ${esc(n)}`) + payLine() + (canBoost() ? `<p>${boostSay()}</p>` : '') + (done ? `<p><b>${b ? `It has ${plural(b, 'favour')}, so it stays for ${plural(b, 'more round')}.` : 'It leaves when this round ends.'}</b> ${q.hand.length > need()[0] + b ? `Tap ${b ? 'another' : 'a'} card to put it under ${esc(n)} as a <b>favour</b>. It stays one more round.` : ''}</p>` : '') + btn(done && !b && st.kind !== 'lesson' ? 'Summon it for this round only' : 'Summon it', 'go', { cls: 'main', off: !done }) + back;
+  return h2(`Summon ${esc(n)}`) + payLine() + (canBoost() && owe()[0] <= 0 ? `<p>${boostSay()}</p>` : '') + (done ? `<p><b>${b ? `It has ${plural(b, 'favour')}, so it stays for ${plural(b, 'more round')}.` : 'It leaves when this round ends.'}</b> ${q.hand.length > need()[0] + b ? `Tap ${b ? 'another' : 'a'} card to put it under ${esc(n)} as a <b>favour</b>. It stays one more round.` : ''}</p>` : '') + btn(done && !b && st.kind !== 'lesson' ? 'Summon it for this round only' : 'Summon it', 'go', { cls: 'main', off: !done }) + back;
 }
 const onTable = ['fam', 'myward', 'theirward', 'mycircle', 'theircircle', 'hand', 'ward'];
 const pickGo = (d, k = 'go') => { const u = st.u; return d.max === 1 && d.min === 1 ? '' : btn(u.v.length || !d.max ? 'That’s it' : d.may ? 'Skip it' : `Pick ${d.min}`, 'go', { k, cls: 'main', off: u.v.length < d.min }); };
@@ -506,7 +506,7 @@ function aiming() {
   const m = st.match, S = m?.g?.S, d = m?.g?.d; if (st.view !== 'table' || !d || st.setup || S.win !== null) return null;
   const u = st.u, h = phase(), at = (k) => `#app [data-k="${k}"]`, tint = (n) => (SCHOOLS[C[n]?.school] || ['', '#F0CF8A'])[1];
   const line = (from, to, n, done) => ({ key: [S.n, h, done ? '' : h === 'clash' ? 'open' : from.join()].join('|'), from, to, done, tint: tint(n) });
-  const paying = (from, n) => (need().every((k) => !k) ? line(from, '.strip.lit', n) : owe()[1] ? line(from, '.shelf .card.lit:not(.on)', n) : owe()[0] ? line(from, '.hand .card.lit:not(.on)', n) : line(from, '', n, at((S.p[m.seat].hand.includes(u.pay.at(-1)) ? 'hd' : 'pay:') + u.pay.at(-1))));      // a hex or a ward goes to the cards that pay for it, or straight into the clash if it's free
+  const paying = (from, n) => (need().every((k) => !k) ? line(from, '.strip.lit', n) : owe()[0] > 0 ? line(from, '.hand .card.lit:not(.on)', n) : owe()[1] ? line(from, '.shelf .card.lit:not(.on)', n) : line(from, '', n, at((S.p[m.seat].hand.includes(u.pay.at(-1)) ? 'hd' : 'pay:') + u.pay.at(-1))));      // a hex or a ward goes to the cards that pay for it, or straight into the clash if it's free
   if (u.c !== undefined && ['chalk', 'ward', 'charm', 'cast'].includes(h)) {
     const from = [at('hd' + u.c)], n = S.name[u.c];
     if (h === 'charm') return u.f === undefined ? line(from, '.unit.lit,.slot.lit', n) : line(from, '', n, at('fam' + u.f));

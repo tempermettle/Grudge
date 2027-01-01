@@ -26,7 +26,7 @@ try:
     paycard=lambda k=0: g.locator('.shelf .card.lit:not(.on)').nth(k).click()
     turn(); g.evaluate(PUT); g.evaluate("redrawTable()"); shot('0turn')
     g.locator('[data-k=cBeast]').click(); shot('1which'); g.locator('.shelf .card[data-card="Somebody\u2019s Bear"]').click(); shot('2cost')
-    hd('Spit'); paycard(); shot('3paid'); paycard(); shot('4half'); print('go off', g.locator('[data-k=shgo]').get_attribute('aria-disabled')); paycard(); hd('Right Now'); shot('5boost'); g.locator('[data-k=shgo]').click(); print(turn()); shot('6bear')
+    hd('Spit'); shot('2b'); paycard(); shot('3paid'); paycard(); shot('4half'); print('go off', g.locator('[data-k=shgo]').get_attribute('aria-disabled')); paycard(); hd('Right Now'); shot('5boost'); g.locator('[data-k=shgo]').click(); print(turn()); shot('6bear')
     hd('Lucky Penny'); g.locator('.arena.me .unit.lit').first.click(); shot('7charm'); paycard(); g.locator('[data-k=shgo]').click(); print(turn()); shot('8worn')
     g.locator('.arena.me .unit.lit').first.click(); g.locator('.sin.lit').first.click(); g.locator('.do [data-k=go]').click(); print(turn()); shot('9act')
     hd('Evil Eye'); shot('10hex'); hd('Chalk Dust'); paycard(); shot('11paid'); g.locator('[data-k=shgo]').click(); print(turn()); shot('12end'); print(g.evaluate("st.match.g.S.log.slice(-14).map(l=>l.p+' '+l.t)"),er); b.close()
