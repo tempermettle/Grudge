@@ -12,6 +12,6 @@ sub('ui.js','url(look/frame/${frame}.webp),url(look/art/${slug(n)}.webp)','var(-
 sub('style.css','url(look/art/back-spells.webp)','var(--art-back-spells)',3); sub('style.css','url(look/art/back-familiars.webp)','var(--art-back-familiars)')
 sub('index.html','</body>',''.join(f'<link rel="stylesheet" href="pack{i}.css">' for i in range(N))+'</body>')
 assert not [f for f in os.listdir(O) if f.endswith(('.js','.css','.html')) and 'look/' in open(f'{O}/{f}').read()]
-i=open(f'{O}/index.html').read(); i=re.sub(r'<script type="importmap">.*?</script>\n?','',i); open(f'{O}/index.html','w').write(re.sub(r'\.(js|css)\?v=\w+',r'.\1',i))
+i=open(f'{O}/index.html').read(); i=re.sub(r'<script type="importmap">.*?</script>\n?','',i); open(f'{O}/index.html','w').write(re.sub(r'\.(js|css)\?v=[\w-]+',r'.\1',i))
 print(len(os.listdir(O)),'files')
-s=open(f'{O}/style.css').read(); open(f'{O}/style.css','w').write(re.sub(r'\.webp\?v=\w+','.webp',s))
+s=open(f'{O}/style.css').read(); open(f'{O}/style.css','w').write(re.sub(r'\.webp\?v=[\w-]+','.webp',s))

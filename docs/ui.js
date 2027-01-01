@@ -475,6 +475,7 @@ function overSheet() {
 // ---------- drawing
 let holding = false;
 function draw() {
+  if (!sheet.hidden && sheet.dataset.view !== st.view) shut();      // a window left open over a new screen would block every button on it
   if (holding) return;
   const m = st.match;
   if (m?.g && st.view === 'table' && st.un !== m.g.S.n) { fresh(); }
@@ -593,7 +594,7 @@ function parts(n, f) {
 
 
 let backTo = null;
-function open(fn, kind) { queueMicrotask(() => fit(sheet)); if (sheet.hidden) backTo = document.activeElement?.dataset?.k; sheet.dataset.kind = kind; sheet.innerHTML = `<div class="box" role="dialog" aria-modal="true" tabindex="-1">${fn()}</div>`; sheet.hidden = false; app.inert = true; sheet.firstElementChild.focus(); }
+function open(fn, kind) { queueMicrotask(() => fit(sheet)); if (sheet.hidden) backTo = document.activeElement?.dataset?.k; sheet.dataset.kind = kind; sheet.dataset.view = st.view; sheet.innerHTML = `<div class="box" role="dialog" aria-modal="true" tabindex="-1">${fn()}</div>`; sheet.hidden = false; app.inert = true; sheet.firstElementChild.focus(); }
 function shut() { sheet.hidden = true; sheet.innerHTML = ''; app.inert = false; if (backTo) app.querySelector(`[data-k="${CSS.escape(backTo)}"]`)?.focus({ preventScroll: true }); }
 sheet.addEventListener('click', (e) => { if (e.target === sheet) shut(); });
 // Space does the obvious thing: pass, or press the main button. Escape backs out.
@@ -701,7 +702,7 @@ const act = {
   next() { if (Date.now() - (st.nextAt || 0) < 350) return; st.nextAt = Date.now(); st.match.next(); },   // a double click shouldn't skip a page
   read(id) { shut(); clear(); st.level = id; st.view = 'learn'; draw(); scrollTo(0, 0); },
   practice() { shut(); clear(); st.rdeck = st.rdeck || store.get('rdeck', 's3'); goodDeck(); notMe(); st.view = 'practice'; draw(); },
-  startbot() { clear(); st.rdeck = st.rdeck || store.get('rdeck', 's3'); goodDeck(); notMe(); st.view = 'coin'; draw(); },
+  startbot() { shut(); clear(); st.rdeck = st.rdeck || store.get('rdeck', 's3'); goodDeck(); notMe(); st.view = 'coin'; draw(); },
   flipbot(c) { st.view = 'waiting'; startBot(c); },
   again() { shut(); act.startbot(); },
   sit() { holding = false; st.view = 'table'; if (st.match.g.S.day > 1) return draw(); setTable(motion.off ? SETUP.length + 1 : 1); },
