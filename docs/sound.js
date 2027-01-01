@@ -1,6 +1,6 @@
 // Small sounds, made on the spot: no files. The browser only allows them after the first tap.
 let ctx = null, on = true;
-export const setSound = (v) => { on = v; };
+export const setSound = (v) => { on = v; if (!v) hum.stop(); };
 addEventListener('pointerdown', () => { try { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch { /* no sound here */ } });
 // a note: pitch, when it starts, how long, how loud, what shape, and where the pitch slides to
 function note(f, at = 0, len = 0.15, vol = 0.12, type = 'triangle', to = f) {
@@ -14,6 +14,9 @@ const SOUNDS = {
   hex: () => note(520, 0, 0.22, 0.07, 'square', 880),
   drop: () => note(240, 0, 0.07, 0.06, 'triangle', 150),
   tick: () => note(660, 0, 0.04, 0.035, 'square'),
+  brush: () => { note(988, 0, 0.16, 0.022, 'sine', 1046); },
+  settle: () => { note(587, 0, 0.22, 0.05, 'sine'); note(880, 0.06, 0.34, 0.035, 'sine'); },
+  unaim: () => note(330, 0, 0.24, 0.035, 'sine', 196),
   favour: () => { note(784, 0, 0.12, 0.06, 'sine'); note(1046, 0.07, 0.2, 0.05, 'sine'); },
   leave: () => [330, 294, 247].forEach((f, i) => note(f, i * 0.16, 0.2, 0.06, 'sine')),
   win: () => [392, 494, 587].forEach((f, i) => note(f, i * 0.1, 0.25, 0.11)),
@@ -27,3 +30,25 @@ export const heardIn = (S, me, from) => {                     // which sound the
   return won ? ((won.p === me) === / won the /.test(won.t) ? 'win' : 'lose') : has(/ attacked for /) ? 'attack' : has(/The round ended/) ? 'night' : has(/\} summoned /) ? 'summon' : has(/\} (cast|used) /) ? 'hex' : l.length ? 'card' : null;
 };
 export const play = (n) => { if (on && ctx?.state === 'running' && SOUNDS[n]) SOUNDS[n](); };
+
+// The hum under the magic line (aim.js). It starts when you pick a card that needs a target and lasts until you choose one or change your mind.
+// Four soft voices a hair out of tune, so they beat against each other, and a breath of noise that rises when the line moves fast.
+let h = null;
+const glide = (p, v, s) => p.setTargetAtTime(v, ctx.currentTime, s);
+export const hum = {
+  get on() { return !!h; },
+  start() {
+    if (h || !on || !ctx || document.hidden) return; const t = ctx.currentTime, out = ctx.createGain(), trem = ctx.createGain(), low = ctx.createBiquadFilter(), stop = [];
+    out.gain.setValueAtTime(0, t); out.gain.setTargetAtTime(1, t, 0.16); low.type = 'lowpass'; low.frequency.value = 900; low.Q.value = 0.8; low.connect(trem).connect(out).connect(ctx.destination);
+    const osc = (f, v, type = 'sine', to = low) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f; g.gain.value = v; o.connect(g).connect(to); o.start(t); stop.push(o); return g; };
+    osc(146.8, 0.05); osc(147.7, 0.035, 'triangle'); osc(220.2, 0.03); osc(293.1, 0.016, 'triangle');
+    const high = osc(440.4, 0), top = osc(587.9, 0);                                          // these two come in when you're on something you can choose
+    osc(0.37, 260, 'sine', low.frequency); osc(4.6, 0.13, 'sine', trem.gain);      // a slow swell, and a flutter
+    const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const n = ctx.createBufferSource(), band = ctx.createBiquadFilter(), air = ctx.createGain(); n.buffer = buf; n.loop = true; band.type = 'bandpass'; band.frequency.value = 2100; band.Q.value = 5; air.gain.value = 0.012; n.connect(band).connect(air).connect(out); n.start(t); stop.push(n); osc(0.23, 700, 'sine', band.frequency);
+    h = { out, low, high, top, air, stop, quiet: false };
+  },
+  set(speed, near) { if (!h) return; glide(h.air.gain, 0.012 + 0.05 * speed, 0.08); glide(h.low.frequency, 900 + 900 * speed + 700 * near, 0.1); glide(h.high.gain, 0.022 * near, 0.07); glide(h.top.gain, 0.012 * near, 0.07); },
+  hush(v) { if (h && h.quiet !== v) { h.quiet = v; glide(h.out.gain, v ? 0 : 1, 0.1); } },       // a window is open over the table
+  stop() { if (!h) return; const x = h; h = null; x.out.gain.cancelScheduledValues(ctx.currentTime); glide(x.out.gain, 0, 0.09); for (const o of x.stop) o.stop(ctx.currentTime + 0.7); setTimeout(() => x.out.disconnect(), 900); },
+};

@@ -12,6 +12,7 @@ import { SCENES, frame } from './story.js';
 import { BUILD } from './build.js';
 import { play, heardIn, setSound } from './sound.js';
 import { motion, before, after, shake, banner } from './motion.js';
+import { aim } from './aim.js';
 
 const $ = (s, r = document) => r.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -133,7 +134,7 @@ function circleRow(p) {
     const l = q.circ.filter((c) => c.k === k), up = l.filter((c) => c.up).length, can = mine && up && (h === 'ritual' || (h === 'use' && st.u.i === undefined)), want = h === 'pick' && d.type === (mine ? 'mycircle' : 'theircircle') ? d.from.find((i) => q.circ[i].k === k) : undefined;
     const txt = up === l.length ? (l.length > 1 ? `${l.length} ready` : 'Ready') : up ? `${up} of ${l.length} ready` : 'Used', tap = can || want !== undefined;
     return `<${tap ? 'button' : 'div'} data-m="o:${p}:${k}" data-n="${l.length}" data-up="${up}" class="circle ${up ? '' : 'used'} ${tap ? 'lit' : ''} ${l.length > 1 ? 'pair' : ''}" style="--r:${l.length}" ${tap ? `data-a="${can ? `circle:${k}` : `pick:${want}`}" data-k="${mine ? '' : 'r'}c${k}"` : 'tabindex="0"'} data-card="${k} Rune" aria-label="${plural(l.length, k + ' Rune')}, ${txt}${l.length > 1 ? `. ${k}s arrive boosted` : ''}"><span class="rs">${l.map((c) => `<i class="${c.up ? '' : 'down'}">${ic(k + ' Rune')}</i>`).join('')}</span><span class="rt"><b>${k}${l.length > 1 ? '<em>Boosted</em>' : ''}</b><small>${txt}</small></span></${tap ? 'button' : 'div'}>`;
-  }), mine ? 'Runes go here. Each one summons a familiar every round.' : 'No runes yet');
+  }).concat(mine && h === 'chalk' && st.u.c !== undefined && st.kind !== 'lesson' ? '<button class="slot none lit" data-a="go" data-k="c-1" aria-label="Play the rune in your rune zone"><span>Play rune</span></button>' : []), mine ? 'Runes go here. Each one summons a familiar every round.' : 'No runes yet');
 }
 const heroChip = (q) => { const c = C[q.hero], once = c.text.startsWith('*Once a round'); return `<button class="hero1 ${once && q.hu ? 'spent' : ''}" data-a="hero:${esc(q.hero)}" data-k="hero${esc(q.hero)}" data-card="${esc(q.hero)}" aria-label="${esc(q.hero)}, ${c.school || 'no school'}. ${esc(c.text.replace(/\*/g, ''))}">${mug(q.hero)}<span><b>${esc(q.hero)}</b><small>${once && q.hu ? 'Used this round' : c.school || 'No school'}</small></span></button>`; };
 const twins = () => { const [a, b] = st.match.g.S.p; return a.hero === b.hero; };      // both players picked the same hero
@@ -472,6 +473,31 @@ function overSheet() {
   return `<div class="over"><h1>${won ? 'You win' : `${esc(rv)} wins`}</h1><p>${esc(how)}</p>${st.kind === 'bot' ? quote(foe(), esc(CAST[foe()][won ? 'lose' : 'win']), won ? 'cross' : 'glad') + (won || S.how === 'concede' ? '' : lesson1(S, m.seat)) : ''}${st.kind === 'bot' && st.up ? `<p><b>That’s two wins, so your next rival plays on ${st.up}.</b></p>` : ''}<p class="dim">Round ${S.day}. ${st.kind === 'bot' ? (st.up ? '' : `Your rival was on ${st.hard}.`) : m.checked === null ? 'Waiting for their deck so we can check it.' : m.checked === '' ? 'Both decks opened and checked. Every card was real.' : `Their deck didn’t check out. ${esc(m.checked)}`}</p><div class="bb">${st.kind === 'bot' ? btn('Play again', 'again', { cls: 'main big' }) + (st.up ? btn(`Stay on ${STEPS[STEPS.indexOf(st.up) - 1]}`, 'easier', { cls: 'big' }) : !won && st.hard !== 'Easy' ? btn('Play an easier rival', 'easier', { cls: 'big' }) : '') + (st.undo.length ? btn('Take back your last move', 'undo', { cls: 'big' }) : '') : btn('Another game', 'online', { cls: 'main big' })}${btn('Look at the table', 'close', { cls: 'big' })}${btn('Back to the start', 'home', { cls: 'big' })}</div></div>`;
 }
 
+// What the magic line joins right now (aim.js): the card, rune or familiar you picked, and what you could pick next.
+function aiming() {
+  const m = st.match, S = m?.g?.S, d = m?.g?.d; if (st.view !== 'table' || !d || st.setup || S.win !== null) return null;
+  const u = st.u, h = phase(), at = (k) => `#app [data-k="${k}"]`, tint = (n) => (SCHOOLS[C[n]?.school] || ['', '#F0CF8A'])[1], go = '.do .b.main:not([aria-disabled=true]),.tip .b.main';
+  const line = (from, to, n, done) => ({ key: [S.n, h, done ? '' : h === 'clash' ? 'open' : from.join()].join('|'), from, to, done, tint: tint(n) });
+  if (u.c !== undefined && ['chalk', 'ward', 'charm', 'cast'].includes(h)) {
+    const from = [at('hd' + u.c)], n = S.name[u.c];
+    if (h === 'charm') return u.f === undefined ? line(from, '.unit.lit', n) : line(from, '', n, at('fam' + u.f));
+    return line(from, { chalk: '.slot.lit,' + go, ward: '.slot.lit', cast: '.shelf .card.lit:not(.on),.shelf .b.main:not([aria-disabled=true]),' + go }[h], n);
+  }
+  if (h === 'flip') return line([at('w' + u.h)], '.shelf .card.lit:not(.on),.shelf .b.main:not([aria-disabled=true]),' + go, S.name[myWards()[u.h]]);
+  if (h === 'clash') {
+    const l = u.fs.map((i) => at('fam' + i)), n = u.fs.length ? fam(S, u.fs[0]).n : '';
+    if (!l.length) return u.sin ? line([at('s' + u.sin)], '.unit.lit', '') : null;
+    return u.sin ? line(l, '', n, at('s' + u.sin)) : line(l, '.sin.lit,.unit.lit:not(.on)', n);
+  }
+  if (h === 'pick' && ['fam', 'myward', 'theirward', 'mycircle', 'theircircle'].includes(d.type) && (d.max > 1 ? u.v.length < d.max : true)) {      // a card that's asking you to choose something on the table
+    const n = esc(d.why), c = C[d.why], src = c ? [`.strip [data-card="${n}"]`, `.unit[data-card="${n}"]`, `.who.me [data-card="${n}"],.line.me [data-card="${n}"]`, at('pldisc')] : MOTIVES[d.why] ? [at('s' + d.why)] : [];
+    const from = src.find((q) => [...document.querySelectorAll(q)].some((e) => e.offsetWidth)); return from ? line([from], '.unit.lit,.slot.lit,.circle.lit', d.why) : null;
+  }
+  return null;
+}
+// Called after every draw. If the game moved on, the choice was made; if it didn't, you changed your mind.
+function aimLine() { const n = st.match?.g?.S.n; aim.set(aiming(), n !== st.aimed ? 'hit' : ''); st.aimed = n; }
+
 // ---------- drawing
 let holding = false;
 function draw() {
@@ -490,7 +516,7 @@ function draw() {
   fit(app); relook(); after(app, was, { S: st.view === 'table' ? m?.g?.S : null, me: m?.seat, d: m?.g?.d, quiet: st.kind === 'lesson' });
   if ((st.kind === 'lesson' ? m?.done : m?.over) && st.view === 'table' && !st.over) { st.over = true; setTimeout(() => st.over && st.match === m && open(overSheet, 'over'), Math.max(700, motion.left + 700)); }
   document.documentElement.classList.toggle('fixed', ['table', 'story'].includes(st.view)); if (st.kind === 'lesson') point(); if (st.newDay && st.view === 'table') { st.newDay = false; const due = motion.left; motion.wait(due + 2600); setTimeout(() => st.view === 'table' && st.match === m && dayCard(m.g.S), due); }
-  if (st.view === 'table') { watch(); placeTip(); clearTimeout(settle); settle = setTimeout(() => st.view === 'table' && placeTip(), 700); }
+  aimLine(); if (st.view === 'table') { watch(); placeTip(); clearTimeout(settle); settle = setTimeout(() => st.view === 'table' && placeTip(), 700); }
 }
 let pointer = null; addEventListener('pointerdown', (e) => { pointer = { x: e.clientX, y: e.clientY }; }, true); addEventListener('keydown', () => { pointer = null; }, true);      // where the last press was
 // One thing at a time: while a move is still being shown, no message, no glow and nothing to tap. Then a short pause, then the words.
@@ -824,12 +850,17 @@ addEventListener('input', (e) => { const v = e.target.value; if (e.target.id ===
 let drag = null, dropped = 0;
 app.addEventListener('pointerdown', (e) => { const c = e.target.closest('.hand .card.lit'); if (c && e.pointerType === 'mouse' && e.button === 0) drag = { k: c.dataset.k, x: e.clientX, y: e.clientY, e: null }; });
 addEventListener('pointermove', (e) => {
-  if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag || drag.aimed) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   if (!drag.e) { if (Math.hypot(dx, dy) < 9) return; const c = $(`[data-k="${CSS.escape(drag.k)}"]`); if (!c) { drag = null; return; } const r = c.getBoundingClientRect(); drag.e = c.cloneNode(true); drag.e.removeAttribute('data-m'); drag.e.removeAttribute('data-k'); drag.e.classList.add('dragged'); Object.assign(drag.e.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); document.body.append(drag.e); c.classList.add('lifted'); drag.top = r.top; }
+  // A card that needs a target goes back to your hand once you've pulled it out, and the magic line follows the mouse instead.
+  const t = card(st.match.g.S, Number(drag.k.slice(2))).t, id = Number(drag.k.slice(2));
+  if (['ward', 'charm'].includes(t) && e.clientY < drag.top - 12) { const k = drag.k; drag.e.remove(); drag = null; const c = $(`[data-k="${CSS.escape(k)}"]`, app); c?.classList.remove('lifted'); if (st.u.c !== id) c?.click(); if (phase() === t && st.u.c === id) drag = { aimed: true }; else dropped = performance.now(); return; }
   drag.e.style.translate = `${dx}px ${dy}px`; drag.e.style.rotate = Math.max(-8, Math.min(8, e.movementX)) + 'deg'; drag.e.classList.toggle('go', e.clientY < drag.top - 12);
 });
 addEventListener('pointerup', (e) => {
-  const d = drag; drag = null; if (!d?.e) return; dropped = performance.now(); const q = (s) => $(s, app), was = q(`[data-k="${CSS.escape(d.k)}"]`), go = e.clientY < d.top - 12; was?.classList.remove('lifted'); d.e.remove();
+  const d = drag; drag = null;
+  if (d?.aimed) { const t = document.elementFromPoint(e.clientX, e.clientY), to = t?.closest('.slot.lit') || t?.closest('.unit.lit'); if (to && ['ward', 'charm'].includes(phase())) to.click(); else if (t?.closest('.hand') && st.u.mode) act.back(); dropped = performance.now(); return; }      // let go over the table and it stays picked
+  if (!d?.e) return; dropped = performance.now(); const q = (s) => $(s, app), was = q(`[data-k="${CSS.escape(d.k)}"]`), go = e.clientY < d.top - 12; was?.classList.remove('lifted'); d.e.remove();
   if (!go || !was) { was?.animate([{ translate: `${e.clientX - d.x}px ${e.clientY - d.y}px` }, { translate: '0 0' }], motion.off ? 0 : 200); return; }
   dropped = 0; was.click(); const t = document.elementFromPoint(e.clientX, e.clientY), to = t?.closest('.slot.lit') || t?.closest('.unit.lit');
   if (to && ['ward', 'charm'].includes(phase())) to.click();
