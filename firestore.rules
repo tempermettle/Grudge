@@ -15,7 +15,7 @@ service cloud.firestore {
       }
       allow create: if good();
       allow update: if good() && request.resource.data.n > resource.data.n;
-      allow read: if request.auth != null && request.auth.uid == 'READER_UID';
+      allow read: if request.auth != null && request.auth.uid == '8bmdcMy55cNDFwKaoK8xjhTwgwk2';
     }
   }
 }
