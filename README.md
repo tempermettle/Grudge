@@ -14,7 +14,19 @@ One of you starts a game and sends the link. The other opens it, calls the coin 
 
 The two browsers connect straight to each other. [PeerJS](https://peerjs.com)'s free service introduces them by game code, and it never sees a move. Connecting this way can show each player the other's internet address.
 
-Your hand, wards and deck stay in your own browser until the game ends. Then both decks open, and each side checks that every card was real.
+Your rival never sees your hand, wards or deck until the game ends. Then both decks open, and each side checks that every card was real.
+
+## Recording games
+
+Games and lessons played on the live site are saved to a Firestore database: the cards, the moves, how long each took and who won. There are no names in it. Players see a notice before anything is recorded, and can turn it off there or in the menu. A game between two people is recorded only if both have it on.
+
+`firestore.rules` lets anybody add a recording and only the owner's reader account read one. To look at them:
+
+- `GRUDGE_READER=email:password node t/games.mjs fetch DIR` downloads them all.
+- `node t/games.mjs report DIR` sums them up: heroes, cards, lessons, where people stop.
+- `node t/games.mjs show DIR ID` replays one game as text.
+
+Each recording says which version of the site it came from, and is replayed with that version's rules from this repository's history.
 
 ## What's in here
 

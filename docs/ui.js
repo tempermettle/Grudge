@@ -11,6 +11,7 @@ import { CAST, person, PLACES, heroIn, castOf, colour } from './cast.js';
 import { SCENES, frame } from './story.js';
 import { BUILD } from './build.js';
 import { play, heardIn, setSound } from './sound.js';
+import { recorder } from './record.js';
 import { motion, before, after, shake, banner } from './motion.js';
 import { aim } from './aim.js';
 import { finale } from './finale.js';
@@ -19,6 +20,7 @@ const $ = (s, r = document) => r.querySelector(s), app = $('#app'), sheet = $('#
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const rich = (s) => esc(s).replace(/\*(.+?)\*/g, '<b>$1</b>');
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('grudge.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { v === null ? localStorage.removeItem('grudge.' + k) : localStorage.setItem('grudge.' + k, JSON.stringify(v)); } catch { /* private window: it just won't be remembered */ } } };
+const rec = recorder({ store, facts: () => ({ hard: st.kind === 'bot' ? st.hard : undefined, touch: matchMedia('(hover: none)').matches, wide: innerWidth >= 1000 }) });
 const plural = (n, w, ws = w + 's') => `${n} ${n === 1 ? w : ws}`;
 const an = (w) => `${/^[AEIOU]/.test(w) ? 'an' : 'a'} ${w}`;
 const and = (l) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l.at(-1));
@@ -413,6 +415,9 @@ const nameField = () => `<label class="fl">Your name<input id="name" maxlength="
 function deckPick() {
   return `<fieldset class="dp"><legend>Your deck</legend>${decks().map((d) => { const bad = deckProblems(d.deck).length; return btn(`${mug(d.deck.hero)}<span><b>${esc(d.name)}</b><small>${bad ? 'Not finished yet' : `${d.deck.hero}, ${C[d.deck.hero].school || 'no school'}`}${d.idea ? `<i class="idea">${esc(d.idea)}</i>` : ''}</small></span>`, 'deck:' + d.id, { on: d.id === deckNow().id, cls: 'dk', off: bad }); }).join('')}</fieldset>`;
 }
+// Said wherever a game can start. Nothing is recorded until it has been on the screen once (rec.told).
+const notice = () => (rec.can ? `<p class="credit recs">${rec.wanted ? 'Games are recorded, without names, to help make Grudge better.' : 'Your games aren’t being recorded.'} <button class="link" data-a="records" data-k="records">${rec.wanted ? 'What’s recorded, and how to turn it off' : 'Turn recording on'}</button></p>` : '');
+const recordSheet = () => `<h2>Recording games</h2><p>When you play here, Grudge keeps the cards, the moves, how long each one took and who won. Lessons and games against the computer count too. That shows which cards are too strong and where new players get stuck.</p><p>It doesn’t keep your name, your deck’s name or anything that says who you are. It notes whether you’re on a phone, and how many games you’ve played on this device. The recordings sit in a private database run by Google.</p><p>A game against a friend is only recorded if you both have this on when you start.</p><p><b>Recording is ${rec.wanted ? 'on' : 'off'}.</b></p><div class="bb">${btn(rec.wanted ? 'Turn it off' : 'Turn it on', 'record')}${btn('Close', 'close', { cls: 'main' })}</div>`;
 // How to play: three levels, as a page of its own or on top of a game.
 const fillRules = (h) => h.replace(/\{\{(.+?)\}\}/g, (_, n) => ic(n)).replace('<!--ball-->', pay(3, 'hand')).replace('<!--take-->', pay(2, 'reserve')).replace('<!--sins-->', `<ul class="pics">${Object.keys(MOTIVES).map((s) => `<li>${ic(s)}<span><b>${s}.</b> ${esc(MOTIVES[s])}</span></li>`).join('')}</ul>`).replace('<!--heroes-->', `<ul class="pics">${HEROES.map((h) => `<li>${mug(h)}<span><b>${esc(h)}, ${C[h].school || 'no school'}.</b> ${textOf(h)}</span></li>`).join('')}</ul>`);
 function learn(inGame) {
@@ -443,16 +448,16 @@ const views = {
   learn: () => learn(false),
   home: () => { const s = store.get('match', null), nl = !store.get('basics', false); return `<div class="home"><div class="sky" aria-hidden="true">${PLACES.city()}</div><div class="hero"><h1>Grudge</h1><p class="lead">A card game for two players.</p>${BUILD.includes('preview') ? '<p class="dim">This is a preview of the new tutorial, rules and wording.</p>' : ''}<p>Somebody killed Moss. You think your rival did it, and they think you did. Fight it out until the city believes one of you.</p><p class="dim">${s ? 'You have a game in progress.' : store.get('basics', false) ? 'Play the computer, or play a friend online.' : 'New here? Learn to play first. It’s one short game, and you can’t lose it.'}</p>
     <div class="bb">${s ? btn('Back to your game', 'resume', { cls: 'main big' }) : ''}${btn('Learn to play', stages().length ? 'stages' : 'lesson:fundamentals', { k: 'learnplay', cls: s || !nl ? 'big' : 'main big' })}${btn('Play the computer', 'practice', { cls: s || nl ? 'big' : 'main big' })}${btn('Play a friend', 'online', { cls: 'big' })}${btn('Build a deck', 'build', { cls: 'big' })}${btn('How to play', 'help', { cls: 'big' })}${btn('Read the story', 'story:intro', { cls: 'big' })}</div></div>
-    <div class="gang" aria-hidden="true">${['vesper', 'wick', 'sorrel'].map((k) => `<span>${person(k, k === 'sorrel' ? 'glad' : 'calm')}</span>`).join('')}</div>${credit}</div>`; },
+    <div class="gang" aria-hidden="true">${['vesper', 'wick', 'sorrel'].map((k) => `<span>${person(k, k === 'sorrel' ? 'glad' : 'calm')}</span>`).join('')}</div>${notice()}${credit}</div>`; },
   practice: () => `<div class="set"><h1>Play the computer</h1><p>Choose a deck to play, then choose your rival. The computer can’t see your hand.</p>
     <fieldset class="dp hard"><legend>How hard</legend>${STEPS.map((k) => btn(`<span><b>${k}</b><small>${HARD[k]}</small></span>`, 'hard:' + k, { on: st.hard === k, cls: 'dk' })).join('')}</fieldset>${deckPick()}
     <fieldset class="dp"><legend>Your rival</legend>${STARTERS.filter((d) => !novice() || d.deck.hero !== deckNow().deck.hero).map((d) => btn(`<span class="mug">${person(castOf(d.deck.hero), 'calm', true)}</span><span><b>${d.deck.hero}</b><small>${C[d.deck.hero].school || 'No school'}. ${esc(d.name)}.</small></span>`, 'rdeck:' + d.id, { on: st.rdeck === d.id, cls: 'dk' })).join('')}${btn('<span><b>Surprise me</b><small>A random hero and deck</small></span>', 'rdeck:any', { on: st.rdeck === 'any', cls: 'dk' })}</fieldset>
-    <div class="bb">${btn('Start the game', 'startbot', { cls: 'main big' })}${btn('Back', 'home', { cls: 'big' })}</div></div>`,
+    <div class="bb">${btn('Start the game', 'startbot', { cls: 'main big' })}${btn('Back', 'home', { cls: 'big' })}</div>${notice()}</div>`,
   online: () => { const t = st.table; return `<div class="set"><h1>Play a friend</h1>${t === undefined ? '<p>Checking the connection…</p>' : t === null ? `<p>This page can’t carry a game between two people from where you’ve opened it. You can still play the computer.</p>${btn('Play the computer', 'practice', { cls: 'main' })}` : `
     <p>You both need this page open at the same time, for the whole game.${t.kind === 'claude' ? ' They need this page shared with them, and permission to change it.' : t.kind === 'peer' ? ' Your two browsers connect straight to each other, which can show each of you the other’s internet address, so play with people you know.' : ''}</p>${nameField()}${deckPick()}
     <div class="two"><section><h2>Start a game</h2><p>You get a code to send to your friend.</p>${btn('Get a code', 'host', { cls: 'main', off: !!st.busy })}</section>
     <section><h2>Join a game</h2><label class="fl">The code your friend sent<input id="code" maxlength="60" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(st.code)}"></label><p>A coin flip decides who goes first. Choose a side:</p><div class="bb">${btn('Heads', 'call:heads', { on: st.call === 'heads' })}${btn('Tails', 'call:tails', { on: st.call === 'tails' })}</div>${btn('Join the game', 'join', { cls: 'main', off: !!st.busy })}</section></div>`}
-    ${st.busy ? `<p>${esc(st.busy)}</p>` : ''}${st.note ? `<p class="warn">${esc(st.note)}</p>` : ''}${btn('Back', 'home')}</div>`; },
+    ${st.busy ? `<p>${esc(st.busy)}</p>` : ''}${st.note ? `<p class="warn">${esc(st.note)}</p>` : ''}${btn('Back', 'home')}${notice()}</div>`; },
   waiting: () => `<div class="set centre"><h1>${st.match.stuck ? 'That didn’t work' : 'Waiting for your rival'}</h1>${st.match.stuck ? `<p>${esc(st.match.stuck)}</p>` : st.match.seat ? '<p>You’ve joined. Waiting for the other player.</p>' : `<p>Send them this code. They open the game, choose Play a friend and type it in.${st.kind === 'claude' ? '' : ' Or send them the link.'}</p><p class="code">${esc(st.code)}</p>${btn(st.kind !== 'claude' ? 'Copy a link' : 'Copy the code', 'copy', { cls: 'main' })}<p class="dim">Keep this page open.</p>`}${st.status ? `<p class="warn">${esc(st.status)}</p>` : ''}${st.note ? `<p>${esc(st.note)}</p>` : ''}${btn('Cancel this game', 'drop')}</div>`,
   coin: () => `<div class="set centre coinv"><h1 id="ct" aria-live="polite">${st.match ? 'Flipping the coin' : 'Heads or tails?'}</h1><div class="stage"><div class="toss"><div class="coin">${Array.from({ length: 9 }, (_, i) => `<i style="transform:translateZ(${i - 4}px)"></i>`).join('')}<b class="hd">${sy('fear')}<span>Heads</span></b><b class="tl">${sy('jealousy')}<span>Tails</span></b></div></div><div class="shade"></div></div>
     <p id="cs">${st.match ? '' : 'If you guess right, you go first.'}</p><div class="bb" id="cb">${st.match ? '' : btn('Heads', 'flipbot:heads', { cls: 'main big' }) + btn('Tails', 'flipbot:tails', { cls: 'main big' })}</div></div>`,
@@ -538,6 +543,7 @@ function draw() {
   if (m?.g && st.view === 'table' && st.un !== m.g.S.n) { fresh(); }
   const k = document.activeElement?.dataset?.k, id = document.activeElement?.id, sel = document.activeElement?.selectionStart, sc = {};
   app.querySelectorAll('[data-scroll]').forEach((e) => { sc[e.dataset.scroll] = [e.scrollLeft, e.scrollTop, e.scrollHeight - e.clientHeight - e.scrollTop < 40]; });
+  if (['home', 'practice', 'online'].includes(st.view)) rec.told();
   const was = before(app); app.className = 'v-' + st.view + (st.kind === 'lesson' ? ' lesson' + (m?.own && !m.done ? ' basics own' : ' basics') : '') + (st.drawn !== st.view ? ' enter' : ''); st.drawn = st.view; app.innerHTML = views[st.view]();
   app.querySelectorAll('[data-scroll]').forEach((e) => { const s = sc[e.dataset.scroll]; if (e.dataset.scroll === 'log') e.scrollTop = !s || s[2] || st.logged !== m?.g?.S.log.length ? 1e6 : s[1]; else if (s && e.dataset.scroll !== 'do') { e.scrollLeft = s[0]; e.scrollTop = s[1]; } else if (s && st.un === st.lastDo) e.scrollTop = s[1]; });
   if (st.view === 'table' && m?.g) { const S = m.g.S, n = S.log.length; if (st.sung !== null && n > st.sung) play(heardIn(S, m.seat, st.sung)); st.sung = n; }
@@ -566,7 +572,7 @@ function watch() {
 function point() {
   const m = st.match; if (st.view !== 'table' || !m || m.done) return;
   const l = m.keys.flatMap((k) => [...app.querySelectorAll(`[data-k="${CSS.escape(k)}"]`)]); if (!m.own) l.forEach((e) => e.classList.add('glow'));
-  clearTimeout(st.idle); if (m.own) st.idle = setTimeout(() => st.match === m && m.help(), 15000);
+  clearTimeout(st.idle); if (m.own) st.idle = setTimeout(() => { if (st.match === m) { rec.help(m); m.help(); } }, 15000);
   const e = l.find((x) => x.closest('.do')), key = m.i + (e?.dataset.k || ''); if (e && st.aim !== key) e.scrollIntoView({ block: 'nearest' }); st.aim = key;
 }
 // A new decision: forget half-made choices, set sensible starting ones, and answer the questions that have only one answer.
@@ -591,7 +597,7 @@ function dayCard(S) {
 function send(ans, auto) {
   if (st.tip) { store.set('tips', [...store.get('tips', []), st.tip.id]); st.tip = null; }
   const mark = st.kind === 'bot' && !auto ? [st.match.mine.length, st.bot.m.mine.length] : null; if (mark) st.undo.push(mark);
-  const bad = st.match.play(ans, auto); if (bad) { if (mark) st.undo.pop(); st.note = bad; draw(); }
+  const bad = st.match.play(ans, auto); if (bad) { if (mark) st.undo.pop(); rec.refused(st.match, bad); st.note = bad; draw(); }
 }
 const canUndo = () => (st.kind === 'bot' ? st.undo.length > 0 : !!st.match?.canUndo);
 // Against a person it's a question, and they get the last word. In a lesson it steps back to before your last move.
@@ -695,6 +701,7 @@ async function flip() {
 // ---------- starting and saving
 function changed() {
   const m = st.match; if (!m) return;
+  try { if (st.kind === 'lesson') rec.lesson(m); else rec.game(m, st.kind, st.bot?.m); } catch (e) { console.warn('Not recorded:', e); }      // never let this stop a game
   if (st.kind === 'lesson') { if (m.done) { store.set('stages', [...new Set([...stages(), m.n])]); store.set('basics', true); } return draw(); }
   if (st.kind === 'bot' && m.over && m.g.S.how !== 'concede') { if (st.counted !== m) { st.counted = m; scored(m.g.S.win === m.seat); } store.set('played', true); }
   if (m.g || st.kind !== 'bot') store.set('match', m.over && m.checked !== null ? null : saved());
@@ -731,12 +738,12 @@ function startBot(call, s) {
 }
 function startLesson(n) {
   shut(); clear(); motion.slow = 1.5; st.kind = 'lesson'; st.match = new Lesson(n, { u: () => st.u, change: () => queueMicrotask(changed) });
-  st.u = { mode: null, v: [], fs: [], pay: [], up: [], bind: [] }; st.seen = st.match.g.S.day; st.aim = ''; st.view = 'table'; draw(); scrollTo(0, 0);
+  st.u = { mode: null, v: [], fs: [], pay: [], up: [], bind: [] }; st.seen = st.match.g.S.day; st.aim = ''; st.view = 'table'; changed(); scrollTo(0, 0);
 }
 const status = (t) => { if (st.status !== t) { st.status = t; if (!holding) draw(); } };
 function startNet(seat, s) {
   st.kind = st.table.kind; const pipe = st.table.pipe(st.code, seat, status, st.key);
-  st.match = new Match({ seat, name: st.name.trim() || (seat ? 'Guest' : 'Host'), deck: deckNow().deck, call: st.call, pipe, saved: s?.me, change: () => queueMicrotask(changed) });
+  st.match = new Match({ seat, name: st.name.trim() || (seat ? 'Guest' : 'Host'), deck: deckNow().deck, call: st.call, pipe, rec: rec.on, saved: s?.me, change: () => queueMicrotask(changed) });
 }
 async function resume() {
   const s = store.get('match', null) || hotSave; if (!s) return act.home();
@@ -791,8 +798,10 @@ const act = {
   leave() { if (st.kind === 'lesson') return open(() => `<h2>Leave the lesson?</h2><p>You can start it again whenever you like.</p><div class="bb">${btn('Keep going', 'close', { cls: 'main' })}${btn('Back to the start', 'home')}</div>`, 'leave'); open(() => `<h2>Leave this game?</h2><p>${st.kind === 'bot' ? 'You can go back to the start and pick this game up later, or give it up.' : `If you give up, ${esc(st.match.g.S.p[1 - st.match.seat].name)} wins.`}</p><div class="bb">${btn('Keep playing', 'close', { cls: 'main' })}${st.match.over ? '' : btn('Give up', 'quit')}${btn('Back to the start', 'home')}</div>`, 'leave'); },
   quit() { shut(); st.match.leave(); },
   speed() { const l = motion.names; motion.level = l[(l.indexOf(motion.level) + 1) % l.length]; store.set('motion', motion.level); motion.clear(); draw(); if (sheet.dataset.kind === 'menu' && !sheet.hidden) act.menu(); },
+  records() { open(recordSheet, 'records'); },
+  record() { rec.set(!rec.wanted); draw(); act.records(); },
   undo, answer(a) { st.match.answer(a === 'yes'); },
-  menu() { open(() => `<h2>Menu</h2><p class="phone">Hold a finger on any card, hero or motive to read it.${document.documentElement.requestFullscreen || navigator.standalone ? '' : ' To play without the browser bars, add this page to your home screen.'}</p><div class="menu">${st.kind === 'lesson' ? '' : btn('What’s happened', 'happened')}${btn('How to play', 'help')}${btn(`Motion: ${motion.level}`, 'speed')}${btn(`Sound: ${store.get('sound', true) ? 'on' : 'off'}`, 'sound')}${canFill() ? btn(document.fullscreenElement ? 'Leave full screen' : 'Full screen', 'full') : ''}${btn('Leave this game', 'leave')}${btn('Back to the game', 'close', { cls: 'main' })}</div>`, 'menu'); },
+  menu() { open(() => `<h2>Menu</h2><p class="phone">Hold a finger on any card, hero or motive to read it.${document.documentElement.requestFullscreen || navigator.standalone ? '' : ' To play without the browser bars, add this page to your home screen.'}</p><div class="menu">${st.kind === 'lesson' ? '' : btn('What’s happened', 'happened')}${btn('How to play', 'help')}${btn(`Motion: ${motion.level}`, 'speed')}${btn(`Sound: ${store.get('sound', true) ? 'on' : 'off'}`, 'sound')}${rec.can ? btn(`Recording: ${rec.wanted ? 'on' : 'off'}`, 'records') : ''}${canFill() ? btn(document.fullscreenElement ? 'Leave full screen' : 'Full screen', 'full') : ''}${btn('Leave this game', 'leave')}${btn('Back to the game', 'close', { cls: 'main' })}</div>`, 'menu'); },
   happened() { open(() => `<h2>What’s happened</h2><div class="log">${$('.panel .log').innerHTML}</div>${btn('Back to the game', 'close', { cls: 'main' })}`, 'log'); const l = $('.log', sheet); l.scrollTop = l.scrollHeight; },
   full() { shut(); if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); },
   auto() { st.auto = true; act.pass(); },
@@ -871,7 +880,7 @@ addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]'); if (!b || (!app.contains(b) && !sheet.contains(b))) return;
   if (b.getAttribute('aria-disabled') === 'true') { shake(b); return; }
   if (st.kind === 'lesson' && app.classList.contains('watch') && app.contains(b) && !['menu', 'undo', 'leave'].includes(b.dataset.a.split(':')[0])) return;      // still showing the last move
-  if (st.kind === 'lesson' && st.view === 'table' && app.contains(b) && !['help', 'leave', 'showover', 'pile', 'speed', 'menu', 'happened', 'undo', 'hero'].includes(b.dataset.a.split(':')[0]) && !st.match.keys.includes(b.dataset.k) && !(b.dataset.a === 'go' && st.match.keys.includes('go')) && !(!st.match.talking && [...st.u.pay, ...st.u.bind].some((i) => ['hd' + i, 'pay:' + i].includes(b.dataset.k)))) { if (st.match.own) { st.match.help(); shake($(`[data-k="${CSS.escape(b.dataset.k)}"]`)); return; } st.note = st.match.talking ? 'Read this first, then press the button.' : 'Not that one yet. Tap what’s glowing.'; draw(); shake($(`[data-k="${CSS.escape(b.dataset.k)}"]`)); return; }
+  if (st.kind === 'lesson' && st.view === 'table' && app.contains(b) && !['help', 'leave', 'showover', 'pile', 'speed', 'menu', 'happened', 'undo', 'hero'].includes(b.dataset.a.split(':')[0]) && !st.match.keys.includes(b.dataset.k) && !(b.dataset.a === 'go' && st.match.keys.includes('go')) && !(!st.match.talking && [...st.u.pay, ...st.u.bind].some((i) => ['hd' + i, 'pay:' + i].includes(b.dataset.k)))) { rec.miss(st.match); if (st.match.own) { st.match.help(); shake($(`[data-k="${CSS.escape(b.dataset.k)}"]`)); return; } st.note = st.match.talking ? 'Read this first, then press the button.' : 'Not that one yet. Tap what’s glowing.'; draw(); shake($(`[data-k="${CSS.escape(b.dataset.k)}"]`)); return; }
   const i = b.dataset.a.indexOf(':'), k = i < 0 ? b.dataset.a : b.dataset.a.slice(0, i); act[k]?.(i < 0 ? undefined : b.dataset.a.slice(i + 1));
 });
 addEventListener('input', (e) => { const v = e.target.value; if (e.target.id === 'name') { st.name = v; store.set('name', v); } if (e.target.id === 'code') st.code = v; if (e.target.id === 'dname') st.edit.name = v; });
@@ -927,5 +936,5 @@ async function newer() {
     if (st.view === 'home') location.reload();
   } catch { /* offline, or no such file: carry on with this one */ }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) newer(); }); addEventListener('pageshow', (e) => { if (e.persisted) newer(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) rec.flush(); else newer(); }); addEventListener('pagehide', () => rec.flush()); rec.start(); addEventListener('pageshow', (e) => { if (e.persisted) newer(); });
 if (hot?.ready) hot.ready((d) => boot(d || {})); else { boot(); newer(); }
