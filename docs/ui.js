@@ -14,6 +14,7 @@ import { play, heardIn, setSound } from './sound.js';
 import { recorder } from './record.js';
 import { motion, before, after, shake, banner } from './motion.js';
 import { aim } from './aim.js';
+import { finale } from './finale.js';
 
 const $ = (s, r = document) => r.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -537,7 +538,7 @@ function aimLine() { const n = st.match?.g?.S.n; aim.set(aiming(), n !== st.aime
 let holding = false;
 function draw() {
   if (!sheet.hidden && sheet.dataset.view !== st.view) shut();      // a window left open over a new screen would block every button on it
-  if (holding) return;
+  if (holding || (finale.on && st.view === 'table')) return;      // drawing now would put back the cards that are flying
   const m = st.match;
   if (m?.g && st.view === 'table' && st.un !== m.g.S.n) { fresh(); }
   const k = document.activeElement?.dataset?.k, id = document.activeElement?.id, sel = document.activeElement?.selectionStart, sc = {};
@@ -550,9 +551,15 @@ function draw() {
   if (id && $('#' + id)) { const e = $('#' + id); e.focus({ preventScroll: true }); try { e.setSelectionRange(sel, sel); } catch { /* not a text field */ } } else if (k) (app.querySelector(`[data-k="${CSS.escape(k)}"]`) || $('.do .b.main') || document.body).focus?.({ preventScroll: true });
   else if (sheet.dataset.kind === 'over' && !sheet.hidden) sheet.firstElementChild.innerHTML = overSheet();
   fit(app); relook(); after(app, was, { S: st.view === 'table' ? m?.g?.S : null, me: m?.seat, d: m?.g?.d, quiet: st.kind === 'lesson' });
-  if ((st.kind === 'lesson' ? m?.done : m?.over) && st.view === 'table' && !st.over) { st.over = true; setTimeout(() => st.over && st.match === m && open(overSheet, 'over'), Math.max(700, motion.left + 700)); }
+  if ((st.kind === 'lesson' ? m?.done : m?.over) && st.view === 'table' && !st.over) { st.over = true; setTimeout(() => st.over && st.match === m && ending(m), Math.max(600, motion.left + 300)); }
   document.documentElement.classList.toggle('fixed', ['table', 'story'].includes(st.view)); if (st.kind === 'lesson') point(); if (st.newDay && st.view === 'table') { st.newDay = false; const due = motion.left; motion.wait(due + 2600); setTimeout(() => st.view === 'table' && st.match === m && dayCard(m.g.S), due); }
   aimLine(); if (st.view === 'table') { watch(); placeTip(); clearTimeout(settle); settle = setTimeout(() => st.view === 'table' && placeTip(), 700); }
+}
+// The last clash has been shown, so celebrate or blow up (finale.js), and then open the end screen.
+function ending(m) {
+  if (st.shown === m) return; st.shown = m;      // once a game, even if somebody presses the button before it starts
+  const S = m.g.S, won = st.kind === 'lesson' || S.win === m.seat; if (!sheet.hidden) shut(); motion.clear();
+  finale.play({ won, tints: [...new Set(S.p[m.seat].deck.concat(S.p[m.seat].fdeck).map((i) => SCHOOLS[C[S.name[i]]?.school]?.[1]).filter(Boolean))].slice(0, 3), done: () => { if (st.match !== m) return; draw(); if (st.over) open(overSheet, 'over'); } });
 }
 let pointer = null; addEventListener('pointerdown', (e) => { pointer = { x: e.clientX, y: e.clientY }; }, true); addEventListener('keydown', () => { pointer = null; }, true);      // where the last press was
 // One thing at a time: while a move is still being shown, no message, no glow and nothing to tap. Then a short pause, then the words.
@@ -596,7 +603,7 @@ const canUndo = () => (st.kind === 'bot' ? st.undo.length > 0 : !!st.match?.canU
 // Against a person it's a question, and they get the last word. In a lesson it steps back to before your last move.
 async function undo() {
   if (!canUndo() || holding) return;
-  if (st.kind === 'lesson') { shut(); motion.clear(); st.un = -1; st.over = false; st.aim = ''; st.match.undo(); st.seen = st.match.g.S.day; return banner('Taken back', 'me'); }
+  if (st.kind === 'lesson') { shut(); motion.clear(); st.un = -1; st.over = false; st.shown = null; st.aim = ''; st.match.undo(); st.seen = st.match.g.S.day; return banner('Taken back', 'me'); }
   if (st.kind !== 'bot') return st.match.askUndo();
   const s = JSON.parse(JSON.stringify(saved())), [a, b] = s.undo.pop(); s.me.mine.length = a; s.bot.mine.length = b;
   shut(); startBot(null, s); st.view = 'table'; holding = true; const m = st.match; for (let i = 0; i < 100 && !m.g; i++) await new Promise((r) => setTimeout(r, 10));
@@ -708,7 +715,7 @@ function changed() {
   draw();
 }
 const saved = () => ({ kind: st.kind, code: st.code, key: st.key, me: st.match.save(), bot: st.bot?.m.save(), hard: st.hard, undo: st.undo });
-function clear() { st.match?.close(); st.bot?.close(); st.match = st.bot = null; st.over = st.auto = false; motion.slow = 1; motion.clear(); st.un = -1; st.seen = 0; st.heard = 0; st.rang = -1; st.warned = -1; st.sung = null; st.status = ''; st.note = ''; holding = false; st.setup = 0; clearTimeout(st.laying); }
+function clear() { finale.stop(); st.match?.close(); st.bot?.close(); st.match = st.bot = null; st.over = st.auto = false; motion.slow = 1; motion.clear(); st.un = -1; st.seen = 0; st.heard = 0; st.rang = -1; st.warned = -1; st.sung = null; st.status = ''; st.note = ''; holding = false; st.setup = 0; clearTimeout(st.laying); }
 const quickly = (d) => d?.k === 'redraw' || d?.type === 'top';      // nothing to think about, so nobody has to wait for it
 const ready = () => quickly(st.bot?.m?.g?.d) || st.view === 'table' && !st.setup && !motion.busy && Date.now() > (st.readyAt || 0) + 2200;
 const pace = (m) => { const d = m.g.d; return quickly(d) ? 60 : d.k === 'pick' ? 700 : d.k === 'act' ? 1300 : d.k === 'block' ? 1300 : m.g.S.day === 1 ? 2200 : 1100; };      // round 1 goes slower, so you can see each move
@@ -798,7 +805,7 @@ const act = {
   happened() { open(() => `<h2>What’s happened</h2><div class="log">${$('.panel .log').innerHTML}</div>${btn('Back to the game', 'close', { cls: 'main' })}`, 'log'); const l = $('.log', sheet); l.scrollTop = l.scrollHeight; },
   full() { shut(); if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); },
   auto() { st.auto = true; act.pass(); },
-  close: shut, showover() { open(overSheet, 'over'); },
+  close: shut, showover() { if (st.over && st.shown !== st.match) ending(st.match); else open(overSheet, 'over'); },
   sound() { const v = !store.get('sound', true); store.set('sound', v); setSound(v); act.menu(); },
   help() { if (st.view === 'table') return open(() => learn(true), 'rules'); st.view = 'learn'; draw(); scrollTo(0, 0); },
   level(id) { st.level = id; if (st.view === 'learn') { draw(); scrollTo({ top: 0 }); } else { open(() => learn(true), 'rules'); } },
