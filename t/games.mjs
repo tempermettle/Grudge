@@ -34,7 +34,8 @@ export async function replay(r, see = () => {}) {
   r.h.forEach((x, i) => { see(g, x, i); const e = g.submit(x.ans, full || x.who === r.seat ? undefined : x.r); if (e.error) throw new Error(`move ${i}: ${e.error}`); });
   if (r.end?.how === 'concede' && g.S.win === null) g.concede(1 - r.end.win); return g;
 }
-export const load = (dir) => merge(readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8'))));
+const OPENED = Date.parse('2027-01-02T01:05:00Z');      // what came before this was only me trying the database out
+export const load = (dir) => merge(readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8'))).filter((r) => r.at > OPENED));
 // A game between two people arrives twice, once from each side. Keep the longer one and fill in the other's cards.
 export function merge(all) {
   const by = new Map(), out = [];
