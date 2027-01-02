@@ -9,7 +9,7 @@ a{color:var(--p1)}button,input{font:inherit;color:inherit}button{cursor:pointer;
 button[aria-disabled=true]{cursor:default}
 :focus-visible{outline:3px solid var(--pip);outline-offset:2px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.ic{display:inline-block;flex:none;width:24px;height:24px;background:url(thumbs.webp?v=2027-01-02c) 0 0/1800% 1600% no-repeat;border-radius:14%;box-shadow:0 0 0 1px #070506,0 0 0 2px #C9A968}
+.ic{display:inline-block;flex:none;width:24px;height:24px;background:url(thumbs.webp?v=2027-01-02d) 0 0/1800% 1600% no-repeat;border-radius:14%;box-shadow:0 0 0 1px #070506,0 0 0 2px #C9A968}
 .b{background:transparent;border:2px solid #6D7480;border-radius:var(--w);font-size:19px;line-height:1.1;min-height:46px;padding:7px 13px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
 .b{transition:scale .12s,background .15s,border-color .15s,translate .15s}.b:not([aria-disabled=true]):hover{translate:0 -1px}.b:not([aria-disabled=true]):active{scale:.95;translate:0 1px}.b:hover{border-color:var(--cream)}.b.main{background:var(--p1);border-color:var(--p1);color:var(--dark)}.b.main:hover{background:#FFA284}.b.big{font-size:22px;min-height:54px;padding:9px 20px}
 .b[aria-pressed=true]{background:var(--cream);color:var(--dark);border-color:var(--cream)}.b[aria-disabled=true]{opacity:.42;border-color:#6D7480}
@@ -239,7 +239,7 @@ li>.orb{display:inline-grid;vertical-align:-6px;margin-right:2px}
 
 
 /* the painted look, the same as the printed cards (grudge-pnp/build.py). Pictures come from look.py */
-.sy{display:inline-block;flex:none;width:24px;height:24px;background:url(symbols.webp?v=2027-01-02c) 0 0/2900% 100% no-repeat;font-style:normal;vertical-align:-6px}
+.sy{display:inline-block;flex:none;width:24px;height:24px;background:url(symbols.webp?v=2027-01-02d) 0 0/2900% 100% no-repeat;font-style:normal;vertical-align:-6px}
 .sy.ic2{width:42px;height:42px}.sy.cn1{vertical-align:middle;display:inline-grid;place-items:center;color:#1B1512;font:800 15px/1 "Alegreya SC",Georgia,serif;font-variant-numeric:lining-nums}.sy.tk{width:22px;height:22px;margin:0 -2px}
 .see{gap:1px}.card .tag strong,.pw b{font-variant-numeric:lining-nums}
 .face{width:min(340px,100%);margin:0 auto;container-type:inline-size;text-align:left}.fi{--u:calc(100cqw/180);position:relative;width:100%;aspect-ratio:180/252;border-radius:calc(var(--u)*7);overflow:hidden;color:#17130F;background-color:#070506;background-repeat:no-repeat;background-position:0 0,50% calc(var(--u)*6.6);background-size:100% 100%,calc(var(--u)*166.8) auto}
@@ -306,7 +306,7 @@ li>.sy{margin-right:3px}
 .sh{display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;flex:none}.sh h3{font-size:24px}.sh p{flex:1;color:var(--dim);min-width:140px}.sh span{display:flex;gap:8px}.sg{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));justify-items:center;align-content:start;gap:12px;padding:8px 4px}
 .shelf .card{width:100%;max-width:176px;height:236px;overflow:hidden}.shelf .card .art{height:92px}.shelf .card[aria-disabled=true]{filter:brightness(.62) saturate(.5)}.why{position:absolute;left:4px;right:4px;top:62px;background:#14171Ce6;color:#fff;font:700 15px/1.1 "Barlow Condensed",sans-serif;font-style:normal;padding:5px;text-align:center;border-radius:4px;z-index:2}.many{position:absolute;left:6px;top:36px;background:var(--cream);color:var(--dark);font:700 15px/1 "Barlow Condensed",sans-serif;font-style:normal;padding:3px 6px;border-radius:5px;z-index:2}
 .basics .shelf,.basics .shelf>*{opacity:1!important}.spark1{position:fixed;width:22px;height:22px;margin:-11px;border-radius:22px;background:var(--pip);box-shadow:0 0 24px 10px #E3B02B99}
-@media(max-width:999px){.table{position:fixed}.shelf{inset:0;grid-row:rl-start/ml-end;grid-column:1/-1;padding:7px 8px;gap:4px}.sh h3{font-size:18px}.sh p{font-size:14px;line-height:1.15}.sg{grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:7px;padding:4px 2px}.shelf .card{height:150px;max-width:130px}.shelf .card .art{height:auto}.why{font-size:12.5px;top:44px;padding:3px}.many{top:26px}.card .see .pay{font-size:13px}.pile .pay{font-size:12px;margin:0 2px 0 0}.pile:has(.pay)::after{content:none}}
+@media(max-width:999px){.table{position:fixed}.shelf{inset:0;grid-row:rl-start/ml-end;grid-column:1/-1;padding:7px 8px;gap:4px}.sh h3{font-size:18px}.sh p{font-size:14px;line-height:1.15}.sg{grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:7px;padding:4px 2px}.shelf .card{height:150px;max-width:130px}.shelf .card .art{height:auto}.why{font-size:12.5px;top:44px;padding:3px}.many{top:26px}.card .see .pay{font-size:13px}.pile .pay{font-size:12px;margin:0 2px 0 0}.pile:has(.pay):not(.rsv)::after{content:none}}
 
 /* ---------- the same card everywhere: name on top, cost top right, kind bottom left, Power bottom right */
 .tc{background:#0B0809!important;border:3px solid color-mix(in srgb,var(--f) 86%,#fff)!important;outline:1px solid #C9A968;outline-offset:-1px;border-radius:8px!important;padding:3px!important;gap:0;align-items:stretch!important;overflow:visible}
