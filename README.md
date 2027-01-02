@@ -18,7 +18,7 @@ Your rival never sees your hand, wards or deck until the game ends. Then both de
 
 ## Recording games
 
-If recording is switched on in `docs/record.js`, games and lessons are saved to a Firestore database: the cards, the moves, how long each took and who won. There are no names in it. Players see a notice before anything is recorded, and can turn it off there or in the menu. A game between two people is recorded only if both have it on.
+Games and lessons played on the live site are saved to a Firestore database: the cards, the moves, how long each took and who won. There are no names in it. Players see a notice before anything is recorded, and can turn it off there or in the menu. A game between two people is recorded only if both have it on.
 
 `firestore.rules` lets anybody add a recording and only the owner's reader account read one. To look at them:
 

@@ -5,9 +5,11 @@
 // It goes to a Firestore database that anybody can add to and only the owner can read (firestore.rules).
 import { BUILD } from './build.js'; import { VERSION } from './match.js';
 
-// Fill these in to switch recording on. The key only says which project it is. It isn't a secret.
-export const DB = { project: '', key: '' };
-const where = () => globalThis.GRUDGE_DB || DB;
+// The key only says which project it is. It isn't a secret: firestore.rules decides who can do what. An empty project switches recording off.
+export const DB = { project: 'grudge-b8bc4', key: 'AIzaSyA1GAa96aG1ujckvwjK499jRSFTbTCeTms' };
+// Only the real site records, and only real people: not a copy on somebody's computer, and not the checks in t/. They can set GRUDGE_DB to try it.
+const real = () => globalThis.location?.hostname === 'tempermettle.github.io' && !globalThis.navigator?.webdriver;
+const where = () => globalThis.GRUDGE_DB || (real() ? DB : { project: '' });
 const MAX = 300000, KEEP = 3;
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => x.toString(16).padStart(2, '0')).join('');
 const same = (a, b) => a && b && a.who === b.who && JSON.stringify(a.ans) === JSON.stringify(b.ans);
